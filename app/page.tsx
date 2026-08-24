@@ -6,6 +6,8 @@ const mapsUrl = "https://maps.app.goo.gl/hLZXEpiwCf8JuPrZ9";
 const mapsEmbedUrl =
   "https://www.google.com/maps?q=Dietetica%20Sur%2C%20Talcahuano%201046%2C%20Mar%20del%20Plata&output=embed";
 const instagramUrl = "https://www.instagram.com/dieteticasur_mdp/";
+const whatsappChannelUrl =
+  "https://whatsapp.com/channel/0029VbC7tnF7tkj1Kl6von22";
 
 const categories = [
   {
@@ -72,6 +74,22 @@ function ClockIcon() {
   );
 }
 
+function ChannelIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22">
+      <path
+        d="M5 8.5v7M8 7l8-3v16l-8-3V7Zm0 6.8 2.2 5.2H7.1l-2-4.5"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.8"
+      />
+      <path d="M18.5 8.2c.8 1 1.2 2.3 1.2 3.8s-.4 2.8-1.2 3.8" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" />
+    </svg>
+  );
+}
+
 export default function Home() {
   return (
     <main>
@@ -92,9 +110,9 @@ export default function Home() {
           <a href="#beneficios">Beneficios</a>
           <a href="#visitanos">Dónde estamos</a>
         </nav>
-        <a className="header-cta" href={whatsappUrl} target="_blank" rel="noreferrer">
-          Consultanos
-          <ArrowIcon />
+        <a className="header-cta" href={whatsappChannelUrl} target="_blank" rel="noreferrer">
+          Canal de precios
+          <ChannelIcon />
         </a>
       </header>
 
@@ -123,7 +141,7 @@ export default function Home() {
           <div className="quick-facts" aria-label="Información destacada">
             <span>Venta por peso</span>
             <span>Atención cercana</span>
-            <span>Efectivo, tarjetas, transferencia y QR</span>
+            <span>Precios y novedades por WhatsApp</span>
           </div>
         </div>
 
@@ -240,9 +258,31 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="channel-section section" id="canal">
+        <div className="channel-orbit" aria-hidden="true">
+          <span>Precios</span>
+          <span>Ingresos</span>
+          <span>Promos</span>
+        </div>
+        <div className="channel-content" data-reveal="right">
+          <p className="eyebrow light"><span /> Nuestro canal de WhatsApp</p>
+          <h2>Enterate antes que nadie.</h2>
+          <p>
+            Compartimos precios, nuevos ingresos, promociones y novedades de
+            Dietética Sur. Sumate gratis y recibí todo directo en WhatsApp.
+          </p>
+          <a className="button button-channel" href={whatsappChannelUrl} target="_blank" rel="noreferrer">
+            <ChannelIcon />
+            Ingresar al canal
+            <ArrowIcon />
+          </a>
+          <small>Solo novedades de Dietética Sur. Podés salir cuando quieras.</small>
+        </div>
+      </section>
+
       <section className="story section" id="historia">
         <div className="story-image" data-reveal="left">
-          <img src="/dietetica-sur-local.webp" alt="Interior del local de Dietética Sur" />
+          <img src="/dietetica-sur-local-2026.webp" alt="Fachada de Dietética Sur en Talcahuano 1046" />
           <span>Talcahuano 1046 · Mar del Plata</span>
         </div>
         <div className="story-content" data-reveal="right">
@@ -364,6 +404,11 @@ export default function Home() {
             <span>Contacto</span>
             <a href={whatsappUrl} target="_blank" rel="noreferrer">+54 9 2233 12-4708</a>
             <a href={instagramUrl} target="_blank" rel="noreferrer">@dieteticasur_mdp</a>
+          </div>
+          <div>
+            <span>Novedades</span>
+            <a href={whatsappChannelUrl} target="_blank" rel="noreferrer">Canal de precios</a>
+            <p>Ingresos y promociones</p>
           </div>
           <div>
             <span>Local</span>

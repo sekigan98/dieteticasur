@@ -76,7 +76,7 @@ a {
   background: rgba(255, 253, 248, 0.92);
   border-bottom: 1px solid var(--line);
   display: grid;
-  grid-template-columns: 170px 1fr 170px;
+  grid-template-columns: 170px 1fr 190px;
   min-height: 82px;
   padding: 0 clamp(24px, 5vw, 76px);
   position: sticky;
@@ -795,6 +795,124 @@ a {
   opacity: 0.78;
 }
 
+.channel-section {
+  align-items: center;
+  background: var(--ink);
+  color: white;
+  display: grid;
+  gap: clamp(55px, 8vw, 130px);
+  grid-template-columns: minmax(330px, 0.9fr) minmax(0, 1.1fr);
+  overflow: hidden;
+  position: relative;
+}
+
+.channel-section::before {
+  background: var(--sun);
+  border-radius: 50%;
+  content: "";
+  height: 360px;
+  left: -200px;
+  opacity: 0.1;
+  position: absolute;
+  top: -210px;
+  width: 360px;
+}
+
+.channel-orbit {
+  aspect-ratio: 1;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 50%;
+  max-width: 480px;
+  position: relative;
+  width: 100%;
+}
+
+.channel-orbit::before,
+.channel-orbit::after {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 50%;
+  content: "";
+  inset: 13%;
+  position: absolute;
+}
+
+.channel-orbit::after {
+  background: #25d366;
+  border: 10px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 25px 80px rgba(6, 34, 25, 0.34);
+  inset: 34%;
+}
+
+.channel-orbit span {
+  background: var(--paper);
+  border-radius: 999px;
+  box-shadow: 0 12px 32px rgba(8, 34, 27, 0.2);
+  color: var(--ink-dark);
+  font-family: Georgia, serif;
+  font-size: clamp(15px, 1.5vw, 20px);
+  font-style: italic;
+  padding: 11px 18px;
+  position: absolute;
+  z-index: 2;
+}
+
+.channel-orbit span:nth-child(1) {
+  left: 2%;
+  top: 24%;
+}
+
+.channel-orbit span:nth-child(2) {
+  right: -2%;
+  top: 18%;
+}
+
+.channel-orbit span:nth-child(3) {
+  bottom: 12%;
+  right: 12%;
+}
+
+.channel-content {
+  max-width: 700px;
+  position: relative;
+  z-index: 1;
+}
+
+.channel-content h2 {
+  color: white;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(48px, 6.4vw, 92px);
+  font-weight: 500;
+  letter-spacing: -0.06em;
+  line-height: 0.92;
+  margin: 0;
+}
+
+.channel-content > p:not(.eyebrow) {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: clamp(15px, 1.4vw, 18px);
+  line-height: 1.75;
+  margin: 30px 0;
+  max-width: 570px;
+}
+
+.button-channel {
+  background: #25d366;
+  color: #073d22;
+  width: fit-content;
+}
+
+.button-channel:hover {
+  background: #4be181;
+  box-shadow: 0 16px 34px rgba(5, 28, 20, 0.25);
+}
+
+.channel-content small {
+  color: rgba(255, 255, 255, 0.46);
+  display: block;
+  font-size: 10px;
+  margin-top: 18px;
+}
+
 .story {
   align-items: stretch;
   display: grid;
@@ -804,6 +922,7 @@ a {
 
 .story-image {
   border-radius: 240px 240px 24px 24px;
+  box-shadow: 0 28px 70px rgba(24, 62, 51, 0.14);
   min-height: 660px;
   overflow: hidden;
   position: relative;
@@ -819,7 +938,7 @@ a {
 .story-image img {
   height: 100%;
   object-fit: cover;
-  object-position: center;
+  object-position: center 47%;
   width: 100%;
 }
 
@@ -1108,7 +1227,7 @@ footer {
   background: var(--paper);
   display: grid;
   gap: 45px;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   padding: 65px clamp(24px, 7vw, 110px) 30px;
 }
 
@@ -1278,7 +1397,7 @@ a:focus-visible {
 
 @media (max-width: 1050px) {
   .site-header {
-    grid-template-columns: 140px 1fr 150px;
+    grid-template-columns: 140px 1fr 175px;
   }
 
   .hero {
@@ -1311,6 +1430,11 @@ a:focus-visible {
 
   .category-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+
+  .channel-section {
+    gap: 55px;
+    grid-template-columns: minmax(300px, 0.8fr) 1.2fr;
   }
 }
 
@@ -1414,6 +1538,7 @@ a:focus-visible {
 
   .section-heading,
   .benefits,
+  .channel-section,
   .story,
   .visit,
   .reviews {
@@ -1456,6 +1581,23 @@ a:focus-visible {
 
   .story {
     gap: 45px;
+  }
+
+  .channel-section {
+    gap: 55px;
+  }
+
+  .channel-orbit {
+    justify-self: center;
+    max-width: 390px;
+  }
+
+  .channel-content h2 {
+    font-size: clamp(52px, 15vw, 76px);
+  }
+
+  .button-channel {
+    width: 100%;
   }
 
   .story-image {

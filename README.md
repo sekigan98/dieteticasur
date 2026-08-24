@@ -44,7 +44,10 @@ git push -u origin main
 
 Primero agregá el dominio en **Domain management** dentro del proyecto de Netlify. Después configurá los DNS desde el proveedor donde administrás el dominio:
 
-- Dominio principal (`@`): registro `ALIAS/ANAME` a `apex-loadbalancer.netlify.com`; si el proveedor no lo admite, registro `A` a `75.2.60.5`.
-- `www`: registro `CNAME` apuntando al dominio `nombre-del-proyecto.netlify.app` que Netlify te asigne.
+- Dominio principal (`@`): dejá un único registro `A` apuntando a `75.2.60.5`.
+- `www`: registro `CNAME` apuntando a `bright-yeot-086541.netlify.app`.
+- Eliminá otros registros `A` y cualquier registro `AAAA` que exista para `@` o `www`.
 
 Netlify generará automáticamente el certificado HTTPS cuando los DNS queden verificados.
+
+Si Brave muestra un bloqueo por HSTS, entrá en Netlify a **Domain management → HTTPS**, comprobá que figuren `dieteticasur.com.ar` y `www.dieteticasur.com.ar`, y elegí **Renew certificate** o **Provision certificate** después de corregir los DNS. El bloqueo HSTS desaparece cuando Netlify entrega nuevamente un certificado válido; no hace falta desactivar la protección del navegador.
