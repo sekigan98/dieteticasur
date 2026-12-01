@@ -1,3 +1,4 @@
+import { catalogCategories,sellableOptions } from '../../lib/product-options.mjs';
 import { prepareProductImage } from '../../lib/server/images.mjs';
 import { financeApi } from '../../lib/server/finance-api.mjs';
 import { randomUUID } from 'node:crypto';
@@ -57,12 +58,12 @@ export function createHandler(getStores = stores) {
         if (method === 'GET') return json(await readCatalog(store));
         if (method === 'PUT') {
           const body = await bodyJSON(req);
-          let products, settings;
-          try { products = validateProducts(body.products); settings = validateSettings(body.settings); } catch(e) { throw new HttpError(400, e.message); }
+          let products, settings, categories;
+          try { products = validateProducts(body.products); settings = validateSettings(body.settings);categories=catalogCategories({products,categories:body.categories}); } catch(e) { throw new HttpError(400, e.message); }
           const previous = await store.getWithMetadata('catalog', {type: 'json'});
           if ((previous?.data.version || 'initial') !== body.version) throw new HttpError(409, 'El catálogo cambió desde otro dispositivo. Exportá tu borrador, recargá y volvé a aplicar los cambios.');
-          if (body.published === true && !products.some(p => p.active)) throw new HttpError(400, 'Agregá al menos un producto disponible antes de publicar.');
-          const next = {products, settings, published: body.published === true, version: randomUUID(), updatedAt: new Date().toISOString()};
+          if (body.published === true && !products.some(p => p.active&&sellableOptions(p).length)) throw new HttpError(400, 'Agregá al menos un producto disponible antes de publicar.');
+          const next = {products, categories, settings, published: body.published === true, version: randomUUID(), updatedAt: new Date().toISOString()};
           const result = await store.setJSON('catalog', next, previous ? {onlyIfMatch: previous.etag} : {onlyIfNew: true});
           if (!result.modified) throw new HttpError(409, 'Otra persona guardó cambios al mismo tiempo. Recargá el catálogo.');
           return json(next);

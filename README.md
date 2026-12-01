@@ -1,4 +1,4 @@
-# Dietética Sur 2.3
+# Dietética Sur 2.4
 
 Para actualizar la versión anterior, usar la vista diaria o vaciar la gestión, empezá por [LEEME_ACTUALIZACION.md](LEEME_ACTUALIZACION.md).
 
@@ -58,11 +58,17 @@ El mínimo e incremento inicial de productos a granel es 50 g, configurable por 
 
 ### Productos
 
-El buscador se combina con un selector de categoría. Los resultados se ordenan por categoría y nombre.
+El buscador se combina con un selector de categoría y también encuentra nombres de variantes. Un producto puede pertenecer a varias categorías. La pestaña Categorías permite crearlas, renombrarlas y quitarlas. Los resultados se ordenan por categoría principal y nombre.
 
 Crear, editar, ocultar, destacar o eliminar. El precio se carga en pesos argentinos, por ejemplo `3.800` o `3.800,50`. Para venta por peso se indica a cuántos gramos corresponde ese precio. Para paquetes elegí **Por unidad / paquete** y escribí el tamaño en el nombre.
 
 Las ediciones permanecen como borrador en la pantalla hasta **Guardar cambios**. Hay un aviso si se intenta salir con cambios sin guardar. Un borrador guardado no permite pedidos mientras la publicación esté desactivada. Si otra persona guardó el catálogo mientras lo editabas, se rechaza la escritura para no perder su trabajo: exportá tu borrador y recargá.
+
+### Variantes y ajustes de precio
+
+Un producto puede tener hasta 30 presentaciones o sabores, con precio propio o compartido con el base. Cada variante define venta por unidad/peso, base de gramos, mínimo, incremento y disponibilidad. El cliente las elige desde la misma tarjeta; el carrito y la API identifican cada renglón por producto y variante. Los nombres completos llegan a WhatsApp y al comprobante. Las ventas conservan una copia histórica y el ranking distingue variantes.
+
+El botón % de un producto o Ajustar precios del filtro abre una vista previa por porcentaje o importe fijo. Incluye precios base y variantes, también ocultas; primero se aplica al borrador y después se guarda el catálogo. El editor permite cambiar un precio manualmente. Consultá los ejemplos y límites de LEEME_ACTUALIZACION.md.
 
 ### Fotos
 
@@ -82,7 +88,7 @@ El PDF se procesa en el navegador; no se envía a un proveedor de IA. Reconoce e
 
 El importador deduplica capas de color superpuestas de Canva para evitar repetir precios, y reconstruye palabras por posición. La lectura se contrastó contra los 296 productos extraídos de la lista real.
 
-Al actualizar productos del mismo nombre y presentación se conserva su foto, descripción, disponibilidad e identificador; solo se actualizan precio y categoría. Una presentación diferente se agrega como otro producto. Los artículos omitidos por `sin stock` no ocultan automáticamente un producto existente: revisá su disponibilidad. Las promociones por cantidad requieren configuración específica y no se interpretan como descuentos.
+Al actualizar productos del mismo nombre y presentación se conserva su foto, descripción, disponibilidad e identificador; en productos sin variantes se actualiza el precio y se incorpora la categoría de la lista sin perder las etiquetas adicionales. Los productos con variantes se omiten para revisión manual: no se adivina a qué presentación corresponde una fila plana. Una presentación diferente se agrega como otro producto. Los artículos omitidos por `sin stock` no ocultan automáticamente un producto existente: revisá su disponibilidad. Las promociones por cantidad requieren configuración específica y no se interpretan como descuentos.
 
 ### Tienda y entregas
 
@@ -104,7 +110,7 @@ La web no sabe si el visitante envió el mensaje ni si el local aceptó el pedid
 
 ## Facturación ARCA y planillas
 
-La emisión fiscal mediante ARCA queda **pendiente para una etapa futura**, como se acordó. Esta entrega genera comprobantes comerciales no fiscales con logo y detalle, identificados como **NO VÁLIDO COMO FACTURA**, para descargar, compartir o imprimir desde una venta individual. No emite comprobantes fiscales, CAE ni numeración fiscal y no solicita datos fiscales.
+La emisión fiscal mediante ARCA queda **pendiente para una etapa futura**, como se acordó. Esta entrega genera comprobantes comerciales no fiscales con logo y detalle, identificados como **NO VÁLIDO COMO FACTURA**, con logo transparente, para descargar, compartir o imprimir desde una venta individual. No emite comprobantes fiscales, CAE ni numeración fiscal y no solicita datos fiscales.
 
 Ventas y gastos ahora se registran desde el panel privado, con importación de las dos plantillas XLSX, comisiones y resúmenes por día, mes o año. La vista diaria solo incluye movimientos con fecha exacta; los importes mensuales sin día se conservan en el mes. Consultá LEEME_ACTUALIZACION.md. Los archivos recibidos no se publican ni se incluyen en el repositorio. Los pedidos de WhatsApp todavía no registran ventas automáticamente: el equipo carga la venta confirmada. Se pueden registrar productos y cantidades por venta, conservar sus precios históricos y consultar el ranking por día, mes o año. Los totales sin artículos no se atribuyen a productos. La conexión entre pedidos y comprobantes fiscales queda para una futura integración ARCA.
 
@@ -122,7 +128,7 @@ npm test
 npm run build
 ```
 
-Se verificaron cálculos, bases 25/100/250/500 g y unidades, formato monetario, importación, conservación de fotos, sesión, rechazo de origen externo, fuerza bruta, edición simultánea y precios obsoletos. Las 45 pruebas automatizadas incluyen el filtro diario, las confirmaciones de vaciado, el aislamiento entre años y catálogo/fotos, y la protección ante pestañas antiguas o fallos al vaciar. Los nuevos casos prueban productos por peso/unidad, cobros coincidentes, conservación de precios, respaldo del detalle, ranking, categorías, horarios y generación real de PDF. Los documentos de prueba se renderizaron para revisión visual y se validaron márgenes y contenido en 1 y 11 páginas. Las revisiones de navegador de versiones anteriores incluyeron 360, 390 y 768 px. La revisión en navegador de 2.3 quedó bloqueada por una restricción de acceso del entorno de pruebas; no se certificaron los nuevos controles en teléfonos físicos. Se usaron datos ficticios; no se borraron datos reales. No se probaron teléfonos físicos ni Safari/iOS. La configuración de producción en la cuenta Netlify y su despliegue deben verificarse al instalar; no se hizo un deploy sobre el dominio real.
+Se verificaron cálculos, bases 25/100/250/500 g y unidades, formato monetario, importación, conservación de fotos, sesión, rechazo de origen externo, fuerza bruta, edición simultánea y precios obsoletos. Las 58 pruebas automatizadas incluyen el filtro diario, las confirmaciones de vaciado, el aislamiento entre años y catálogo/fotos, y la protección ante pestañas antiguas o fallos al vaciar. Los nuevos casos prueban productos por peso/unidad, cobros coincidentes, conservación de precios, respaldo del detalle, ranking, categorías, horarios y generación real de PDF. Los documentos de prueba se renderizaron para revisión visual y se validaron márgenes y contenido en 1 y 11 páginas. Las revisiones de navegador de versiones anteriores incluyeron 360, 390 y 768 px. En 2.4 se revisaron en Chrome a 390 px el pedido con dos variantes y los componentes aislados de categorías, precios, variantes, venta y comprobante, con datos ficticios y sin desborde horizontal. La API comprueba persistencia y sesiones. No se certificaron teléfonos físicos ni el selector nativo para compartir. Se usaron datos ficticios; no se borraron datos reales. No se probaron teléfonos físicos ni Safari/iOS. La configuración de producción en la cuenta Netlify y su despliegue deben verificarse al instalar; no se hizo un deploy sobre el dominio real.
 
 El chequeo adicional `npm run lint` todavía falla por incidencias ya presentes en 2.1: reglas sobre enlaces y efectos de React, una variable local llamada `module` y el archivo minificado de PDF.js. No se presenta como un chequeo aprobado.
 

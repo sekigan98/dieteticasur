@@ -1,4 +1,4 @@
-# Actualización 2.3: categorías, productos vendidos y comprobantes PDF
+# Actualización 2.4: categorías múltiples, variantes y ajustes de precio
 
 ## Actualizar la web actual
 
@@ -9,7 +9,69 @@
 
 Al actualizar el mismo proyecto Netlify se conservan los productos, fotos y registros privados. **El deploy no vacía la gestión.** Si ya importaste las planillas en 2.1, no hace falta volver a importarlas. Los originales XLSX y los importes del negocio no están incluidos en este ZIP.
 
-## Novedades de 2.3
+## Novedades de 2.4
+
+### Administrar categorías
+
+Entrá a **Categorías** para crear, renombrar o quitar categorías. Renombrar actualiza las etiquetas de los productos actuales. Quitar una categoría conserva los productos y sus otras etiquetas; si alguno queda sin ninguna, pasa a **Sin categoría**. Esa categoría de respaldo no se puede quitar mientras sea la única de algún producto.
+
+En **Editar producto → Categorías del producto** podés seleccionar varias etiquetas (hasta 12). También podés crear una desde ese editor. El producto aparece una sola vez en los resultados y se encuentra desde cualquiera de sus categorías. La primera etiqueta seleccionada se usa como principal para compatibilidad con datos anteriores.
+
+Las categorías ya existentes se reconocen automáticamente. Las nuevas categorías sin productos también se guardan. Todos los cambios quedan en el borrador hasta **Guardar cambios**.
+
+### Presentaciones, sabores y precios por variante
+
+En **Editar producto → Presentaciones y sabores → Agregar variante** configurá:
+
+- Nombre: por ejemplo **Media docena**, **Docena**, **Maple**, **Queso 100 g** o **Picante 200 g**.
+- **Usar el mismo importe que el precio base**, o desmarcarlo y escribir un precio propio.
+- Venta por **Unidad / paquete** o **Por peso**, con base de gramos, mínimo e incremento propios.
+- Disponibilidad de cada variante.
+
+Para un paquete de snack de 100 g, usá Unidad / paquete y poné el gramaje en el nombre. Para venta a granel, usá Por peso y especificá a cuántos gramos corresponde el precio. Una docena o un maple se venden como una unidad de esa presentación; el sistema no los convierte a huevos individuales.
+
+Si el producto tiene variantes, el cliente elige entre las opciones disponibles de una sola tarjeta. Puede agregar varias presentaciones al mismo pedido y cada una conserva cantidad, precio y subtotal propios. El nombre de la variante aparece en WhatsApp, ventas, ranking y comprobante. Las variantes que heredan el importe base toman ese importe para su propia presentación o base de gramos.
+
+No se agrupan automáticamente los artículos que ya estaban separados. Para reunir los huevos, elegí un artículo principal, agregá sus variantes con los precios revisados y ocultá los artículos anteriores que ya no quieras mostrar. Las ventas anteriores no se fusionan ni se borran. Para faltas de stock temporales, ocultá la variante en lugar de quitarla.
+
+Si un cliente tenía guardado en su carrito un artículo que luego convertís a variantes, tendrá que quitar ese renglón y volver a elegir una presentación. El sitio no adivina cuál quería.
+
+Límites: 30 variantes por producto, 120 categorías en el catálogo y hasta 80 renglones de producto/presentación por pedido o venta. Una variante por peso permite ajustar gramos según su mínimo e incremento.
+
+### Cambiar precios manualmente o por porcentaje
+
+- **Manual:** editá el precio base del producto o el precio propio de una variante.
+- **Por producto:** en la fila de Productos, tocá el botón **%**.
+- **Por filtro:** buscá o elegí una categoría y tocá **Ajustar precios del filtro**. Solo incluye los productos que coinciden con ese filtro, una vez cada uno.
+
+El diálogo permite **Porcentaje** (por ejemplo, `10` sube 10%; `-5` baja 5%) o **Establecer un importe fijo**. Muestra cada valor anterior y nuevo antes de aplicar. Se redondea al centavo y se rechazan resultados de cero o fuera del rango admitido.
+
+El ajuste incluye el precio base y **todas las variantes de los productos elegidos, incluso las ocultas**. Un precio propio aumenta por el mismo porcentaje; las variantes que comparten importe siguen el nuevo precio base. Importe fijo coloca el mismo valor en todos los precios incluidos. Para modificar una única presentación, usá su precio manual en Editar producto.
+
+Tocá **Aplicar al borrador** y después **Guardar cambios** en el panel. Las ventas históricas conservan sus importes y no se recalculan. Si cambian los precios mientras un cliente arma el pedido, debe actualizar y revisar el carrito antes de preparar WhatsApp.
+
+### PDF con logo transparente
+
+El comprobante usa un PNG con canal alfa real, sin rectángulo beige. El formato sigue siendo **NO VÁLIDO COMO FACTURA**; no hay cambios en ARCA. La transparencia se conserva tanto en el PDF descargado como en la vista para imprimir.
+
+### Compatibilidad y actualización
+
+Conservá el mismo proyecto Netlify y las mismas dos variables. No hace falta reimportar productos ni planillas. Los catálogos antiguos se leen con su categoría original y sin variantes; al guardar se conserva la estructura ampliada. Los respaldos nuevos incluyen categorías y variantes. Una versión anterior de la app no conoce esos campos: una vez que los uses, no guardes el catálogo desde una versión anterior.
+
+El importador de PDF plano conserva las categorías adicionales de productos existentes. **Omite cambios de precio en productos que ya tienen variantes**, porque una fila sin presentación no permite saber qué variante actualizar. El aviso muestra cuántos requieren revisión manual; usá el editor o el ajuste porcentual.
+
+Las categorías históricas de las ventas y sus nombres/precios se conservan como fueron registrados. El ranking separa variantes; no convierte cantidades de docenas, maples y paquetes a una unidad común.
+
+### Verificación de esta entrega
+
+- **58 pruebas automatizadas** y compilación de producción correctas.
+- Pedido con dos variantes del mismo producto revisado en Chrome, dentro de una vista de 390 px: nombres, cantidades, total y texto de WhatsApp correctos. No se envió el mensaje a nadie.
+- Componentes del panel revisados de forma aislada con datos ficticios a 390 px: cambio de categoría, selección múltiple, nueva variante con precio propio, aumento del 10%, registro detallado y comprobante. No hubo desborde horizontal en los controles revisados.
+- Persistencia, acceso privado y validación de precios/categorías/variantes comprobados mediante pruebas de API. No se usaron credenciales de producción para las revisiones visuales.
+- PDF renderizado y revisado con variantes y logo transparente. Se verificó la máscara alfa embebida y los totales.
+- No se certificaron teléfonos físicos, Safari/iOS ni el selector nativo de compartir. No se desplegó sobre el dominio real ni se alteraron datos de producción.
+
+## Funciones conservadas de 2.3
 
 ### Productos organizados en el panel
 
@@ -110,11 +172,11 @@ Las pestañas que estaban abiertas antes de un vaciado general deben actualizar 
 
 No subas las planillas al repositorio público. Reimportar una fila ya conocida no la modifica ni restaura anulaciones; corregí el movimiento desde **Editar**.
 
-## Verificación y alcance
+## Verificación anterior y alcance general
 
-- 45 pruebas automatizadas y compilación de producción correctas. Incluyen ventas por productos, precios históricos, restauración, ranking, filtros, horarios y PDF de varias páginas.
+- La versión 2.3 tenía 45 pruebas; en 2.4 se ampliaron a las 58 indicadas arriba. Incluyen ventas por productos, precios históricos, restauración, ranking, filtros, horarios y PDF de varias páginas.
 - Los PDF de prueba se renderizaron y revisaron visualmente; se verificaron importes, caracteres y márgenes en documentos de 1 y 11 páginas.
-- La revisión de 2.3 en navegador quedó limitada por una restricción de acceso del entorno de pruebas. No se verificó el selector nativo para compartir ni la impresión en un teléfono físico. No se hizo un deploy al dominio ni se borraron datos reales.
+- En aquella entrega, la revisión de 2.3 en navegador quedó limitada por una restricción de acceso del entorno de pruebas. No se verificó el selector nativo para compartir ni la impresión en un teléfono físico. No se hizo un deploy al dominio ni se borraron datos reales.
 - Se conservan las adaptaciones móviles y la optimización de fotos de 2.1: máximo 1200 px por lado y 600 KB en WebP, con miniaturas de hasta 480 px y validación del servidor.
 - Las revisiones de versiones anteriores incluyeron vistas de 360, 390 y 768 px y escritorio; no son una certificación visual de los controles nuevos de 2.3. No se certificaron teléfonos físicos ni Safari/iOS; no se promete compatibilidad universal del 100%.
 
