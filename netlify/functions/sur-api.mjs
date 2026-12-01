@@ -10,7 +10,7 @@ export function createHandler(getStores = stores) {
     try {
       const path = new URL(req.url).pathname.replace(/\/$/, '');
       const method = req.method;
-      if (path === '/api/admin/finance') { requireAdmin(req); return await financeApi(req,getStores().finance); }
+      if (path === '/api/admin/finance') { requireAdmin(req); return await financeApi(req,getStores().finance,getStores().catalog); }
       if (path.startsWith('/api/image/') && method === 'GET') {
         const id = path.split('/').pop();
         if (!/^[a-f0-9-]{36}$/.test(id)) throw new HttpError(404, 'Imagen no encontrada.');

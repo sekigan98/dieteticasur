@@ -1,4 +1,4 @@
-# Dietética Sur 2.2
+# Dietética Sur 2.3
 
 Para actualizar la versión anterior, usar la vista diaria o vaciar la gestión, empezá por [LEEME_ACTUALIZACION.md](LEEME_ACTUALIZACION.md).
 
@@ -58,6 +58,8 @@ El mínimo e incremento inicial de productos a granel es 50 g, configurable por 
 
 ### Productos
 
+El buscador se combina con un selector de categoría. Los resultados se ordenan por categoría y nombre.
+
 Crear, editar, ocultar, destacar o eliminar. El precio se carga en pesos argentinos, por ejemplo `3.800` o `3.800,50`. Para venta por peso se indica a cuántos gramos corresponde ese precio. Para paquetes elegí **Por unidad / paquete** y escribí el tamaño en el nombre.
 
 Las ediciones permanecen como borrador en la pantalla hasta **Guardar cambios**. Hay un aviso si se intenta salir con cambios sin guardar. Un borrador guardado no permite pedidos mientras la publicación esté desactivada. Si otra persona guardó el catálogo mientras lo editabas, se rechaza la escritura para no perder su trabajo: exportá tu borrador y recargá.
@@ -84,7 +86,7 @@ Al actualizar productos del mismo nombre y presentación se conserva su foto, de
 
 ### Tienda y entregas
 
-Se puede cambiar WhatsApp, dirección, nombre de feria, horarios y si se ofrece retiro en feria o Uber Envíos. Se precargó Feria de Acantilados; fecha y horario se coordinan por WhatsApp. Uber Envíos queda a cargo del cliente y fuera del total. La franja de servicios lo incluye y el carrito aclara: «A tu cargo. Coordinamos por WhatsApp antes de enviarlo.» No se solicita un viaje desde el sitio.
+Se puede cambiar WhatsApp, dirección, nombre de feria, horarios (en un campo de varias líneas) y si se ofrece retiro en feria o Uber Envíos. Se precargó Feria de Acantilados; fecha y horario se coordinan por WhatsApp. Uber Envíos queda a cargo del cliente y fuera del total. La franja de servicios lo incluye y el carrito aclara: «A tu cargo. Coordinamos por WhatsApp antes de enviarlo.» No se solicita un viaje desde el sitio.
 
 ### Respaldos
 
@@ -102,9 +104,9 @@ La web no sabe si el visitante envió el mensaje ni si el local aceptó el pedid
 
 ## Facturación ARCA y planillas
 
-La emisión fiscal mediante ARCA queda **pendiente para una etapa futura**, como se acordó. Esta entrega no emite comprobantes fiscales, remitos ni tickets de venta y no solicita datos fiscales.
+La emisión fiscal mediante ARCA queda **pendiente para una etapa futura**, como se acordó. Esta entrega genera comprobantes comerciales no fiscales con logo y detalle, identificados como **NO VÁLIDO COMO FACTURA**, para descargar, compartir o imprimir desde una venta individual. No emite comprobantes fiscales, CAE ni numeración fiscal y no solicita datos fiscales.
 
-Ventas y gastos ahora se registran desde el panel privado, con importación de las dos plantillas XLSX, comisiones y resúmenes por día, mes o año. La vista diaria solo incluye movimientos con fecha exacta; los importes mensuales sin día se conservan en el mes. Consultá LEEME_ACTUALIZACION.md. Los archivos recibidos no se publican ni se incluyen en el repositorio. Los pedidos de WhatsApp todavía no registran ventas automáticamente: el equipo carga la venta confirmada. La conexión entre pedidos y comprobantes fiscales queda para una futura integración ARCA.
+Ventas y gastos ahora se registran desde el panel privado, con importación de las dos plantillas XLSX, comisiones y resúmenes por día, mes o año. La vista diaria solo incluye movimientos con fecha exacta; los importes mensuales sin día se conservan en el mes. Consultá LEEME_ACTUALIZACION.md. Los archivos recibidos no se publican ni se incluyen en el repositorio. Los pedidos de WhatsApp todavía no registran ventas automáticamente: el equipo carga la venta confirmada. Se pueden registrar productos y cantidades por venta, conservar sus precios históricos y consultar el ranking por día, mes o año. Los totales sin artículos no se atribuyen a productos. La conexión entre pedidos y comprobantes fiscales queda para una futura integración ARCA.
 
 ## Seguridad y verificación
 
@@ -120,7 +122,7 @@ npm test
 npm run build
 ```
 
-Se verificaron cálculos, bases 25/100/250/500 g y unidades, formato monetario, importación, conservación de fotos, sesión, rechazo de origen externo, fuerza bruta, edición simultánea y precios obsoletos. Las 35 pruebas automatizadas incluyen el filtro diario, las confirmaciones de vaciado, el aislamiento entre años y catálogo/fotos, y la protección ante pestañas antiguas o fallos al vaciar. También se probaron búsqueda, catálogo y formularios en navegador, incluyendo vistas de 360, 390 y 768 px. El filtro diario y el diálogo de vaciado de 2.2 se revisaron en Chrome con un área móvil de 390 px, sin desborde horizontal de la página. El formulario de gestión se revisó con datos ficticios; no se borraron datos reales. No se probaron teléfonos físicos ni Safari/iOS. La configuración de producción en la cuenta Netlify y su despliegue deben verificarse al instalar; no se hizo un deploy sobre el dominio real.
+Se verificaron cálculos, bases 25/100/250/500 g y unidades, formato monetario, importación, conservación de fotos, sesión, rechazo de origen externo, fuerza bruta, edición simultánea y precios obsoletos. Las 45 pruebas automatizadas incluyen el filtro diario, las confirmaciones de vaciado, el aislamiento entre años y catálogo/fotos, y la protección ante pestañas antiguas o fallos al vaciar. Los nuevos casos prueban productos por peso/unidad, cobros coincidentes, conservación de precios, respaldo del detalle, ranking, categorías, horarios y generación real de PDF. Los documentos de prueba se renderizaron para revisión visual y se validaron márgenes y contenido en 1 y 11 páginas. Las revisiones de navegador de versiones anteriores incluyeron 360, 390 y 768 px. La revisión en navegador de 2.3 quedó bloqueada por una restricción de acceso del entorno de pruebas; no se certificaron los nuevos controles en teléfonos físicos. Se usaron datos ficticios; no se borraron datos reales. No se probaron teléfonos físicos ni Safari/iOS. La configuración de producción en la cuenta Netlify y su despliegue deben verificarse al instalar; no se hizo un deploy sobre el dominio real.
 
 El chequeo adicional `npm run lint` todavía falla por incidencias ya presentes en 2.1: reglas sobre enlaces y efectos de React, una variable local llamada `module` y el archivo minificado de PDF.js. No se presenta como un chequeo aprobado.
 

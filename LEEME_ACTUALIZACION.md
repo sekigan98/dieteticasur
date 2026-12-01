@@ -1,4 +1,4 @@
-# Actualización 2.2: Uber Envíos, vista diaria y vaciado de gestión
+# Actualización 2.3: categorías, productos vendidos y comprobantes PDF
 
 ## Actualizar la web actual
 
@@ -8,6 +8,58 @@
 4. Entrá a `/admin/` con la misma contraseña y abrí **Ventas y gastos**.
 
 Al actualizar el mismo proyecto Netlify se conservan los productos, fotos y registros privados. **El deploy no vacía la gestión.** Si ya importaste las planillas en 2.1, no hace falta volver a importarlas. Los originales XLSX y los importes del negocio no están incluidos en este ZIP.
+
+## Novedades de 2.3
+
+### Productos organizados en el panel
+
+En **Productos**, combiná el buscador con **Categoría**. La lista se ordena por categoría y nombre y muestra cuántos productos coinciden. **Todas las categorías** repone el catálogo completo. Este filtro también funciona en la presentación de tarjetas del teléfono.
+
+### Horarios editables
+
+En **Tienda y entregas → Horarios / aviso del local** podés modificar el texto y guardar el catálogo. El horario habitual configurado es:
+
+- Lunes a viernes: **10:00 a 13:30 y 16:00 a 19:00**.
+- Sábados: **10:00 a 14:00**.
+- Domingos: **cerrado**.
+
+El aviso genérico de las versiones anteriores se reemplaza automáticamente por ese horario. Si ya habías guardado un horario personalizado, se conserva: tocá **Usar el horario habitual de Dietética Sur** para poner el nuevo texto y guardá. Podés volver a editarlo cuando quieras. La tienda muestra los saltos de línea.
+
+### Animaciones de la tienda
+
+Se incorporan apariciones suaves al recorrer la página, pequeños efectos en productos y botones y entrada del carrito. Se aplican también a productos que aparezcan al filtrar o cargar más. Se respetan las preferencias del dispositivo de reducir movimiento. El contenido sigue visible si JavaScript o el observador de animaciones no están disponibles.
+
+### Registrar qué producto se vende
+
+1. En **Ventas y gastos → Registrar venta**, elegí **Una venta individual** y **Con productos**.
+2. Buscá por nombre o categoría y tocá **Agregar**. Cargá gramos reales o unidades enteras en cada renglón; podés incluir hasta 80 productos.
+3. El precio se toma del **catálogo guardado**, aunque haya cambios sin guardar en otra pestaña del panel. Si cambiaron los precios desde otro dispositivo, actualizá antes de guardar.
+4. Al agregar productos se completa efectivo si todavía no habías repartido los cobros. También podés asignar todo el total a un medio de pago o repartirlo entre varios. El bruto de los cobros tiene que coincidir exactamente con el total de productos. Las comisiones se calculan aparte.
+5. Podés escribir el nombre del cliente para el comprobante. Tocá **Guardar movimiento** o **Guardar y ver comprobante**.
+
+Cada venta conserva una copia de nombre, categoría, precio, base y cantidad. Cambiar o eliminar el producto del catálogo no modifica las ventas históricas. Si editás una venta, sus productos existentes mantienen el precio original; los nuevos productos agregados usan el catálogo vigente.
+
+**Solo importe** permite seguir registrando ventas antiguas o totales sin artículos. **El total diario no se mezcla con ventas individuales de esa misma fecha**, para evitar contarlas dos veces. La modalidad Con productos usa ventas individuales.
+
+### Ranking de productos vendidos
+
+Abrí **Ventas y gastos → Productos vendidos** y seleccioná día, mes o año con los filtros superiores. Muestra cantidad vendida, importe bruto y en cuántas ventas aparece cada producto. Podés filtrar por categoría y ordenar por frecuencia o importe. Los gramos y las unidades se mantienen separados.
+
+El ranking excluye movimientos anulados y meses que usan un resumen histórico mensual. Muestra cuántas ventas tienen detalle y cuántos registros carecen de productos. **No se pueden reconstruir artículos a partir de un total del Excel**: el ranking empieza a ser útil cuando se cargan productos en las ventas nuevas. El importe del ranking es bruto vendido, no ganancia ni margen.
+
+El respaldo JSON conserva el detalle y el cliente. El CSV del año agrega esas dos columnas al final. Los datos anteriores siguen siendo compatibles y no hace falta volver a importarlos.
+
+### Comprobante con logo para el cliente
+
+Desde **Guardar y ver comprobante**, o desde **Movimientos → Comprobante** de una venta individual activa, podés:
+
+- **Descargar PDF**: genera un archivo PDF real con logo, referencia, fecha, cliente opcional, productos, cantidades, precios, total bruto y medios de pago.
+- **Compartir PDF**: abre el selector del dispositivo cuando el navegador permite compartir archivos. Elegí WhatsApp y el contacto del cliente. Si no está disponible, se descarga el PDF para adjuntarlo manualmente. La web no lo envía por su cuenta.
+- **Imprimir**: abre la impresión del navegador con una vista A4 que muestra solo el comprobante.
+
+El comprobante se genera en el dispositivo, sin subirlo a otro proveedor. No incluye comisiones, netos internos ni notas privadas. No registra otra venta. Para ventas individuales antiguas sin productos ofrece un comprobante genérico, identificado como venta sin detalle. No se ofrece para totales diarios ni ventas anuladas.
+
+**Es un comprobante no fiscal, identificado con «NO VÁLIDO COMO FACTURA».** No tiene CAE, numeración fiscal ni integración ARCA. La referencia identifica la venta; al corregirla e imprimir de nuevo, el documento refleja los datos actuales. No se guarda un archivo fiscal emitido o inmutable.
 
 ## Uber Envíos
 
@@ -60,10 +112,11 @@ No subas las planillas al repositorio público. Reimportar una fila ya conocida 
 
 ## Verificación y alcance
 
-- 35 pruebas automatizadas y compilación de producción correctas.
-- Filtro diario y confirmación de vaciado revisados en Chrome con un área móvil de 390 px y datos ficticios. La página no presentó desborde horizontal. No se ejecutó un vaciado de datos reales ni se hizo un deploy al dominio.
+- 45 pruebas automatizadas y compilación de producción correctas. Incluyen ventas por productos, precios históricos, restauración, ranking, filtros, horarios y PDF de varias páginas.
+- Los PDF de prueba se renderizaron y revisaron visualmente; se verificaron importes, caracteres y márgenes en documentos de 1 y 11 páginas.
+- La revisión de 2.3 en navegador quedó limitada por una restricción de acceso del entorno de pruebas. No se verificó el selector nativo para compartir ni la impresión en un teléfono físico. No se hizo un deploy al dominio ni se borraron datos reales.
 - Se conservan las adaptaciones móviles y la optimización de fotos de 2.1: máximo 1200 px por lado y 600 KB en WebP, con miniaturas de hasta 480 px y validación del servidor.
-- Las revisiones anteriores incluyeron vistas de 360, 390 y 768 px y escritorio. No se certificaron teléfonos físicos ni Safari/iOS; no se promete compatibilidad universal del 100%.
+- Las revisiones de versiones anteriores incluyeron vistas de 360, 390 y 768 px y escritorio; no son una certificación visual de los controles nuevos de 2.3. No se certificaron teléfonos físicos ni Safari/iOS; no se promete compatibilidad universal del 100%.
 
 El chequeo adicional `npm run lint` todavía falla por incidencias ya presentes en 2.1: reglas sobre enlaces y efectos de React, una variable local llamada `module` y el archivo minificado de PDF.js. No se presenta como un chequeo aprobado.
 
