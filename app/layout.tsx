@@ -10,9 +10,9 @@ const geist = localFont({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.dieteticasur.com.ar"),
-  title: "Dietética Sur | Productos naturales en Mar del Plata",
+  title: "Dietética Sur | Tu pedido, a tu medida",
   description:
-    "Dietética en Talcahuano 1046, Mar del Plata. Frutos secos, cereales, legumbres, semillas, especias y más. Consultanos por WhatsApp.",
+    "Elegí productos naturales por gramos o por unidad, calculá tu pedido y coordiná por WhatsApp. Retiro en Talcahuano 1046, la feria o Uber a tu cargo.",
   alternates: {
     canonical: "/",
   },
@@ -29,18 +29,18 @@ export const metadata: Metadata = {
     url: "/",
     images: [
       {
-        url: "/og.png",
-        width: 1200,
-        height: 630,
+        url: "/logo-sur-actual.webp",
+        width: 2000,
+        height: 2000,
         alt: "Dietética Sur, Talcahuano 1046, Mar del Plata",
       },
     ],
   },
   twitter: {
-    card: "summary_large_image",
+    card: "summary",
     title: "Dietética Sur",
     description: "Natural, rico y en Mar del Plata. Encontranos en Talcahuano 1046.",
-    images: ["/og.png"],
+    images: ["/logo-sur-actual.webp"],
   },
 };
 

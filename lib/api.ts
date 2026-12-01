@@ -1,0 +1,12 @@
+export async function api(path: string, options: RequestInit = {}) {
+  const response = await fetch(`/api/${path}`, { ...options, headers: { 'Content-Type': 'application/json', ...options.headers }, cache: 'no-store' });
+  let data;
+  try { data = await response.json(); } catch { throw new Error('El servicio de pedidos no está disponible. Volvé a intentar en unos minutos.'); }
+  if (!response.ok) throw new Error(data.error || 'No se pudo completar la operación.');
+  return data;
+}
+export function downloadFile(name: string, content: string, type = 'application/json') {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

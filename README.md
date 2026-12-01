@@ -1,53 +1,133 @@
-# Dietética Sur
+# Dietética Sur 2.0
 
-Sitio de presentación de Dietética Sur, preparado para GitHub y Netlify.
+Tienda con catálogo editable, precios por peso/unidad, carrito, cálculo validado en el servidor y mensaje de pedido que **el cliente envía** al WhatsApp de Dietética Sur. Incluye sitio público y panel privado `/admin/`.
 
-## Probarlo localmente
+## Instalar y probar
 
-Necesitás Node.js 22.
+Requiere Node.js 22.13 o superior.
 
 ```bash
-npm install
+npm ci
+```
+
+Copiá `.env.example` como `.env.local`. Reemplazá ambos valores: `ADMIN_PASSWORD` debe tener al menos 16 caracteres y `ADMIN_SESSION_SECRET` al menos 32. Para generar un secreto aleatorio:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+```bash
 npm run dev
 ```
 
-Luego abrí `http://localhost:3000`.
+Abrí `http://localhost:3000` y el panel en `http://localhost:3000/admin/`. El comando inicia tanto Next.js como la API. Guarda datos de prueba en `.local-data/`; no los sube a producción. No hay contraseña predeterminada.
 
-## Subirlo a GitHub
+`npm run dev:next` solo inicia Next.js, sin la API; usá `npm run dev` para probar la tienda completa.
 
-1. Creá un repositorio vacío en GitHub, por ejemplo `dietetica-sur`.
-2. Descomprimí este ZIP.
-3. Subí **el contenido de la carpeta**, incluyendo `.gitignore` y `netlify.toml`.
-4. Confirmá los archivos en la rama `main`.
+## Publicar en el Netlify actual
 
-También podés hacerlo desde una terminal:
+1. Subí **todo el contenido de esta carpeta** al repositorio conectado a Netlify, incluyendo `netlify/`, `lib/`, `data/`, `scripts/` y `netlify.toml`.
+2. En las variables de entorno del proyecto de Netlify creá `ADMIN_PASSWORD` y `ADMIN_SESSION_SECRET` con valores propios. Asegurate de incluir el ámbito **Functions**. No uses el prefijo `NEXT_PUBLIC_` ni subas las claves al repositorio.
+3. Ejecutá un nuevo deploy. La configuración usa `npm run build`, salida `out` y funciones en `netlify/functions`.
+4. Abrí `/admin/`, ingresá con la contraseña que configuraste y revisá la primera carga.
+5. Confirmá las presentaciones pendientes, elegí modalidades de entrega, activá **Habilitar catálogo y pedidos**, marcá la confirmación de revisión y guardá.
+6. En la tienda, verificá un pedido y abrí WhatsApp para revisar el texto. No hace falta enviarlo para probar.
+
+**No arrastres solamente la carpeta `out` al hosting.** El cálculo seguro, el acceso privado y las fotos necesitan que Netlify despliegue las funciones. El ZIP es código fuente completo; no modifica por sí solo la web publicada.
+
+El catálogo y las imágenes usan Netlify Blobs, almacenamiento persistente vinculado al sitio, con lecturas consistentes y control de escrituras simultáneas. No requiere configurar Render, Supabase ni un servidor adicional. El consumo depende del plan y los límites de la cuenta Netlify; no se promete uso ilimitado ni gratuidad permanente. Al redeplegar **el mismo proyecto**, los productos guardados se conservan. Al crear un proyecto distinto, los datos deben migrarse.
+
+## Primera carga desde la lista real
+
+Se precargaron **296 filas con precio** desde `Lista de Precios Dietetica Sur.pdf`, de 15 páginas. No son precios inventados. El catálogo se entrega sin publicar, para revisión.
+
+- 288 productos quedan disponibles en el borrador.
+- 8 quedan ocultos por presentación ambigua: sal ahumada de 450 g, gelatina bovina, eritritol, stevia en polvo, chips de chocolate, Choco Mapsa, Chocolate Águila y cacao amargo. Editalos y habilitalos cuando confirmen si se venden por peso, frasco o paquete y a qué cantidad corresponde el precio.
+- Se omitieron 25 filas sin stock, sin precio o duplicadas. Su lectura original está en `data/revision-importacion.json` y se muestra en el aviso de primera carga del panel.
+- Se interpretó `1/4` como 250 g y `1/2` como 500 g, según confirmación del propietario.
+- `Dátil relleno Mini Deli` usa el primer precio, $1.600 por unidad. La anotación `2x$3500` del PDF es inconsistente con ese precio; la promoción no se aplica automáticamente.
+- Las variantes agrupadas en una misma línea del PDF mantienen un producto. Se pueden separar desde el panel; mientras tanto el cliente puede indicar la variedad en las notas.
+
+Los valores de la web se calculan por la **base de cada producto**, no aplicando 100 g a toda la lista. Ejemplos: almendra $3.800/100 g → 400 g = $15.200; granola $3.000/250 g → 400 g = $4.800; anís $1.600/25 g → 50 g = $3.200. Cada línea se redondea al centavo y el total suma esos subtotales.
+
+El mínimo e incremento inicial de productos a granel es 50 g, configurable por producto. Para permitir cualquier gramo, establecé mínimo 1 e incremento 1. Los envasados se venden por unidad. El tope técnico por línea es 10 kg o 100 unidades; se puede consultar un pedido mayor por WhatsApp.
+
+## Operar el panel
+
+### Productos
+
+Crear, editar, ocultar, destacar o eliminar. El precio se carga en pesos argentinos, por ejemplo `3.800` o `3.800,50`. Para venta por peso se indica a cuántos gramos corresponde ese precio. Para paquetes elegí **Por unidad / paquete** y escribí el tamaño en el nombre.
+
+Las ediciones permanecen como borrador en la pantalla hasta **Guardar cambios**. Hay un aviso si se intenta salir con cambios sin guardar. Un borrador guardado no permite pedidos mientras la publicación esté desactivada. Si otra persona guardó el catálogo mientras lo editabas, se rechaza la escritura para no perder su trabajo: exportá tu borrador y recargá.
+
+### Fotos
+
+En **Editar producto → Subir foto del producto**, elegí JPG, PNG o WebP de hasta 12 MB. El navegador ajusta la foto a un máximo de 1200 px y la guarda como WebP. La API acepta hasta 3 MB por imagen optimizada. También se admite una URL HTTPS de una imagen que tengas permiso de usar.
+
+Las fotos subidas se guardan en el mismo sitio y no necesitan servicios externos. Los productos sin foto usan ilustraciones identificadas como tales. No se inventaron fotografías de los productos. Quitar una referencia de foto no borra el archivo almacenado, para no romper respaldos o referencias anteriores.
+
+### Importar PDF
+
+1. Seleccioná un PDF con texto seleccionable, hasta 25 MB y 60 páginas.
+2. Revisá la tabla: nombre, categoría, precio y base de gramos/unidad. Se muestra la lectura original y los avisos.
+3. Corregí o desmarcá las filas que no correspondan.
+4. Confirmá que revisaste los datos e incorporalos al borrador.
+5. Guardá el catálogo para aplicar.
+
+El PDF se procesa en el navegador; no se envía a un proveedor de IA. Reconoce el formato de la lista entregada y algunos formatos similares. No garantiza interpretar cualquier diseño de PDF; los escaneados necesitan OCR o carga manual. También se puede pegar texto.
+
+El importador deduplica capas de color superpuestas de Canva para evitar repetir precios, y reconstruye palabras por posición. La lectura se contrastó contra los 296 productos extraídos de la lista real.
+
+Al actualizar productos del mismo nombre y presentación se conserva su foto, descripción, disponibilidad e identificador; solo se actualizan precio y categoría. Una presentación diferente se agrega como otro producto. Los artículos omitidos por `sin stock` no ocultan automáticamente un producto existente: revisá su disponibilidad. Las promociones por cantidad requieren configuración específica y no se interpretan como descuentos.
+
+### Tienda y entregas
+
+Se puede cambiar WhatsApp, dirección, nombre de feria, horarios y si se ofrece retiro en feria o Uber. Se precargó Feria de Acantilados; fecha y horario se coordinan por WhatsApp. Uber queda a cargo del cliente y fuera del total. No se solicita un viaje desde el sitio.
+
+### Respaldos
+
+El panel exporta productos y configuración a JSON. La restauración repone productos al borrador y conserva la configuración de contacto actual. **El JSON referencia las fotos, no incluye sus archivos**. Conservá el proyecto Netlify o migrá también el almacén de imágenes si cambiás de hosting.
+
+## Qué sucede al pedir
+
+1. El cliente elige cantidades, retiro o Uber, nombre y notas.
+2. La API lee el catálogo vigente y vuelve a calcular cada subtotal. Ignora cualquier precio o total enviado desde el navegador.
+3. Si los precios cambiaron, bloquea la cotización hasta actualizar y revisar el carrito.
+4. Se muestra el texto completo y un botón **Abrir WhatsApp y enviar**.
+5. El cliente revisa el mensaje y toca Enviar dentro de WhatsApp.
+
+La web no sabe si el visitante envió el mensaje ni si el local aceptó el pedido. No registra una venta, no confirma stock, no descuenta existencias ni procesa pagos. Tampoco guarda el nombre o las notas del visitante: los utiliza para armar el mensaje. El carrito se conserva en el navegador; no incluye esos datos personales.
+
+## Facturación ARCA y planillas
+
+La emisión fiscal mediante ARCA queda **pendiente para una etapa futura**, como se acordó. Esta entrega no emite comprobantes fiscales, remitos ni tickets de venta y no solicita datos fiscales.
+
+Las planillas recibidas de ventas diarias y presupuesto se revisaron como contexto y no se modificaron ni se publicaron. No se toman pedidos de WhatsApp como ingresos: un pedido puede cambiar o no concretarse. Para unir pedidos, caja y facturación hará falta una etapa de venta confirmada, con medio de pago, estado, cierre y eventual comprobante ARCA. Conviene resolver ese flujo antes de automatizar la emisión fiscal.
+
+## Seguridad y verificación
+
+- Claves solo en el servidor, sin acceso público por variables de frontend.
+- Sesión firmada, cookie HttpOnly y SameSite Strict; Secure con HTTPS. Vence a las 8 horas. Cambiar el secreto invalida sesiones previas.
+- Límite de intentos de acceso y cotizaciones; validación de origen y cuerpos de tamaño acotado.
+- Validación de precios, cantidades, disponibilidad y versión del catálogo en el servidor.
+- Control de escritura simultánea por versión y ETag.
+- Solo JPG/PNG/WebP para cargas; SVG y HTML no se aceptan como fotos.
 
 ```bash
-git init
-git add .
-git commit -m "Sitio inicial de Dietética Sur"
-git branch -M main
-git remote add origin URL_DE_TU_REPOSITORIO
-git push -u origin main
+npm test
+npm run build
 ```
 
-## Publicarlo en Netlify
+Se verificaron cálculos, bases 25/100/250/500 g y unidades, formato monetario, importación, conservación de fotos, sesión, rechazo de origen externo, fuerza bruta, edición simultánea y precios obsoletos. También se probó búsqueda y carrito en navegador. La configuración de producción en la cuenta Netlify y su despliegue deben verificarse al instalar; no se hizo un deploy sobre el dominio real.
 
-1. Elegí **Add new project → Import an existing project**.
-2. Conectá GitHub y seleccioná el repositorio.
-3. Netlify leerá automáticamente `netlify.toml`:
-   - Build command: `npm run build`
-   - Publish directory: `out`
-4. Iniciá el deploy.
+Para contrastar una lista mediante PDF.js desde Node:
 
-## Conectar el dominio .com.ar
+```bash
+node scripts/check-pdf.mjs /ruta/a/Lista.pdf
+```
 
-Primero agregá el dominio en **Domain management** dentro del proyecto de Netlify. Después configurá los DNS desde el proveedor donde administrás el dominio:
+## Referencias técnicas
 
-- Dominio principal (`@`): dejá un único registro `A` apuntando a `75.2.60.5`.
-- `www`: registro `CNAME` apuntando a `bright-yeot-086541.netlify.app`.
-- Eliminá otros registros `A` y cualquier registro `AAAA` que exista para `@` o `www`.
-
-Netlify generará automáticamente el certificado HTTPS cuando los DNS queden verificados.
-
-Si Brave muestra un bloqueo por HSTS, entrá en Netlify a **Domain management → HTTPS**, comprobá que figuren `dieteticasur.com.ar` y `www.dieteticasur.com.ar`, y elegí **Renew certificate** o **Provision certificate** después de corregir los DNS. El bloqueo HSTS desaparece cuando Netlify entrega nuevamente un certificado válido; no hace falta desactivar la protección del navegador.
+- [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/)
+- [Netlify Functions](https://docs.netlify.com/build/functions/configuration/)
+- [PDF.js](https://mozilla.github.io/pdf.js/)
