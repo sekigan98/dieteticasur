@@ -1,4 +1,6 @@
-# Dietética Sur 2.0
+# Dietética Sur 2.1
+
+Para actualizar la versión anterior y migrar las planillas, empezá por [LEEME_ACTUALIZACION.md](LEEME_ACTUALIZACION.md).
 
 Tienda con catálogo editable, precios por peso/unidad, carrito, cálculo validado en el servidor y mensaje de pedido que **el cliente envía** al WhatsApp de Dietética Sur. Incluye sitio público y panel privado `/admin/`.
 
@@ -62,7 +64,7 @@ Las ediciones permanecen como borrador en la pantalla hasta **Guardar cambios**.
 
 ### Fotos
 
-En **Editar producto → Subir foto del producto**, elegí JPG, PNG o WebP de hasta 12 MB. El navegador ajusta la foto a un máximo de 1200 px y la guarda como WebP. La API acepta hasta 3 MB por imagen optimizada. También se admite una URL HTTPS de una imagen que tengas permiso de usar.
+En **Editar producto → Subir foto del producto**, elegí JPG, PNG o WebP de hasta 12 MB. El navegador ajusta la foto a un máximo de 1200 px y la guarda como WebP. La API recibe hasta 3 MB y vuelve a optimizar y validar el archivo: la foto almacenada no supera 1200 px por lado ni 600 KB. También genera una versión de hasta 480 px para las tarjetas del catálogo. Rechaza fotos animadas o imágenes de más de 40 megapíxeles. También se puede importar y optimizar una URL HTTPS si el servidor de origen permite la descarga desde el navegador. Las URLs externas directas deben importarse antes de guardar.
 
 Las fotos subidas se guardan en el mismo sitio y no necesitan servicios externos. Los productos sin foto usan ilustraciones identificadas como tales. No se inventaron fotografías de los productos. Quitar una referencia de foto no borra el archivo almacenado, para no romper respaldos o referencias anteriores.
 
@@ -96,13 +98,13 @@ El panel exporta productos y configuración a JSON. La restauración repone prod
 4. Se muestra el texto completo y un botón **Abrir WhatsApp y enviar**.
 5. El cliente revisa el mensaje y toca Enviar dentro de WhatsApp.
 
-La web no sabe si el visitante envió el mensaje ni si el local aceptó el pedido. No registra una venta, no confirma stock, no descuenta existencias ni procesa pagos. Tampoco guarda el nombre o las notas del visitante: los utiliza para armar el mensaje. El carrito se conserva en el navegador; no incluye esos datos personales.
+La web no sabe si el visitante envió el mensaje ni si el local aceptó el pedido. El flujo público de WhatsApp no registra una venta, no confirma stock, no descuenta existencias ni procesa pagos. Las ventas confirmadas se registran manualmente en el panel privado. Tampoco guarda el nombre o las notas del visitante del catálogo: los utiliza para armar el mensaje. El carrito se conserva en el navegador; no incluye esos datos personales.
 
 ## Facturación ARCA y planillas
 
 La emisión fiscal mediante ARCA queda **pendiente para una etapa futura**, como se acordó. Esta entrega no emite comprobantes fiscales, remitos ni tickets de venta y no solicita datos fiscales.
 
-Las planillas recibidas de ventas diarias y presupuesto se revisaron como contexto y no se modificaron ni se publicaron. No se toman pedidos de WhatsApp como ingresos: un pedido puede cambiar o no concretarse. Para unir pedidos, caja y facturación hará falta una etapa de venta confirmada, con medio de pago, estado, cierre y eventual comprobante ARCA. Conviene resolver ese flujo antes de automatizar la emisión fiscal.
+Ventas y gastos ahora se registran desde el panel privado, con importación de las dos plantillas XLSX, comisiones y resumen mensual/anual. Consultá LEEME_ACTUALIZACION.md. Los archivos recibidos no se publican ni se incluyen en el repositorio. Los pedidos de WhatsApp todavía no registran ventas automáticamente: el equipo carga la venta confirmada. La conexión entre pedidos y comprobantes fiscales queda para una futura integración ARCA.
 
 ## Seguridad y verificación
 
@@ -118,7 +120,7 @@ npm test
 npm run build
 ```
 
-Se verificaron cálculos, bases 25/100/250/500 g y unidades, formato monetario, importación, conservación de fotos, sesión, rechazo de origen externo, fuerza bruta, edición simultánea y precios obsoletos. También se probó búsqueda y carrito en navegador. La configuración de producción en la cuenta Netlify y su despliegue deben verificarse al instalar; no se hizo un deploy sobre el dominio real.
+Se verificaron cálculos, bases 25/100/250/500 g y unidades, formato monetario, importación, conservación de fotos, sesión, rechazo de origen externo, fuerza bruta, edición simultánea y precios obsoletos. También se probaron búsqueda, catálogo y formularios en navegador, incluyendo vistas de 360, 390 y 768 px. El formulario de gestión se revisó con datos ficticios. No se probaron teléfonos físicos ni Safari/iOS. La configuración de producción en la cuenta Netlify y su despliegue deben verificarse al instalar; no se hizo un deploy sobre el dominio real.
 
 Para contrastar una lista mediante PDF.js desde Node:
 

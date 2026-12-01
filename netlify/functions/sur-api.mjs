@@ -1,3 +1,5 @@
+import { prepareProductImage } from '../../lib/server/images.mjs';
+import { financeApi } from '../../lib/server/finance-api.mjs';
 import { randomUUID } from 'node:crypto';
 import { validateProducts, validateSettings, buildQuote, buildMessage } from '../../lib/catalog.mjs';
 import { stores, readCatalog } from '../../lib/server/store.mjs';
@@ -8,10 +10,13 @@ export function createHandler(getStores = stores) {
     try {
       const path = new URL(req.url).pathname.replace(/\/$/, '');
       const method = req.method;
+      if (path === '/api/admin/finance') { requireAdmin(req); return await financeApi(req,getStores().finance); }
       if (path.startsWith('/api/image/') && method === 'GET') {
         const id = path.split('/').pop();
         if (!/^[a-f0-9-]{36}$/.test(id)) throw new HttpError(404, 'Imagen no encontrada.');
-        const entry = await getStores().images.getWithMetadata(id, {type:'arrayBuffer'});
+        const images=getStores().images;
+        const thumb=new URL(req.url).searchParams.get('w')==='480';
+        const entry = (thumb?await images.getWithMetadata(id+'-480',{type:'arrayBuffer'}):null)||await images.getWithMetadata(id, {type:'arrayBuffer'});
         if (!entry) throw new HttpError(404, 'Imagen no encontrada.');
         return new Response(entry.data, {headers:{'Content-Type':entry.metadata.mime, 'Cache-Control':'public, max-age=31536000, immutable', 'X-Content-Type-Options':'nosniff'}});
       }
@@ -22,12 +27,12 @@ export function createHandler(getStores = stores) {
         let length=0; const chunks=[];
         while(true) {const {value,done}=await reader.read();if(done)break;length+=value.length;if(length>3000000){await reader.cancel();throw new HttpError(413,'La imagen debe pesar menos de 3 MB.');}chunks.push(value);}
         const bytes=Buffer.concat(chunks);
-        const mime=bytes[0]===0xff && bytes[1]===0xd8 && bytes[2]===0xff?'image/jpeg':bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))?'image/png':bytes.subarray(0,4).toString()==='RIFF' && bytes.subarray(8,12).toString()==='WEBP'?'image/webp':null;
-        if(!mime)throw new HttpError(400,'Elegí una imagen JPG, PNG o WebP válida.');
+        let photo;try{photo=await prepareProductImage(bytes);}catch(e){throw new HttpError(400,e.message);}
         const id=randomUUID();const {images,security}=getStores();
-        await rateLimit(security,'image', 'admin',100,3600000);
-        await images.set(id,bytes,{metadata:{mime}});
-        return json({image:`/api/image/${id}`});
+        await rateLimit(security,'image','admin',500,3600000);
+        await images.set(id,photo.full,{metadata:{mime:'image/webp',width:photo.width,height:photo.height}});
+        await images.set(id+'-480',photo.thumbnail,{metadata:{mime:'image/webp'}});
+        return json({image:`/api/image/${id}`,width:photo.width,height:photo.height,bytes:photo.full.length});
       }
       if (path === '/api/session' && method === 'GET') return json({authenticated: authenticated(req), configured: configured()});
       if (path === '/api/session' && method === 'POST') {
@@ -82,4 +87,4 @@ export function createHandler(getStores = stores) {
   };
 }
 export default createHandler();
-export const config = { path: ['/api/catalog', '/api/session', '/api/admin/catalog', '/api/quote', '/api/admin/image', '/api/image/:id'] };
+export const config = { path: ['/api/catalog', '/api/session', '/api/admin/catalog', '/api/quote', '/api/admin/image', '/api/image/:id', '/api/admin/finance'] };

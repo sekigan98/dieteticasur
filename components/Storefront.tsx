@@ -4,6 +4,7 @@ import { defaultSettings, lineTotal, money, normalizeName, quantityLabel, validQ
 import type { Catalog, CartItem, Product } from '../lib/types';
 import { api } from '../lib/api';
 import { Icon, ProductArt } from './Icon';
+import { productImageProps } from '../lib/images';
 import seed from '../data/catalog-seed.json';
 const initial: Catalog = { ...(seed as Catalog), published: false };
 
@@ -12,7 +13,7 @@ function ProductCard({product, add}: {product: Product; add: (p: Product, n: num
   const [added,setAdded] = useState(false);
   const valid=validQuantity(product,quantity);
   return <article className="product-card">
-    <div className="product-visual">{product.image ? <img src={product.image} alt={product.name} loading="lazy" /> : <ProductArt category={product.category} />}{product.featured && <span className="tag">Elegido Sur</span>}{!product.image && <small>Ilustración</small>}</div>
+    <div className="product-visual">{product.image ? <img {...productImageProps(product.image)} alt={product.name} loading="lazy" decoding="async" /> : <ProductArt category={product.category} />}{product.featured && <span className="tag">Elegido Sur</span>}{!product.image && <small>Ilustración</small>}</div>
     <div className="product-body"><span className="product-category">{product.category}</span><h3>{product.name}</h3><div className="base-price"><strong>{money(product.priceCents)}</strong><span>/ {product.basis==='weight'?`${product.baseGrams} g`:'unidad'}</span></div>
       <div className="quantity-box"><button aria-label={`Reducir cantidad de ${product.name}`} disabled={quantity<=product.min} onClick={()=>setQuantity(Math.max(product.min,quantity-product.step))}><Icon name="minus" size={16}/></button><label><input aria-label={`Cantidad de ${product.name}`} type="number" min={product.min} max={product.basis==='weight'?10000:100} step={product.step} value={quantity} onChange={e=>setQuantity(Number(e.target.value))}/><span>{product.basis==='weight'?'g':'un.'}</span></label><button aria-label={`Aumentar cantidad de ${product.name}`} disabled={quantity+product.step>(product.basis==='weight'?10000:100)} onClick={()=>setQuantity(quantity+product.step)}><Icon name="plus" size={16}/></button></div>
       {!valid && <small className="field-error">Mínimo {product.min}; incrementos de {product.step}.</small>}
