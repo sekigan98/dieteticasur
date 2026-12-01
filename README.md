@@ -1,6 +1,6 @@
-# Dietética Sur 2.1
+# Dietética Sur 2.2
 
-Para actualizar la versión anterior y migrar las planillas, empezá por [LEEME_ACTUALIZACION.md](LEEME_ACTUALIZACION.md).
+Para actualizar la versión anterior, usar la vista diaria o vaciar la gestión, empezá por [LEEME_ACTUALIZACION.md](LEEME_ACTUALIZACION.md).
 
 Tienda con catálogo editable, precios por peso/unidad, carrito, cálculo validado en el servidor y mensaje de pedido que **el cliente envía** al WhatsApp de Dietética Sur. Incluye sitio público y panel privado `/admin/`.
 
@@ -84,7 +84,7 @@ Al actualizar productos del mismo nombre y presentación se conserva su foto, de
 
 ### Tienda y entregas
 
-Se puede cambiar WhatsApp, dirección, nombre de feria, horarios y si se ofrece retiro en feria o Uber. Se precargó Feria de Acantilados; fecha y horario se coordinan por WhatsApp. Uber queda a cargo del cliente y fuera del total. No se solicita un viaje desde el sitio.
+Se puede cambiar WhatsApp, dirección, nombre de feria, horarios y si se ofrece retiro en feria o Uber Envíos. Se precargó Feria de Acantilados; fecha y horario se coordinan por WhatsApp. Uber Envíos queda a cargo del cliente y fuera del total. La franja de servicios lo incluye y el carrito aclara: «A tu cargo. Coordinamos por WhatsApp antes de enviarlo.» No se solicita un viaje desde el sitio.
 
 ### Respaldos
 
@@ -92,7 +92,7 @@ El panel exporta productos y configuración a JSON. La restauración repone prod
 
 ## Qué sucede al pedir
 
-1. El cliente elige cantidades, retiro o Uber, nombre y notas.
+1. El cliente elige cantidades, retiro o Uber Envíos, nombre y notas.
 2. La API lee el catálogo vigente y vuelve a calcular cada subtotal. Ignora cualquier precio o total enviado desde el navegador.
 3. Si los precios cambiaron, bloquea la cotización hasta actualizar y revisar el carrito.
 4. Se muestra el texto completo y un botón **Abrir WhatsApp y enviar**.
@@ -104,7 +104,7 @@ La web no sabe si el visitante envió el mensaje ni si el local aceptó el pedid
 
 La emisión fiscal mediante ARCA queda **pendiente para una etapa futura**, como se acordó. Esta entrega no emite comprobantes fiscales, remitos ni tickets de venta y no solicita datos fiscales.
 
-Ventas y gastos ahora se registran desde el panel privado, con importación de las dos plantillas XLSX, comisiones y resumen mensual/anual. Consultá LEEME_ACTUALIZACION.md. Los archivos recibidos no se publican ni se incluyen en el repositorio. Los pedidos de WhatsApp todavía no registran ventas automáticamente: el equipo carga la venta confirmada. La conexión entre pedidos y comprobantes fiscales queda para una futura integración ARCA.
+Ventas y gastos ahora se registran desde el panel privado, con importación de las dos plantillas XLSX, comisiones y resúmenes por día, mes o año. La vista diaria solo incluye movimientos con fecha exacta; los importes mensuales sin día se conservan en el mes. Consultá LEEME_ACTUALIZACION.md. Los archivos recibidos no se publican ni se incluyen en el repositorio. Los pedidos de WhatsApp todavía no registran ventas automáticamente: el equipo carga la venta confirmada. La conexión entre pedidos y comprobantes fiscales queda para una futura integración ARCA.
 
 ## Seguridad y verificación
 
@@ -120,7 +120,9 @@ npm test
 npm run build
 ```
 
-Se verificaron cálculos, bases 25/100/250/500 g y unidades, formato monetario, importación, conservación de fotos, sesión, rechazo de origen externo, fuerza bruta, edición simultánea y precios obsoletos. También se probaron búsqueda, catálogo y formularios en navegador, incluyendo vistas de 360, 390 y 768 px. El formulario de gestión se revisó con datos ficticios. No se probaron teléfonos físicos ni Safari/iOS. La configuración de producción en la cuenta Netlify y su despliegue deben verificarse al instalar; no se hizo un deploy sobre el dominio real.
+Se verificaron cálculos, bases 25/100/250/500 g y unidades, formato monetario, importación, conservación de fotos, sesión, rechazo de origen externo, fuerza bruta, edición simultánea y precios obsoletos. Las 35 pruebas automatizadas incluyen el filtro diario, las confirmaciones de vaciado, el aislamiento entre años y catálogo/fotos, y la protección ante pestañas antiguas o fallos al vaciar. También se probaron búsqueda, catálogo y formularios en navegador, incluyendo vistas de 360, 390 y 768 px. El filtro diario y el diálogo de vaciado de 2.2 se revisaron en Chrome con un área móvil de 390 px, sin desborde horizontal de la página. El formulario de gestión se revisó con datos ficticios; no se borraron datos reales. No se probaron teléfonos físicos ni Safari/iOS. La configuración de producción en la cuenta Netlify y su despliegue deben verificarse al instalar; no se hizo un deploy sobre el dominio real.
+
+El chequeo adicional `npm run lint` todavía falla por incidencias ya presentes en 2.1: reglas sobre enlaces y efectos de React, una variable local llamada `module` y el archivo minificado de PDF.js. No se presenta como un chequeo aprobado.
 
 Para contrastar una lista mediante PDF.js desde Node:
 

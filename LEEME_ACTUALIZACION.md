@@ -1,36 +1,72 @@
-# Actualización 2.1: celular, fotos y gestión del local
+# Actualización 2.2: Uber Envíos, vista diaria y vaciado de gestión
 
-1. Reemplazá en GitHub el contenido del proyecto con **todo el contenido de esta carpeta**. `package.json` y `netlify.toml` quedan en la raíz. No subas el ZIP como archivo al repositorio.
-2. Conservá las variables `ADMIN_PASSWORD` y `ADMIN_SESSION_SECRET` que ya configuraste en Netlify. Esta actualización no necesita otras claves.
-3. Ejecutá un deploy completo desde GitHub/Netlify. Además del sitio se deben publicar las funciones. No alcanza con subir solamente `out`.
-4. Entrá a `/admin/` con la misma contraseña.
-5. Abrí **Ventas y gastos → Importar Excel**. Elegí el año **2026**.
-6. Importá primero el registro diario de ventas, revisá las filas y confirmá. Dejá activado usar las comisiones del archivo y preferir el registro diario en meses coincidentes.
-7. Importá después el presupuesto mensual/anual. En tu archivo, los ingresos semanales representan netos recibidos. Revisá esa interpretación antes de confirmar. Los gastos se importan con precisión mensual porque la planilla no contiene el día de cada pago.
-8. En **Resumen**, revisá la diferencia señalada para noviembre. La app usa el registro diario una sola vez; el resumen semanal queda como referencia para conciliar. Los meses anteriores sin diario conservan sus resúmenes mensuales.
-9. A partir de ahí, cargá ventas confirmadas y gastos desde el panel. Registrá cada venta individual o un total diario, sin mezclarlos en el mismo día. Los pedidos que abren WhatsApp no se registran como venta.
-10. Descargá un respaldo JSON periódicamente desde **Movimientos**. Antes de dejar de usar Excel, compará algunos días con los comprobantes/cierres reales y confirmá los importes que difieren.
+## Actualizar la web actual
 
-Los originales XLSX y los importes del negocio **no están incluidos en este ZIP**: se importan desde tu dispositivo al registro privado después de ingresar al panel. No subas las planillas al repositorio de la web.
+1. Extraé el ZIP y reemplazá en GitHub el proyecto con **todo el contenido de la carpeta `dietetica-sur`**. `package.json` y `netlify.toml` deben quedar en la raíz del repositorio. No subas el ZIP como un archivo.
+2. Conservá las variables `ADMIN_PASSWORD` y `ADMIN_SESSION_SECRET` que ya configuraste en Netlify, con ámbito **Functions**. Esta actualización no necesita variables nuevas.
+3. Ejecutá un deploy completo desde GitHub/Netlify. Además del sitio se deben publicar las funciones; no alcanza con subir solamente `out`.
+4. Entrá a `/admin/` con la misma contraseña y abrí **Ventas y gastos**.
 
-## Qué incorpora
+Al actualizar el mismo proyecto Netlify se conservan los productos, fotos y registros privados. **El deploy no vacía la gestión.** Si ya importaste las planillas en 2.1, no hace falta volver a importarlas. Los originales XLSX y los importes del negocio no están incluidos en este ZIP.
 
-- Ventas con efectivo, transferencia, QR, débito, crédito y pagos combinados.
-- Comisiones configurables; crédito aplica los dos descuentos sucesivamente. Cada venta conserva sus comisiones si luego cambian los porcentajes.
-- Gastos, otros ingresos, objetivos mensuales de gastos y saldo inicial del año.
-- Resumen mensual/anual, elección de fuente para el histórico y aviso de diferencias con el presupuesto.
-- Edición, anulación/restauración e historial de las últimas 10 modificaciones por movimiento.
-- Exportación CSV y respaldo/restauración JSON por año. La restauración reemplaza el año, requiere confirmación y reinicia el historial de revisiones de ese respaldo.
-- Escrituras con control de versión para no pisar cambios entre dispositivos.
-- Fotos almacenadas en WebP: máximo 1200 px por lado y 600 KB. Miniaturas de hasta 480 px para las tarjetas. La optimización también se verifica en el servidor.
-- Interfaz móvil: catálogo y formularios adaptados, botones táctiles, campos de 16 px para reducir el zoom involuntario en iPhone, productos como tarjetas en administración y resúmenes anchos con desplazamiento dentro de su contenedor.
+## Uber Envíos
 
-## Límites que conviene conocer
+- La franja de servicios incluye **Coordinamos por Uber Envíos** cuando esa modalidad está habilitada.
+- El carrito ofrece **Envío por Uber Envíos** con el texto **A tu cargo. Coordinamos por WhatsApp antes de enviarlo.**
+- El resumen que prepara el cliente para WhatsApp mantiene esa aclaración y avisa que el envío no está incluido en el total. La web no solicita el envío automáticamente.
 
-El saldo de movimientos no es la ganancia sobre los productos vendidos: las compras de mercadería, retiros y gastos no equivalen al costo del stock efectivamente vendido. QR y tarjetas muestran netos calculados; la app no verifica acreditaciones bancarias ni integra ARCA todavía.
+## Ver ingresos y gastos por día
 
-Las pruebas de navegador se hicieron en Chrome, con vistas de 360, 390 y 768 px, además de escritorio. No se certificó en teléfonos físicos ni en Safari/iOS. No se promete compatibilidad universal del 100%.
+En **Ventas y gastos**, elegí el año y cambiá **Vista → Día**. Seleccioná la fecha: el resumen muestra ingresos netos, comisiones, gastos y diferencia del día. En **Movimientos** se aplica la misma fecha. Al registrar una venta, gasto u otro ingreso desde esa vista, el formulario propone el día seleccionado.
 
-Los importadores reconocen las dos plantillas recibidas; no son lectores contables universales. Omiten filas de totales para evitar duplicarlas. Reimportar una fila ya conocida no la modifica ni restaura anulaciones. Para corregir un movimiento ya importado, usá Editar en el panel.
+Los gastos de la planilla de presupuesto que solo tienen mes no tienen un día conocido: siguen en el resumen mensual y aparecen como aviso en la vista diaria. No se asignan al día 1. Los resúmenes históricos mensuales de ventas tampoco se reparten artificialmente entre días. Para un detalle diario completo, cada movimiento debe tener su fecha real.
+
+## Qué es el saldo inicial
+
+Es el dinero que había disponible **antes del primer movimiento incluido en el año que estás registrando**. No es una venta ni otro ingreso. Si empezás a registrar a mitad de año sin cargar los meses anteriores, usá el disponible justo antes de empezar ese registro. Si cargás todo el año, usá el disponible al comienzo del año. Dejalo en $0 si no querés arrastrar dinero anterior.
+
+Ejemplo: saldo inicial de $50.000 + ingresos netos registrados de $30.000 − gastos de $10.000 = saldo acumulado de $70.000. El saldo inicial afecta el acumulado, no los ingresos ni la diferencia de cada día o mes.
+
+Se configura en **Ventas y gastos → Comisiones y presupuesto → Saldo inicial del año**. La explicación también está junto al campo.
+
+## Vaciar registros con confirmación
+
+Entrá en **Ventas y gastos → Comisiones y presupuesto → Vaciar registros…** y elegí:
+
+- **Solo el año seleccionado:** escribí, por ejemplo, `BORRAR 2026`.
+- **Todos los años de gestión:** escribí `BORRAR TODA LA GESTION`.
+
+Luego tocá **Confirmar vaciado**. El botón permanece deshabilitado hasta que la frase coincida y el servidor también la verifica. Podés cancelar antes de confirmar.
+
+Se vacían ventas, otros ingresos, gastos, resúmenes importados, presupuestos e historial, incluidos los movimientos anulados. El saldo inicial vuelve a $0. Se conservan catálogo, fotos y comisiones. El vaciado de un año conserva los demás años. El vaciado general usa como configuración inicial las comisiones del año desde el que lo confirmaste.
+
+El diálogo permite descargar un respaldo JSON del año seleccionado. Ese respaldo **no incluye todos los años**: si querés conservar otros, descargalos desde **Movimientos** antes de vaciar. La restauración se hace desde **Importar Excel → Restaurar un respaldo JSON del año**.
+
+### Detalle para mantenimiento
+
+El vaciado general cambia de forma atómica el registro activo de gestión, para evitar un vaciado parcial de varios años. Las generaciones anteriores permanecen en el almacenamiento privado como recuperación interna, sin acceso desde el panel ni inclusión en los totales. **No es un borrado físico definitivo de Netlify Blobs** ni tiene un botón de deshacer en la interfaz. El vaciado individual reemplaza el documento activo de ese año. Para recuperar desde el panel, usá un respaldo exportado previamente.
+
+Las pestañas que estaban abiertas antes de un vaciado general deben actualizar datos antes de guardar. El control de versiones también impide sobrescribir movimientos del mismo año desde otro dispositivo.
+
+## Si todavía no migraste las planillas
+
+1. En **Importar Excel**, elegí el año **2026**.
+2. Importá primero el registro diario de ventas, revisá las filas y confirmá. Dejá activado usar las comisiones del archivo y preferir el registro diario en meses coincidentes.
+3. Importá después el presupuesto mensual/anual. En la plantilla recibida, los ingresos semanales representan netos recibidos. Los gastos se importan con precisión mensual porque la planilla no contiene el día de cada pago.
+4. Revisá la diferencia señalada para noviembre. Se cuenta el registro diario una sola vez y se conserva el resumen semanal como referencia. Los meses sin diario pueden conservar sus resúmenes mensuales.
+5. Compará los importes con comprobantes/cierres reales antes de reemplazar tu operación habitual. A partir de ahí cargá ventas confirmadas y gastos desde el panel. No mezcles ventas individuales y un total diario de las mismas ventas.
+
+No subas las planillas al repositorio público. Reimportar una fila ya conocida no la modifica ni restaura anulaciones; corregí el movimiento desde **Editar**.
+
+## Verificación y alcance
+
+- 35 pruebas automatizadas y compilación de producción correctas.
+- Filtro diario y confirmación de vaciado revisados en Chrome con un área móvil de 390 px y datos ficticios. La página no presentó desborde horizontal. No se ejecutó un vaciado de datos reales ni se hizo un deploy al dominio.
+- Se conservan las adaptaciones móviles y la optimización de fotos de 2.1: máximo 1200 px por lado y 600 KB en WebP, con miniaturas de hasta 480 px y validación del servidor.
+- Las revisiones anteriores incluyeron vistas de 360, 390 y 768 px y escritorio. No se certificaron teléfonos físicos ni Safari/iOS; no se promete compatibilidad universal del 100%.
+
+El chequeo adicional `npm run lint` todavía falla por incidencias ya presentes en 2.1: reglas sobre enlaces y efectos de React, una variable local llamada `module` y el archivo minificado de PDF.js. No se presenta como un chequeo aprobado.
+
+La diferencia de ingresos y gastos no equivale a ganancia sobre el stock vendido. QR y tarjetas muestran netos calculados, sin verificar acreditaciones bancarias. Los pedidos que abren WhatsApp no registran ventas automáticamente. ARCA sigue pendiente para una etapa futura.
 
 El registro admite hasta 10.000 movimientos por año y 1.500 por archivo de importación. Los datos se guardan en el mismo proyecto Netlify, separados del catálogo público. Conservá ese proyecto al desplegar actualizaciones.
