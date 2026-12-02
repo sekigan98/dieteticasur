@@ -23,8 +23,8 @@ function ProductCard({product,add}:{product:Product;add:(p:Product,n:number,vari
 export default function Storefront() {
   const [catalog,setCatalog]=useState<Catalog>(initial), [loading,setLoading]=useState(true), [online,setOnline]=useState(false), [showcase,setShowcase]=useState(true);
   const [search,setSearch]=useState(''), [category,setCategory]=useState(''), [cart,setCart]=useState<CartItem[]>([]), [drawer,setDrawer]=useState(false), [notice,setNotice]=useState('');
-  const [customer,setCustomer]=useState(''), [fulfillment,setFulfillment]=useState('local'), [notes,setNotes]=useState(''), [busy,setBusy]=useState(false), [checkoutError,setCheckoutError]=useState(''), [ready,setReady]=useState<{message:string;whatsappUrl:string}|null>(null),[limit,setLimit]=useState(18);
-  const closeButton=useRef<HTMLButtonElement>(null), opener=useRef<HTMLElement|null>(null);
+  const [customer,setCustomer]=useState(''), [fulfillment,setFulfillment]=useState('local'), [notes,setNotes]=useState(''), [busy,setBusy]=useState(false), [checkoutError,setCheckoutError]=useState(''),[limit,setLimit]=useState(18);
+  const closeButton=useRef<HTMLButtonElement>(null), opener=useRef<HTMLElement|null>(null), checkoutRequest=useRef<AbortController|null>(null);
   async function load() {
     setLoading(true);
     try {const data=await api('catalog') as Catalog; setCatalog(data.products.length?data:initial);setOnline(true);setShowcase(!data.published);}
@@ -32,7 +32,8 @@ export default function Storefront() {
   }
   useEffect(()=>{ void load(); try {const value=JSON.parse(localStorage.getItem('sur-cart-v1')||'[]'); if(Array.isArray(value)) setCart(value.filter(v=>v && typeof v.id==='string' && Number.isSafeInteger(v.quantity)).slice(0,80));}catch{} },[]);
   useEffect(()=>{if(!loading)try{localStorage.setItem('sur-cart-v1',JSON.stringify(cart));}catch{}},[cart,loading]);
-  useEffect(()=>{setReady(null);},[cart,customer,fulfillment,notes]);
+  useEffect(()=>{checkoutRequest.current?.abort();},[cart,customer,fulfillment,notes,drawer]);
+  useEffect(()=>()=>{checkoutRequest.current?.abort();},[]);
   useEffect(()=>{
     if(!drawer)return;
     opener.current=document.activeElement as HTMLElement;const previous=document.body.style.overflow;document.body.style.overflow='hidden';closeButton.current?.focus();
@@ -46,9 +47,22 @@ export default function Storefront() {
   const resolved=cart.map(item=>({item,product:resolveProduct(products.find(p=>p.id===item.id),item.variantId) as Product|null}));
   const total=resolved.reduce((sum,{item,product})=>sum+(product&&validQuantity(product,item.quantity)?lineTotal(product,item.quantity):0),0);
   const invalidCart=resolved.some(({item,product})=>!product||!validQuantity(product,item.quantity));
-  function add(base:Product,quantity:number,variantId=''){const product=resolveProduct(base,variantId) as Product|null;if(!product)return;setReady(null);const key=optionKey(product.id,variantId);setCart(old=>{const existing=old.find(p=>optionKey(p.id,p.variantId)===key);const next=(existing?.quantity||0)+quantity;if(!validQuantity(product,next)){setNotice('Alcanzaste el máximo por presentación. Podés consultarnos por WhatsApp.');return old;}if(!existing&&old.length>=80){setNotice('El pedido admite hasta 80 presentaciones.');return old;}return existing?old.map(i=>optionKey(i.id,i.variantId)===key?{...i,quantity:next}:i):[...old,{id:product.id,variantId,quantity}];});setNotice(`${product.name}: ${quantityLabel(product,quantity)} agregados a tu pedido.`);}
+  function add(base:Product,quantity:number,variantId=''){const product=resolveProduct(base,variantId) as Product|null;if(!product)return;const key=optionKey(product.id,variantId);setCart(old=>{const existing=old.find(p=>optionKey(p.id,p.variantId)===key);const next=(existing?.quantity||0)+quantity;if(!validQuantity(product,next)){setNotice('Alcanzaste el máximo por presentación. Podés consultarnos por WhatsApp.');return old;}if(!existing&&old.length>=80){setNotice('El pedido admite hasta 80 presentaciones.');return old;}return existing?old.map(i=>optionKey(i.id,i.variantId)===key?{...i,quantity:next}:i):[...old,{id:product.id,variantId,quantity}];});setNotice(`${product.name}: ${quantityLabel(product,quantity)} agregados a tu pedido.`);}
   function update(id:string,variantId:string|undefined,quantity:number){setCart(old=>old.map(i=>optionKey(i.id,i.variantId)===optionKey(id,variantId)?{...i,quantity}:i));}
-  async function prepare(e:React.FormEvent){e.preventDefault();setCheckoutError('');setBusy(true);try{const result=await api('quote',{method:'POST',body:JSON.stringify({items:cart,customer,fulfillment,notes,catalogVersion:catalog.version})});setReady(result);}catch(e){setCheckoutError((e as Error).message);}finally{setBusy(false);}}
+  async function continueInWhatsApp(e:React.FormEvent){
+    e.preventDefault();if(checkoutRequest.current)return;
+    const controller=new AbortController();checkoutRequest.current=controller;
+    setCheckoutError('');setBusy(true);let timedOut=false;
+    const timeout=setTimeout(()=>{timedOut=true;controller.abort();},15000);
+    try{
+      const result=await api('quote',{method:'POST',signal:controller.signal,body:JSON.stringify({items:cart,customer,fulfillment,notes,catalogVersion:catalog.version})});
+      if(!controller.signal.aborted)window.location.assign(result.whatsappUrl);
+    }catch(e){
+      if(!controller.signal.aborted||timedOut)setCheckoutError(timedOut?'La revisión tardó demasiado. Revisá tu conexión y volvé a intentar.':(e as Error).message);
+    }finally{
+      clearTimeout(timeout);if(checkoutRequest.current===controller){checkoutRequest.current=null;setBusy(false);}
+    }
+  }
   return <>
     <RevealOnScroll/>
     <a href="#catalogo" className="skip-link">Ir al catálogo</a>
@@ -72,9 +86,10 @@ export default function Storefront() {
     <div className="drawer-content">{showcase&&<div className="warning-box">Podés probar la calculadora. El local todavía debe revisar y publicar estos precios para recibir pedidos.</div>}
     {!cart.length?<div className="empty-state"><Icon name="bag" size={42}/><h3>Tu pedido empieza acá.</h3><p>Elegí tus favoritos del catálogo.</p><button className="button primary" onClick={()=>setDrawer(false)}>Explorar productos</button></div>:<>
     <div className="cart-items">{resolved.map(({item,product})=><article className="cart-item" key={optionKey(item.id,item.variantId)}><div><h3>{product?.name||'Producto no disponible'}</h3><small>{product?`${money(product.priceCents)} / ${product.basis==='weight'?`${product.baseGrams} g`:'unidad'}`:'Quitalo para continuar.'}</small><div className="cart-quantity">{product&&<><input aria-label={`Editar cantidad de ${product.name}`} type="number" min={product.min} step={product.step} max={product.basis==='weight'?10000:100} value={item.quantity} onChange={e=>update(item.id,item.variantId,Number(e.target.value))}/><span>{product.basis==='weight'?'g':'un.'}</span></>}<button onClick={()=>setCart(old=>old.filter(i=>optionKey(i.id,i.variantId)!==optionKey(item.id,item.variantId)))}>Quitar</button></div></div><strong>{product&&validQuantity(product,item.quantity)?money(lineTotal(product,item.quantity)):'Revisar'}</strong></article>)}</div>
-    <form onSubmit={prepare}><fieldset className="delivery-fieldset"><legend>¿Cómo lo recibís?</legend>{[{id:'local',icon:'pin',name:'Retiro en el local',text:settings.address},...(settings.fairEnabled?[{id:'fair',icon:'stall',name:`Retiro en ${settings.fair}`,text:'Coordinamos fecha y horario por WhatsApp.'}]:[]),...(settings.uberEnabled?[{id:'uber',icon:'truck',name:'Envío por Uber Envíos',text:'A tu cargo. Coordinamos por WhatsApp antes de enviarlo.'}]:[])].map(m=><label className={`delivery-option ${fulfillment===m.id?'selected':''}`} key={m.id}><input type="radio" name="fulfillment" checked={fulfillment===m.id} onChange={()=>setFulfillment(m.id)}/><Icon name={m.icon}/><span><strong>{m.name}</strong><small>{m.text}</small></span></label>)}</fieldset><label className="form-label">Tu nombre<input required minLength={2} maxLength={80} autoComplete="given-name" placeholder="¿Cómo te llamás?" value={customer} onChange={e=>setCustomer(e.target.value)}/></label><label className="form-label">Algo que quieras aclararnos <small>(opcional)</small><textarea maxLength={500} placeholder="Variedad, horario de retiro o alguna consulta…" value={notes} onChange={e=>setNotes(e.target.value)}/></label><div className="cart-total"><span>Total de productos</span><strong>{money(total)}</strong></div><p className="small-note">{fulfillment==='uber'?'El costo de Uber Envíos no está incluido. ':'Sin costo de retiro. '}Sujeto a confirmación del local.</p>
-    {checkoutError&&<div className="error-box" role="alert">{checkoutError}<button type="button" className="text-link" onClick={()=>{void load();setReady(null)}}>Actualizar catálogo</button></div>}
-    {ready?<div className="ready-box"><strong>Tu mensaje está listo.</strong><pre>{ready.message}</pre><a className="button primary full" href={ready.whatsappUrl} target="_blank" rel="noreferrer"><Icon name="whatsapp"/>Abrir WhatsApp y enviar</a><small>Revisá el mensaje y tocá Enviar en WhatsApp. El pedido se confirma cuando te respondemos.</small></div>:<button className="button primary full" disabled={busy||showcase||!online||invalidCart} type="submit">{busy?'Revisando precios…':'Preparar pedido para WhatsApp'}<Icon name="arrow"/></button>}
+    <form onSubmit={continueInWhatsApp}><fieldset className="delivery-fieldset"><legend>¿Cómo lo recibís?</legend>{[{id:'local',icon:'pin',name:'Retiro en el local',text:settings.address},...(settings.fairEnabled?[{id:'fair',icon:'stall',name:`Retiro en ${settings.fair}`,text:'Coordinamos fecha y horario por WhatsApp.'}]:[]),...(settings.uberEnabled?[{id:'uber',icon:'truck',name:'Envío por Uber Envíos',text:'A tu cargo. Coordinamos por WhatsApp antes de enviarlo.'}]:[])].map(m=><label className={`delivery-option ${fulfillment===m.id?'selected':''}`} key={m.id}><input type="radio" name="fulfillment" checked={fulfillment===m.id} onChange={()=>setFulfillment(m.id)}/><Icon name={m.icon}/><span><strong>{m.name}</strong><small>{m.text}</small></span></label>)}</fieldset><label className="form-label">Tu nombre<input required minLength={2} maxLength={80} autoComplete="given-name" placeholder="¿Cómo te llamás?" value={customer} onChange={e=>setCustomer(e.target.value)}/></label><label className="form-label">Algo que quieras aclararnos <small>(opcional)</small><textarea maxLength={500} placeholder="Variedad, horario de retiro o alguna consulta…" value={notes} onChange={e=>setNotes(e.target.value)}/></label><div className="cart-total"><span>Total de productos</span><strong>{money(total)}</strong></div><p className="small-note">{fulfillment==='uber'?'El costo de Uber Envíos no está incluido. ':'Sin costo de retiro. '}Sujeto a confirmación del local.</p>
+    {checkoutError&&<div className="error-box" role="alert">{checkoutError}<button type="button" className="text-link" onClick={()=>{void load();setCheckoutError('')}}>Actualizar catálogo</button></div>}
+    <button className="button primary full" disabled={busy||showcase||!online||invalidCart} type="submit"><Icon name="whatsapp"/>{busy?'Revisando precios…':'Continuar en WhatsApp'}</button>
+    <p className="small-note" role="status">{busy?'Estamos revisando tu pedido antes de abrir WhatsApp.':'Se abrirá WhatsApp con tu pedido completo. Revisalo y tocá Enviar; el local te confirmará disponibilidad y entrega.'}</p>
     <p className="small-note">Usamos tu nombre y notas para armar el mensaje. No los guardamos en este sitio.</p></form></>}
     </div></aside></div>}
   </>;

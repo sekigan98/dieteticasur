@@ -1,4 +1,4 @@
-# Actualización 2.5: fotos y medios de pago editables
+# Actualización 2.6: pedido directo a WhatsApp
 
 ## Actualizar la web actual
 
@@ -9,7 +9,25 @@
 
 Al actualizar el mismo proyecto Netlify se conservan los productos, fotos y registros privados. **El deploy no vacía la gestión.** Si ya importaste las planillas en 2.1, no hace falta volver a importarlas. Los originales XLSX y los importes del negocio no están incluidos en este ZIP.
 
-## Novedades de 2.5
+## Novedades de 2.6
+
+El último paso del carrito ahora tiene un solo botón: **Continuar en WhatsApp**. Al tocarlo, se validan precios, cantidades, variantes y disponibilidad con el servidor. Si todo está correcto, abre WhatsApp con el mensaje completo; ya no hay que preparar el pedido y después tocar otro botón para abrirlo.
+
+El cliente sigue teniendo que **tocar Enviar dentro de WhatsApp**. La web no envía mensajes por su cuenta ni registra una venta al abrir el chat. La disponibilidad y entrega se confirman cuando el local responde.
+
+La apertura usa la misma pestaña para evitar el bloqueo de ventanas emergentes tras esperar la respuesta del servidor. El dispositivo decide si abrir la aplicación o WhatsApp Web. El carrito conserva sus productos para volver a la web; abrir WhatsApp no lo vacía ni marca el pedido como enviado.
+
+Si cambian los precios, un producto deja de estar disponible o falla la conexión, el carrito muestra el error sin abrir WhatsApp. Las revisiones sin respuesta se cancelan a los 15 segundos y permiten reintentar. Durante la revisión se evitan solicitudes duplicadas. Cambiar productos, nombre, notas o entrega, o cerrar el carrito, cancela una apertura pendiente para no continuar con datos anteriores.
+
+### Verificación de 2.6
+
+- Las **67 pruebas automatizadas** y la compilación de producción pasan. Se conservan las validaciones de precios obsoletos y cálculos del servidor.
+- Se revisó el botón único en escritorio y en una vista móvil de 390 px con datos ficticios, sin desborde horizontal. El botón móvil mantiene 48 px de alto.
+- Al probar la apertura externa, la política del navegador de pruebas rechazó el protocolo de la aplicación de WhatsApp. Por esa limitación no se certifica el chat final, el salto a una app instalada ni el comportamiento en teléfonos físicos. No se envió ningún mensaje.
+
+Esta entrega incluye todos los cambios de 2.5 y anteriores. No necesita variables nuevas ni reimportar productos o registros. Reemplazá el código completo en el repositorio conectado al mismo proyecto Netlify y desplegá. No se ha desplegado sobre el dominio real.
+
+## Funciones conservadas de 2.5
 
 ### Fotos sin superponerse al producto
 
