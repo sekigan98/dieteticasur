@@ -1,4 +1,4 @@
-# Actualización 2.6: pedido directo a WhatsApp
+# Actualización 2.7: vaciar carrito con confirmación
 
 ## Actualizar la web actual
 
@@ -9,7 +9,28 @@
 
 Al actualizar el mismo proyecto Netlify se conservan los productos, fotos y registros privados. **El deploy no vacía la gestión.** Si ya importaste las planillas en 2.1, no hace falta volver a importarlas. Los originales XLSX y los importes del negocio no están incluidos en este ZIP.
 
-## Novedades de 2.6
+## Novedades de 2.7
+
+En **Mi pedido**, encima de los productos, se agregó **Vaciar carrito**. Solo aparece cuando hay artículos. Al tocarlo muestra **¿Vaciar el carrito?** con dos opciones:
+
+- **Cancelar:** mantiene todos los productos y vuelve al botón.
+- **Sí, vaciar carrito:** quita todos los productos y presentaciones de una vez.
+
+Se mantienen los botones **Quitar** de cada renglón para eliminar un producto individualmente. Al confirmar el vaciado se actualizan el contador, los totales y el carrito guardado en este navegador; permanece vacío después de recargar. El panel muestra **Explorar productos** para empezar de nuevo.
+
+El vaciado afecta los productos del carrito del visitante. No modifica catálogo, fotos, registros administrativos ni pedidos que ya hayan sido enviados por WhatsApp. El nombre, las notas y la modalidad de entrega de esta sesión se conservan. No hay un botón de deshacer después de confirmar; por eso se pregunta antes de quitar todo. Durante la revisión de precios para abrir WhatsApp se deshabilita Vaciar carrito.
+
+La confirmación usa controles de al menos 44 px y se adapta al ancho del celular. Al abrirla el foco va a **Cancelar**; al cancelar vuelve a **Vaciar carrito**. Al confirmar queda en el botón para cerrar el panel.
+
+### Verificación de 2.7
+
+- **67 pruebas automatizadas y compilación de producción correctas**; no se alteró la API ni el cálculo de pedidos.
+- En Chrome, vista móvil de 390 px con productos ficticios: se verificó abrir la confirmación, cancelar sin perder los dos artículos, quitar uno individualmente, vaciar el restante y recargar conservando el contador en cero.
+- Se verificó que la confirmación no desborde horizontalmente y que el foco pase a Cancelar y vuelva al control al cancelar. El botón Vaciar carrito desaparece cuando ya no quedan artículos.
+
+Este ZIP incluye todos los cambios anteriores. No necesita variables nuevas ni reimportar datos. Subí el código completo al mismo repositorio/proyecto Netlify y desplegá. No se desplegó al dominio real durante esta revisión.
+
+## Funciones conservadas de 2.6
 
 El último paso del carrito ahora tiene un solo botón: **Continuar en WhatsApp**. Al tocarlo, se validan precios, cantidades, variantes y disponibilidad con el servidor. Si todo está correcto, abre WhatsApp con el mensaje completo; ya no hay que preparar el pedido y después tocar otro botón para abrirlo.
 
