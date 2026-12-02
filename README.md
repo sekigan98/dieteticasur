@@ -1,4 +1,4 @@
-# Dietética Sur 2.4
+# Dietética Sur 2.5
 
 Para actualizar la versión anterior, usar la vista diaria o vaciar la gestión, empezá por [LEEME_ACTUALIZACION.md](LEEME_ACTUALIZACION.md).
 
@@ -74,6 +74,8 @@ El botón % de un producto o Ajustar precios del filtro abre una vista previa po
 
 En **Editar producto → Subir foto del producto**, elegí JPG, PNG o WebP de hasta 12 MB. El navegador ajusta la foto a un máximo de 1200 px y la guarda como WebP. La API recibe hasta 3 MB y vuelve a optimizar y validar el archivo: la foto almacenada no supera 1200 px por lado ni 600 KB. También genera una versión de hasta 480 px para las tarjetas del catálogo. Rechaza fotos animadas o imágenes de más de 40 megapíxeles. También se puede importar y optimizar una URL HTTPS si el servidor de origen permite la descarga desde el navegador. Las URLs externas directas deben importarse antes de guardar.
 
+Las tarjetas contienen la foto completa dentro de su área, sin deformarla ni tapar el nombre, el precio o los controles. La corrección también funciona con fotos ya cargadas: no hace falta volver a subirlas. Las imágenes con márgenes blancos conservan esos márgenes.
+
 Las fotos subidas se guardan en el mismo sitio y no necesitan servicios externos. Los productos sin foto usan ilustraciones identificadas como tales. No se inventaron fotografías de los productos. Quitar una referencia de foto no borra el archivo almacenado, para no romper respaldos o referencias anteriores.
 
 ### Importar PDF
@@ -114,6 +116,27 @@ La emisión fiscal mediante ARCA queda **pendiente para una etapa futura**, como
 
 Ventas y gastos ahora se registran desde el panel privado, con importación de las dos plantillas XLSX, comisiones y resúmenes por día, mes o año. La vista diaria solo incluye movimientos con fecha exacta; los importes mensuales sin día se conservan en el mes. Consultá LEEME_ACTUALIZACION.md. Los archivos recibidos no se publican ni se incluyen en el repositorio. Los pedidos de WhatsApp todavía no registran ventas automáticamente: el equipo carga la venta confirmada. Se pueden registrar productos y cantidades por venta, conservar sus precios históricos y consultar el ranking por día, mes o año. Los totales sin artículos no se atribuyen a productos. La conexión entre pedidos y comprobantes fiscales queda para una futura integración ARCA.
 
+### Medios de pago y comisiones
+
+En **Ventas y gastos → Comisiones y presupuesto** podés agregar medios, cambiar sus nombres y porcentajes y desactivarlos. Los cobros de una venta se pueden repartir entre varios medios. Cada medio permite hasta cinco descuentos o impuestos; con más de uno podés elegir aplicarlos uno después del otro sobre el neto restante, o todos sobre el bruto.
+
+| Medio inicial | Descuento |
+| --- | --- |
+| Efectivo | 0% |
+| Transferencia | 0% |
+| QR DNI | 0,06% |
+| Débito | 0,06% |
+| QR Posnet | 0,97% |
+| Crédito (Payway) | 7,62% y luego 0,06% sobre el neto restante |
+
+Son los valores indicados por el propietario para este proyecto, editables desde el panel. **0,06% no es 0,6%**: sobre $10.000 equivalen a $6 y $60, respectivamente. Para crédito, $10.000 brutos dejan $9.232,46 netos; la comisión total es $767,54. El cálculo se redondea al centavo al finalizar.
+
+La configuración corresponde al **año seleccionado**. Los años nuevos usan los valores iniciales; revisalos al empezar otro año. Cada venta guarda las tasas, el nombre y la comisión utilizados. Cambiar una tasa o nombre no recalcula ventas anteriores. Si editás una venta manteniendo el mismo medio e importe, conserva su comisión original; al cambiar ese importe se usa la configuración vigente del medio, que debe estar activo.
+
+Los medios se desactivan en lugar de borrarse para conservar su relación con las ventas. El QR genérico antiguo queda como **QR (histórico)**, inactivo: no se puede deducir si cada venta antigua fue DNI o Posnet. Efectivo y transferencia del Excel también se conserva como histórico. La actualización no modifica las comisiones registradas en esas ventas. Las tasas del Excel se usan para interpretar sus operaciones históricas y no reemplazan los medios vigentes.
+
+El respaldo JSON incluye medios y descuentos. El comprobante del cliente muestra el nombre guardado y el bruto cobrado; no expone comisiones internas. Límite: 24 medios por año. Sin descuentos se considera 0%; un porcentaje vacío deja ese medio pendiente de configurar y bloquea su uso en ventas nuevas.
+
 ## Seguridad y verificación
 
 - Claves solo en el servidor, sin acceso público por variables de frontend.
@@ -128,7 +151,7 @@ npm test
 npm run build
 ```
 
-Se verificaron cálculos, bases 25/100/250/500 g y unidades, formato monetario, importación, conservación de fotos, sesión, rechazo de origen externo, fuerza bruta, edición simultánea y precios obsoletos. Las 58 pruebas automatizadas incluyen el filtro diario, las confirmaciones de vaciado, el aislamiento entre años y catálogo/fotos, y la protección ante pestañas antiguas o fallos al vaciar. Los nuevos casos prueban productos por peso/unidad, cobros coincidentes, conservación de precios, respaldo del detalle, ranking, categorías, horarios y generación real de PDF. Los documentos de prueba se renderizaron para revisión visual y se validaron márgenes y contenido en 1 y 11 páginas. Las revisiones de navegador de versiones anteriores incluyeron 360, 390 y 768 px. En 2.4 se revisaron en Chrome a 390 px el pedido con dos variantes y los componentes aislados de categorías, precios, variantes, venta y comprobante, con datos ficticios y sin desborde horizontal. La API comprueba persistencia y sesiones. No se certificaron teléfonos físicos ni el selector nativo para compartir. Se usaron datos ficticios; no se borraron datos reales. No se probaron teléfonos físicos ni Safari/iOS. La configuración de producción en la cuenta Netlify y su despliegue deben verificarse al instalar; no se hizo un deploy sobre el dominio real.
+Se verificaron cálculos, bases 25/100/250/500 g y unidades, formato monetario, importación, conservación de fotos, sesión, rechazo de origen externo, fuerza bruta, edición simultánea y precios obsoletos. Las 67 pruebas automatizadas incluyen el filtro diario, las confirmaciones de vaciado, el aislamiento entre años y catálogo/fotos, y la protección ante pestañas antiguas o fallos al vaciar. Los nuevos casos prueban productos por peso/unidad, cobros coincidentes, conservación de precios, respaldo del detalle, ranking, categorías, horarios y generación real de PDF. Los documentos de prueba se renderizaron para revisión visual y se validaron márgenes y contenido en 1 y 11 páginas. Las revisiones de navegador de versiones anteriores incluyeron 360, 390 y 768 px. En 2.4 se revisaron en Chrome a 390 px el pedido con dos variantes y los componentes aislados de categorías, precios, variantes, venta y comprobante, con datos ficticios y sin desborde horizontal. En 2.5 se reprodujo el desborde anterior con una imagen vertical y se verificó la contención de fotos verticales, horizontales y cuadradas en móvil (375 px útiles) y escritorio. Se revisó la creación de un medio con comisión de 1,25%, su guardado local y su cálculo en el formulario de venta, sin desborde horizontal. Los casos automatizados agregados comprueban porcentajes, crédito secuencial, métodos personalizados, historial, Excel, respaldo y migración de API. La API comprueba persistencia y sesiones. No se certificaron teléfonos físicos ni el selector nativo para compartir. Se usaron datos ficticios; no se borraron datos reales. No se probaron teléfonos físicos ni Safari/iOS. La configuración de producción en la cuenta Netlify y su despliegue deben verificarse al instalar; no se hizo un deploy sobre el dominio real.
 
 El chequeo adicional `npm run lint` todavía falla por incidencias ya presentes en 2.1: reglas sobre enlaces y efectos de React, una variable local llamada `module` y el archivo minificado de PDF.js. No se presenta como un chequeo aprobado.
 

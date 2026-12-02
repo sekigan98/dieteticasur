@@ -1,4 +1,4 @@
-# Actualización 2.4: categorías múltiples, variantes y ajustes de precio
+# Actualización 2.5: fotos y medios de pago editables
 
 ## Actualizar la web actual
 
@@ -9,7 +9,56 @@
 
 Al actualizar el mismo proyecto Netlify se conservan los productos, fotos y registros privados. **El deploy no vacía la gestión.** Si ya importaste las planillas en 2.1, no hace falta volver a importarlas. Los originales XLSX y los importes del negocio no están incluidos en este ZIP.
 
-## Novedades de 2.4
+## Novedades de 2.5
+
+### Fotos sin superponerse al producto
+
+Se corrigió el desborde que hacía que algunas fotos verticales taparan el nombre, el precio y los controles. La tarjeta mantiene la imagen completa dentro de su área, en móvil y escritorio, sin deformarla. Se aplica también a las fotos que ya subiste; no hace falta cargarlas otra vez. Los márgenes blancos que estén dentro del archivo se conservan.
+
+Se mantienen los límites de carga: JPG/PNG/WebP de hasta 12 MB en el navegador; imagen guardada de hasta 1200 px por lado y 600 KB, más miniatura de hasta 480 px, validadas en el servidor.
+
+### Agregar, editar y desactivar medios de pago
+
+1. Entrá a **Ventas y gastos → Comisiones y presupuesto** y elegí el año correspondiente arriba.
+2. Modificá los medios existentes o tocá **Agregar medio de pago** y escribí un nombre único.
+3. Usá **Agregar descuento o impuesto** para configurar sus conceptos y porcentajes. Sin descuentos equivale a 0%. Un porcentaje vacío queda pendiente y no se puede utilizar para una venta nueva.
+4. Si hay varios descuentos, elegí aplicarlos uno después del otro sobre el neto restante o todos sobre el total bruto. La vista previa muestra el resultado de cobrar $10.000.
+5. Tocá **Guardar medios y comisiones**. Los medios activos aparecen al registrar ventas y al asignar todo el total a un medio.
+
+| Medio inicial | Descuentos |
+| --- | --- |
+| Efectivo | 0% |
+| Transferencia | 0% |
+| QR DNI | 0,06% |
+| Débito | 0,06% |
+| QR Posnet | 0,97% |
+| Crédito (Payway) | 7,62% de Payway y después 0,06% de impuestos sobre el neto |
+
+Los porcentajes son los indicados por el propietario para este proyecto. **0,06% equivale a $6 cada $10.000; 0,6% equivale a $60.** Se corrigieron los valores iniciales de los medios nuevos. El crédito confirmado usa cálculo secuencial: $10.000 − 7,62% = $9.238; después se descuenta 0,06% de ese neto. Resultado final redondeado al centavo: **comisión $767,54 y neto $9.232,46**.
+
+La configuración es por año: los años nuevos utilizan esos valores iniciales. Revisalos si cambian los acuerdos de cobro. El vaciado general sigue tomando como plantilla las comisiones del año desde el que se confirma. Se admiten hasta 24 medios y cinco conceptos por medio.
+
+### Conservar el historial
+
+Las ventas nuevas guardan una copia del nombre del medio, los conceptos, las tasas, la forma de cálculo y la comisión. Renombrar, desactivar o cambiar porcentajes no altera ventas anteriores. Por eso se ofrece desactivar en lugar de eliminar. Un medio inactivo no aparece para ventas nuevas, pero sigue visible al consultar o editar su historial.
+
+Al editar una venta, un cobro con el mismo medio y bruto conserva su comisión original. Si cambiás el importe de ese cobro, se recalcula con la configuración vigente y el medio tiene que estar activo. Podés reactivarlo o elegir otro medio. Agregar o quitar otros cobros no cambia los que quedaron iguales.
+
+La primera carga actualiza la configuración antigua al perfil de medios indicado arriba, conservando el saldo inicial y los movimientos. Esa configuración se guarda al hacer la primera operación en el año. **No se recalculan las comisiones de ventas ya registradas.** El antiguo QR genérico queda como **QR (histórico)**, inactivo: no se puede inferir si las ventas anteriores fueron por DNI o Posnet. El medio combinado de efectivo y transferencia del Excel también queda histórico e inactivo.
+
+El importador conserva los descuentos del Excel en sus operaciones históricas. Ya no ofrece reemplazar los medios vigentes con esas tasas. Los respaldos JSON conservan los medios personalizados y los cobros históricos; restaurar un respaldo reemplaza la gestión de ese año como antes. El comprobante del cliente usa el nombre guardado y el importe bruto; las comisiones internas no aparecen.
+
+### Verificación de 2.5
+
+- **67 pruebas automatizadas** y compilación de producción correctas, incluyendo cálculo secuencial, porcentajes con dos decimales, cobros combinados, cambios de configuración, historial, respaldos, Excel y API privada.
+- Se reprodujo el fallo anterior con una imagen vertical: excedía el área de foto y se superponía al cuerpo de la tarjeta. Se comprobó la corrección con imágenes verticales, horizontales y cuadradas en móvil (375 px útiles dentro de una vista de 390 px) y escritorio.
+- Se revisaron los componentes reales con datos ficticios: alta de un medio con 1,25%, guardado local, aparición en el formulario de venta y resultado de $12,50 de comisión sobre $1.000. No hubo desborde horizontal en esos controles.
+- La persistencia y el cálculo del servidor, incluido el rechazo de comisiones manipuladas, se comprobaron con pruebas de API. Las revisiones visuales no usaron credenciales ni registros de producción.
+- No se desplegó al dominio real ni se modificaron datos del negocio. No se certificaron teléfonos físicos ni Safari/iOS. El chequeo de lint conserva las limitaciones anteriores detalladas al final.
+
+Esta entrega conserva las funciones de 2.4 y anteriores. **No requiere nuevas variables**, cambios de contraseña ni volver a importar datos. Reemplazá el código completo en el mismo repositorio/proyecto Netlify y desplegá.
+
+## Funciones conservadas de 2.4
 
 ### Administrar categorías
 
@@ -62,7 +111,7 @@ El importador de PDF plano conserva las categorías adicionales de productos exi
 
 Las categorías históricas de las ventas y sus nombres/precios se conservan como fueron registrados. El ranking separa variantes; no convierte cantidades de docenas, maples y paquetes a una unidad común.
 
-### Verificación de esta entrega
+### Verificación de la entrega anterior (2.4)
 
 - **58 pruebas automatizadas** y compilación de producción correctas.
 - Pedido con dos variantes del mismo producto revisado en Chrome, dentro de una vista de 390 px: nombres, cantidades, total y texto de WhatsApp correctos. No se envió el mensaje a nadie.
@@ -165,7 +214,7 @@ Las pestañas que estaban abiertas antes de un vaciado general deben actualizar 
 ## Si todavía no migraste las planillas
 
 1. En **Importar Excel**, elegí el año **2026**.
-2. Importá primero el registro diario de ventas, revisá las filas y confirmá. Dejá activado usar las comisiones del archivo y preferir el registro diario en meses coincidentes.
+2. Importá primero el registro diario de ventas, revisá las filas y confirmá. Las operaciones históricas conservan las comisiones del archivo sin reemplazar los medios actuales. Dejá activado preferir el registro diario en meses coincidentes.
 3. Importá después el presupuesto mensual/anual. En la plantilla recibida, los ingresos semanales representan netos recibidos. Los gastos se importan con precisión mensual porque la planilla no contiene el día de cada pago.
 4. Revisá la diferencia señalada para noviembre. Se cuenta el registro diario una sola vez y se conserva el resumen semanal como referencia. Los meses sin diario pueden conservar sus resúmenes mensuales.
 5. Compará los importes con comprobantes/cierres reales antes de reemplazar tu operación habitual. A partir de ahí cargá ventas confirmadas y gastos desde el panel. No mezcles ventas individuales y un total diario de las mismas ventas.
