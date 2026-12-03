@@ -1,8 +1,18 @@
-# Dietética Sur 2.8.1
+# Dietética Sur 2.9.0
 
 Para actualizar la versión anterior, usar la vista diaria o vaciar la gestión, empezá por [LEEME_ACTUALIZACION.md](LEEME_ACTUALIZACION.md).
 
 Tienda con catálogo editable, precios por peso/unidad, carrito, cálculo validado en el servidor y mensaje de pedido que **el cliente envía** al WhatsApp de Dietética Sur. Incluye sitio público y panel privado `/admin/`.
+
+## Ficha ampliada del producto (2.9.0)
+
+Al tocar la foto, el nombre o **Ver detalle** en una tarjeta, se abre una ficha dentro de la tienda. Muestra la descripción cargada desde el administrador, una foto grande, miniaturas, variantes, precio, cantidad y el botón para agregar al pedido. Al abrir desde la foto se conservan la presentación, cantidad y foto elegidas en la tarjeta. Cambiar la variante actualiza sus fotos, precio y disponibilidad.
+
+La foto ampliada usa la imagen optimizada completa existente; las miniaturas siguen livianas. Las descripciones se muestran como texto, conservando saltos de línea y emojis; si están vacías, se omite ese bloque. No hace falta volver a cargar los productos.
+
+Se cierra con la X, **Seguir viendo productos**, Escape o un clic en el fondo. El carrito y la búsqueda se conservan. Incluye navegación por teclado, retorno del foco al control de apertura y diseño en una columna en móvil. Los controles de cantidad, variantes y miniaturas de la tarjeta siguen funcionando sin abrir la ficha.
+
+Esta entrega contiene solo archivos nuevos y modificados respecto de **2.8.1**. No necesita variables, dependencias ni migraciones nuevas. Se verificó la ficha en Chrome de escritorio y en una vista móvil de 390 px con datos ficticios, incluidos galería, variantes, 400 g, stock compartido, mensajes de error, teclado, cierre y persistencia del carrito tras recargar. `npm test`: 83 pruebas aprobadas. `npm run build`: compilación de producción aprobada. No se probó en teléfonos físicos ni Safari/iOS.
 
 ## Ambientaciones mejoradas (2.8.1)
 
