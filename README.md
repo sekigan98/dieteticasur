@@ -1,8 +1,16 @@
-# Dietética Sur 2.9.0
+# Dietética Sur 2.9.1
 
 Para actualizar la versión anterior, usar la vista diaria o vaciar la gestión, empezá por [LEEME_ACTUALIZACION.md](LEEME_ACTUALIZACION.md).
 
 Tienda con catálogo editable, precios por peso/unidad, carrito, cálculo validado en el servidor y mensaje de pedido que **el cliente envía** al WhatsApp de Dietética Sur. Incluye sitio público y panel privado `/admin/`.
+
+## Edición de cantidades al registrar ventas (2.9.1)
+
+En **Ventas y gastos → Registrar venta → Con productos**, los campos de gramos y unidades pueden quedar vacíos mientras se editan. Se puede borrar el 100 o el 1 y escribir directamente la cantidad deseada. Los valores iniciales siguen siendo los de la presentación.
+
+El campo es obligatorio: no se puede guardar una cantidad vacía, cero, negativa, decimal ni fuera de los límites existentes. La validación se aplica tanto a **Guardar movimiento** como a **Guardar y ver comprobante**. El subtotal y el total se actualizan al ingresar una cantidad válida. Mientras el campo está vacío o es inválido, el cálculo conserva la última cantidad válida y el formulario impide guardar.
+
+El parche contiene solo archivos modificados sobre **2.9.0**. No necesita variables, dependencias ni migraciones. Se probó el componente real en formularios de prueba con datos ficticios, en Chrome de escritorio y en una vista móvil de 390 px: borrar, reemplazar por 200 g o 2 unidades, guardar valores válidos, bloquear vacíos/cero/decimales y sincronizar al agregar otra unidad del producto. La vista móvil no tuvo desborde horizontal. No se probaron teléfonos físicos ni Safari/iOS.
 
 ## Ficha ampliada del producto (2.9.0)
 
