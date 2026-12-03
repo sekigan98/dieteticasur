@@ -48,3 +48,38 @@
 .cart-clear-actions .button{min-height:44px;font-size:14px;flex:1;padding:11px 14px}
 .clear-cart-confirm-button{background:#853f2b;color:#fff}
 .clear-cart-confirm-button:hover{background:#6c3020}
+/* Galerías y stock */
+.editor-fields{margin:0;padding:0;border:0;min-width:0}
+.gallery-editor,.stock-editor,.festivities-editor{border-top:1px solid var(--line);margin:20px 0;padding-top:20px;min-width:0}
+.gallery-editor h4,.stock-editor h3{margin:0 0 10px}
+.gallery-editor-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(115px,1fr));gap:12px;margin:12px 0}
+.gallery-editor-grid article{padding:8px;background:#fff;border:1px solid var(--line);border-radius:6px;min-width:0}
+.gallery-editor-grid img{width:100%;height:100px;object-fit:contain}
+.gallery-editor-grid span{font-size:13px;display:block}
+.gallery-editor-grid article>div{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.gallery-editor-grid button{font-size:13px;min-height:36px;text-align:left}
+.gallery-url{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.gallery-url input,.stock-panel .admin-toolbar>input{flex:1;min-width:160px;padding:10px;border:1px solid var(--line);border-radius:4px}
+.product-gallery-wrap{position:relative;min-width:0}
+.product-photo-tabs{display:flex;gap:5px;overflow-x:auto;padding:6px 8px;max-width:100%;background:#fff;scrollbar-width:thin}
+.product-photo-tabs button{padding:3px;border:1px solid var(--line);background:#fff;border-radius:4px;flex:0 0 44px;width:44px;height:44px}
+.product-photo-tabs button[aria-pressed=true]{border:2px solid var(--green)}
+.product-photo-tabs img{width:100%;height:100%;object-fit:contain}
+.product-stock-note{display:block;font-size:12px;color:var(--green);margin:7px 0}
+.product-stock-note.out-of-stock{color:#8a3b28}
+.stock-panel-row{display:grid;grid-template-columns:1fr minmax(180px,280px);gap:20px;padding:20px 0;border-bottom:1px solid var(--line)}
+.stock-panel-row p{font-size:14px;color:var(--muted);margin:5px 0}
+.stock-panel .admin-toolbar{margin:20px 0}
+/* Accesorios sobre el logo original y decoración ligera, sin bloquear controles. */
+.brand{position:relative;overflow:visible}.brand-mark{display:flex;align-items:center;justify-content:center;width:100%;height:100%;overflow:hidden}
+.logo-accessory{position:absolute;left:47px;top:0;width:47px;height:40px;pointer-events:none;z-index:2;transform:rotate(-13deg);font-size:36px;line-height:1;color:#dda94c;text-shadow:0 1px 2px #fff}
+.logo-accessory svg{width:100%;height:100%}.accessory-halloween{color:#d8792b}.accessory-spring,.accessory-easter{color:#b36b87}.accessory-national{color:#75b8db}
+.festive-logo-preview{position:relative;width:180px;height:100px;overflow:hidden;background:var(--sand);border-radius:8px;margin-top:16px;display:flex;justify-content:center;align-items:center}
+.festive-logo-preview>img{width:190px;max-width:none}.festive-logo-preview .logo-accessory{left:57px;top:3px}
+.festive-decoration{position:fixed;inset:0;pointer-events:none;z-index:25;overflow:hidden;color:#bf9750}
+.festive-decoration span{position:absolute;top:6px;font-size:16px;opacity:.55;pointer-events:none}
+.festive-decoration.is-animated span{animation:sur-festive-drift 20s linear infinite;will-change:transform}
+.festive-christmas{color:#718d75}.festive-halloween{color:#bd772e}.festive-easter,.festive-spring{color:#ad7796}.festive-national{color:#77b6d5}
+@keyframes sur-festive-drift{0%{transform:translate3d(0,-30px,0) rotate(0);opacity:0}8%{opacity:.5}90%{opacity:.4}100%{transform:translate3d(35px,100vh,0) rotate(130deg);opacity:0}}
+@media(max-width:640px){.stock-panel-row{grid-template-columns:1fr;gap:10px}.gallery-url{flex-direction:column}.gallery-url input{width:100%}.gallery-editor input,.stock-editor input,.stock-panel input{font-size:16px}.logo-accessory{left:43px;width:38px;height:33px;top:1px}.festive-decoration span{font-size:13px}.gallery-editor-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.festive-decoration.is-animated span{animation:none;will-change:auto;opacity:.35;transform:none}}

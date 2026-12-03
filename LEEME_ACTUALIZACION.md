@@ -1,4 +1,4 @@
-# Actualización 2.7: vaciar carrito con confirmación
+# Actualización 2.8: stock, galerías, variantes y festividades
 
 ## Actualizar la web actual
 
@@ -9,7 +9,100 @@
 
 Al actualizar el mismo proyecto Netlify se conservan los productos, fotos y registros privados. **El deploy no vacía la gestión.** Si ya importaste las planillas en 2.1, no hace falta volver a importarlas. Los originales XLSX y los importes del negocio no están incluidos en este ZIP.
 
-## Novedades de 2.7
+## Aplicar el parche 2.8 sobre 2.7
+
+Esta entrega contiene **solo archivos nuevos y modificados** respecto de **Dietetica_Sur_2_7_Vaciar_Carrito_COMPLETO.zip**. No es un proyecto completo para publicar desde cero.
+
+1. Descargá un respaldo del catálogo y otro de la gestión desde tu panel actual. Conservá el mismo proyecto Netlify, sus datos y sus dos variables.
+2. Copiá el contenido de la carpeta `dietetica-sur/` del ZIP sobre la raíz de tu proyecto, respetando las carpetas. Reemplazá los archivos coincidentes y agregá los nuevos. **No borres los archivos que no aparecen en el parche.**
+3. Subí los cambios al repositorio conectado a Netlify y desplegá el sitio y las funciones juntos. No alcanza con subir solamente `out` ni con reemplazar solo los componentes visuales.
+4. Recargá las pestañas del administrador después del deploy para usar la nueva versión. No hay variables nuevas ni hace falta reimportar productos o planillas.
+5. El listado exacto y hashes de los archivos está en `ARCHIVOS_2_8.json`, fuera de la carpeta del proyecto, como referencia. No necesitás publicarlo.
+
+### Stock: activar y cargar el disponible real
+
+Los productos actuales quedan **Sin control de stock** hasta que lo actives. No se inventan existencias ni se colocan todos los productos como agotados al actualizar.
+
+En **Productos → Editar → Stock**, elegí:
+
+- **Sin control de stock:** conserva el funcionamiento anterior.
+- **Un stock compartido:** el producto y sus variantes consumen de una misma cantidad.
+- **Stock separado para cada variante:** cada presentación tiene su propio saldo, contado en gramos o unidades según cómo se venda esa variante.
+
+Para los huevos, usá **stock compartido**, **Unidades individuales**, y cargá la cantidad real de huevos que hay ahora. En cada variante indicá **Unidades individuales de stock por cada presentación vendida**. Ejemplo:
+
+| Presentación | Consumo de stock por unidad vendida |
+| --- | --- |
+| Media docena | 6 huevos |
+| Docena | 12 huevos |
+| Maple de 30 | 30 huevos |
+
+Si tu maple tiene otra cantidad, ingresá esa cantidad real. Con 60 huevos disponibles, vender una docena deja 48; vender después un maple de 30 deja 18. El servidor suma las presentaciones del mismo producto para evitar ofrecer combinaciones que exceden ese saldo.
+
+Para granel, elegí **Gramos** y cargá el peso disponible. Una venta de 400 g consume 400 g si el factor es 1 por cada gramo vendido. También podés tener paquetes que compartan un stock de gramos: un paquete de 200 g consume 200 unidades de ese stock. Los factores son enteros positivos; no se convierten gramos y unidades automáticamente.
+
+En la pestaña **Stock** podés buscar productos, ver el disponible y cargar ajustes por compras, mermas o conteos físicos. Esos ajustes quedan en borrador hasta **Guardar cambios**. No agregan por sí solos un gasto o ingreso financiero.
+
+La unidad de un saldo ya creado no se cambia de gramos a unidades ni al revés, para que las devoluciones históricas conserven su significado. Creá otra presentación/producto para cambiar de unidad de stock. El factor de conversión sí puede editarse para ventas futuras; las anteriores conservan el factor usado originalmente.
+
+### Cuándo se descuenta y cuándo se devuelve
+
+- Una **venta confirmada con productos** registrada desde Ventas y gastos descuenta el stock correspondiente. Las cantidades pueden repartirse entre variantes y medios de pago como antes.
+- Una corrección aplica solo la diferencia. Si la venta ya descontó dos docenas y la corregís a una, se devuelven 12 huevos.
+- Anular una venta devuelve **el stock que esa venta había descontado**. Restaurarla vuelve a consumirlo y se rechaza si no alcanza.
+- Abrir WhatsApp no reserva ni descuenta. Tampoco registrar un total diario o una venta solo por importe: no se pueden deducir artículos a partir del total.
+- Importar Excel o restaurar un respaldo financiero no descuenta el historial retroactivamente. Vaciar uno o todos los años de gestión conserva el stock físico.
+- Las ventas anteriores a activar el control no se descuentan de nuevo al editarlas sin cambiar cantidades. Si aumentás una cantidad de una venta histórica, solo se consume el incremento posterior a esa base. Anularla devuelve únicamente ese incremento, si existió.
+
+La tienda muestra el disponible por presentación y bloquea cantidades insuficientes. El servidor vuelve a comprobar el saldo vigente antes de preparar WhatsApp y antes de registrar/restaurar ventas. Preparar varios mensajes no garantiza stock para todos: el local sigue confirmando los pedidos.
+
+El catálogo y el stock tienen controles de versión para no sobrescribir existencias con un borrador anterior a una venta. Si tenías un borrador del catálogo mientras registrabas ventas, exportalo y recargá antes de volver a guardarlo; el panel avisa y el servidor rechaza ese borrador si quedó desactualizado.
+
+### Guardados pendientes y respaldos
+
+La gestión y el stock se coordinan con un registro de escritura recuperable. **Si se corta la conexión, una respuesta de error puede dejar el resultado pendiente de confirmar**, no necesariamente descartado. El aviso pide actualizar antes de volver a cargar la operación. Al recuperar la conexión, la siguiente lectura termina esa operación una sola vez antes de ofrecer el saldo; las versiones impiden repetir una solicitud antigua. No cargues otra venta suponiendo que la anterior desapareció: actualizá y revisá Movimientos.
+
+Esto también se aplica a un vaciado de gestión ya confirmado: puede terminar al recuperar conexión. El cambio de registro activo sigue siendo indivisible, sin vaciar algunos años y otros no. No borra físicamente los documentos anteriores de Netlify.
+
+El respaldo **del catálogo** contiene las existencias actuales de los productos, conversiones y referencias de sus galerías. Restaurarlo repone esos valores al borrador: revisalos contra el stock real antes de guardar. No contiene los archivos de las fotos ni es una copia completa de Netlify Blobs.
+
+El respaldo **financiero** contiene ventas e importes; restaurarlo no restaura ni recalcula el stock físico, ni reactiva los descuentos de stock del archivo. Después de una restauración revisá existencias reales en Stock. Los movimientos restaurados se tratan como historial previo a ese control para evitar descuentos/devoluciones duplicados. Los saldos de presentaciones retiradas se conservan internamente para permitir devoluciones de ventas ya registradas.
+
+### Galerías de productos y variantes
+
+En Editar producto, **Fotos del producto** permite seleccionar varios archivos con **Agregar fotos**. Cada variante tiene su propia sección de fotos. Hasta **8 fotos por galería**, con los mismos límites por imagen: original hasta 12 MB; WebP final hasta 1200 px por lado y 600 KB, más miniatura de hasta 480 px validada en servidor.
+
+La primera foto es portada. **Usar de portada** mueve otra foto al primer lugar; **Quitar foto** la saca de esa galería. También podés importar una URL HTTPS y optimizarla. Quitar una referencia no borra el archivo almacenado, para no romper respaldos.
+
+Una variante sin fotos propias utiliza las fotos del producto. Si tiene fotos propias, su galería reemplaza la general mientras esté seleccionada. En la tienda, al elegir otra variante cambia la foto y sus miniaturas; al tocar una miniatura se muestra esa foto. Las fotos antiguas únicas se conservan como primera foto, sin tener que subirlas otra vez.
+
+### Precio opcional de variantes y presentación del selector
+
+**Usar el mismo importe que el precio base** permite no cargar un precio propio. Para un precio distinto, desmarcalo y completá el importe. La base de gramos y la forma de venta siguen siendo las de cada presentación, como antes.
+
+Si el precio efectivo coincide con el base, la opción muestra **solo el nombre**, sin repetir importe ni “/100 g”. Si es distinto, la casilla **Mostrar precio en la opción cuando difiere del precio base** permite mostrarlo u ocultarlo en el selector. El precio efectivo y su base siguen visibles debajo, en el carrito y en la validación del servidor; ocultarlo en el selector no convierte el producto en gratuito ni cambia el cálculo.
+
+### Orden de las ventas
+
+En Movimientos se muestran primero las fechas más recientes. Dentro de un mismo día se usa la hora de creación, de más nueva a más antigua. Cuando no hay hora, se muestra primero el último registro incorporado. El historial de correcciones conserva la presentación con la última corrección arriba.
+
+### Festividades desde el administrador
+
+En **Tienda y entregas → Festividades en la tienda** elegí **Navidad, Año Nuevo, Halloween, Pascuas, Primavera, Fechas patrias** o **Sin decoración**. El panel muestra una vista previa del accesorio del logo. Guardá los cambios del catálogo para publicarlo.
+
+Navidad agrega un gorrito al logo original y detalles suaves; Año Nuevo usa estrellas. Las demás opciones tienen sus propios símbolos y colores. **Activar animaciones suaves** permite dejarlos en movimiento o estáticos. No interceptan toques, no ocultan controles y respetan la preferencia del dispositivo de reducir movimiento. El logo del comprobante no se modifica.
+
+La activación es **manual**, no se programa por fechas. El tema permanece hasta cambiarlo o elegir Sin decoración. Solo se muestra un tema a la vez para no sobrecargar la tienda.
+
+### Verificación de 2.8
+
+- **83 pruebas automatizadas** y compilación de producción correctas: stock compartido y separado, gramos, suma de presentaciones, cambios de cantidad, anulaciones/restauraciones, faltantes, ventas simultáneas, rechazo de stock manipulado, fallos antes/después de guardar y recuperación sin duplicación.
+- Galerías, herencia de fotos y precio, límites de fotos, temas festivos válidos, mantenimiento del catálogo anterior y orden de ventas probados en código y API.
+- Componentes reales revisados en Chrome con datos ficticios, dentro de una vista móvil de 390 px (375 px de contenido por la barra de desplazamiento): cambio de variante y foto, miniaturas, bloqueo por stock insuficiente, portada de variante, control de existencias, desactivar animación festiva y orden de ventas.
+- Se comprobó que las fotos quedan dentro de su área y que los controles revisados no desbordan horizontalmente. Se revisó el gorrito sobre el logo. No se usaron contraseñas de producción ni se modificaron datos del negocio.
+- No se desplegó sobre el dominio real. No se certificaron Safari/iOS ni teléfonos físicos. La apertura final de WhatsApp mantiene la limitación de prueba de 2.6. Lint conserva las incidencias anteriores descritas al final.
+
+## Funciones conservadas de 2.7
 
 En **Mi pedido**, encima de los productos, se agregó **Vaciar carrito**. Solo aparece cuando hay artículos. Al tocarlo muestra **¿Vaciar el carrito?** con dos opciones:
 

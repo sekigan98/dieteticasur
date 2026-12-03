@@ -1,3 +1,5 @@
+import {recoverStock} from '../../lib/server/stock-transaction.mjs';
+import {reconcileStockPools} from '../../lib/stock.mjs';
 import { catalogCategories,sellableOptions } from '../../lib/product-options.mjs';
 import { prepareProductImage } from '../../lib/server/images.mjs';
 import { financeApi } from '../../lib/server/finance-api.mjs';
@@ -49,12 +51,12 @@ export function createHandler(getStores = stores) {
         return json({authenticated: false}, 200, {'Set-Cookie': sessionCookie(req, true)});
       }
       if (path === '/api/catalog' && method === 'GET') {
-        const {catalog: store} = getStores(); const catalog = await readCatalog(store);
+        const services=getStores();await recoverStock(services.catalog,services.finance);const {catalog: store}=services; const catalog = await readCatalog(store);
         return json({...catalog, products: catalog.published ? catalog.products.filter(p => p.active) : []});
       }
       if (path === '/api/admin/catalog') {
         requireAdmin(req);
-        const {catalog: store} = getStores();
+        const services=getStores();await recoverStock(services.catalog,services.finance);const {catalog: store}=services;
         if (method === 'GET') return json(await readCatalog(store));
         if (method === 'PUT') {
           const body = await bodyJSON(req);
@@ -62,16 +64,19 @@ export function createHandler(getStores = stores) {
           try { products = validateProducts(body.products); settings = validateSettings(body.settings);categories=catalogCategories({products,categories:body.categories}); } catch(e) { throw new HttpError(400, e.message); }
           const previous = await store.getWithMetadata('catalog', {type: 'json'});
           if ((previous?.data.version || 'initial') !== body.version) throw new HttpError(409, 'El catálogo cambió desde otro dispositivo. Exportá tu borrador, recargá y volvé a aplicar los cambios.');
+          if ((previous?.data.stockVersion||'initial') !== (body.stockVersion||'initial')) throw new HttpError(409,'El stock cambió por una venta o desde otro dispositivo. Exportá tu borrador y actualizá antes de guardar.');
+          if(previous?.data.inventoryPending)throw new HttpError(409,'Hay una venta en proceso. Actualizá antes de guardar.');
           if (body.published === true && !products.some(p => p.active&&sellableOptions(p).length)) throw new HttpError(400, 'Agregá al menos un producto disponible antes de publicar.');
-          const next = {products, categories, settings, published: body.published === true, version: randomUUID(), updatedAt: new Date().toISOString()};
+          let stockPools;try{stockPools=reconcileStockPools(previous?.data.stockPools,products);}catch(e){throw new HttpError(400,e.message);}
+          const next = {products, categories, settings,stockVersion:randomUUID(),stockPools, published: body.published === true, version: randomUUID(), updatedAt: new Date().toISOString()};
           const result = await store.setJSON('catalog', next, previous ? {onlyIfMatch: previous.etag} : {onlyIfNew: true});
           if (!result.modified) throw new HttpError(409, 'Otra persona guardó cambios al mismo tiempo. Recargá el catálogo.');
-          return json(next);
+          return json(await readCatalog(store));
         }
       }
       if (path === '/api/quote' && method === 'POST') {
         const body = await bodyJSON(req, 20000);
-        const {catalog: store, security} = getStores();
+        const services=getStores();await recoverStock(services.catalog,services.finance);const {catalog: store, security}=services;
         await rateLimit(security, 'quote', context.ip || 'unknown', 40, 600000);
         const catalog = await readCatalog(store);
         if (!catalog.published) throw new HttpError(409, 'El catálogo está en preparación. Consultanos por WhatsApp.');
