@@ -70,16 +70,43 @@
 .stock-panel-row{display:grid;grid-template-columns:1fr minmax(180px,280px);gap:20px;padding:20px 0;border-bottom:1px solid var(--line)}
 .stock-panel-row p{font-size:14px;color:var(--muted);margin:5px 0}
 .stock-panel .admin-toolbar{margin:20px 0}
-/* Accesorios sobre el logo original y decoración ligera, sin bloquear controles. */
+/* Ambientación de temporada: piezas vectoriales y partículas finas. */
 .brand{position:relative;overflow:visible}.brand-mark{display:flex;align-items:center;justify-content:center;width:100%;height:100%;overflow:hidden}
-.logo-accessory{position:absolute;left:47px;top:0;width:47px;height:40px;pointer-events:none;z-index:2;transform:rotate(-13deg);font-size:36px;line-height:1;color:#dda94c;text-shadow:0 1px 2px #fff}
-.logo-accessory svg{width:100%;height:100%}.accessory-halloween{color:#d8792b}.accessory-spring,.accessory-easter{color:#b36b87}.accessory-national{color:#75b8db}
-.festive-logo-preview{position:relative;width:180px;height:100px;overflow:hidden;background:var(--sand);border-radius:8px;margin-top:16px;display:flex;justify-content:center;align-items:center}
-.festive-logo-preview>img{width:190px;max-width:none}.festive-logo-preview .logo-accessory{left:57px;top:3px}
-.festive-decoration{position:fixed;inset:0;pointer-events:none;z-index:25;overflow:hidden;color:#bf9750}
-.festive-decoration span{position:absolute;top:6px;font-size:16px;opacity:.55;pointer-events:none}
-.festive-decoration.is-animated span{animation:sur-festive-drift 20s linear infinite;will-change:transform}
-.festive-christmas{color:#718d75}.festive-halloween{color:#bd772e}.festive-easter,.festive-spring{color:#ad7796}.festive-national{color:#77b6d5}
-@keyframes sur-festive-drift{0%{transform:translate3d(0,-30px,0) rotate(0);opacity:0}8%{opacity:.5}90%{opacity:.4}100%{transform:translate3d(35px,100vh,0) rotate(130deg);opacity:0}}
-@media(max-width:640px){.stock-panel-row{grid-template-columns:1fr;gap:10px}.gallery-url{flex-direction:column}.gallery-url input{width:100%}.gallery-editor input,.stock-editor input,.stock-panel input{font-size:16px}.logo-accessory{left:43px;width:38px;height:33px;top:1px}.festive-decoration span{font-size:13px}.gallery-editor-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(prefers-reduced-motion:reduce){.festive-decoration.is-animated span{animation:none;will-change:auto;opacity:.35;transform:none}}
+.logo-accessory{position:absolute;inset:0;pointer-events:none;z-index:2;display:block}
+.logo-accessory>svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 1px 1px #29332712)}
+.festive-decoration{--fall-distance:100dvh;position:fixed;inset:0;pointer-events:none!important;z-index:19;overflow:hidden;contain:strict}
+.festive-decoration *{pointer-events:none!important}
+.festive-particle{display:block;position:absolute;top:-22px;opacity:0;animation:sur-season-fall linear infinite;will-change:transform}
+.festive-particle-drift{display:block;width:100%;height:100%;animation:sur-season-sway var(--sway-duration) ease-in-out infinite alternate}
+.festive-particle svg{display:block;width:100%;height:100%;overflow:visible}
+.particle-star{color:#b8954e}.particle-star svg{animation:sur-season-glimmer var(--twinkle-duration) ease-in-out infinite}
+.particle-bat{color:#73616c}.festive-halloween .particle-star{color:#c69357}
+.particle-petal{color:#cfadb4}.particle-petal.particle-tone-1{color:#e1c4ae}.particle-petal.particle-tone-2{color:#bac7a5}
+.festive-spring .particle-petal{color:#d9b8c0}.festive-spring .particle-tone-1{color:#c1cba9}
+.particle-confetti{color:#83b4c8}.particle-confetti.particle-tone-1{color:#f2ecda}
+.festive-decoration.is-contained{--fall-distance:280px;position:absolute;z-index:3;border-radius:inherit}
+@keyframes sur-season-fall{0%{transform:translate3d(0,0,0) rotate(-10deg);opacity:0}8%{opacity:var(--particle-opacity)}88%{opacity:var(--particle-opacity)}100%{transform:translate3d(var(--drift),calc(var(--fall-distance) + 44px),0) rotate(80deg);opacity:0}}
+@keyframes sur-season-sway{from{transform:translate3d(-4px,0,0) rotate(-9deg)}to{transform:translate3d(5px,0,0) rotate(12deg)}}
+@keyframes sur-season-glimmer{0%,100%{opacity:.35;transform:scale(.7)}50%{opacity:1;transform:scale(1)}}
+.festivities-editor{padding-top:24px}.festive-editor-heading h3{font:30px/1.2 Georgia,serif;letter-spacing:-.5px;margin:9px 0 10px}
+.festive-editor-heading>p{font-size:14px;color:var(--muted);max-width:520px;line-height:1.7}
+.festive-editor-layout{display:grid;grid-template-columns:minmax(220px,.9fr) minmax(280px,1.1fr);gap:30px;align-items:start;margin:24px 0 18px}
+.festive-editor-controls .form-label{font-size:14px}.festive-editor-controls select{font-size:15px;min-height:48px}
+.festive-theme-description{font-size:14px;color:#687367;line-height:1.8;min-height:72px;margin-bottom:18px}
+.festive-motion-control{display:flex;gap:11px;align-items:flex-start;padding:15px;border:1px solid #dce1d3;border-radius:8px;background:#f4f5ed;cursor:pointer}
+.festive-motion-control>input{margin:4px 0 0}.festive-motion-control strong{font-size:14px;font-weight:600;display:block}.festive-motion-control small{font-size:12px;color:var(--muted);display:block;margin-top:4px;line-height:1.6}
+.festive-motion-status{font-size:12px;color:var(--muted);line-height:1.6;margin:12px 2px}
+.festive-preview-card{min-width:0;border:1px solid #dce0d3;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 24px #19302207}
+.festive-preview-label{padding:13px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #e4e5da}
+.festive-preview-label>span{font-size:9px;letter-spacing:1.5px;color:#73816d}.festive-preview-label>b{font-size:11px;font-weight:500;color:var(--green);padding:3px 9px;border-radius:20px;background:#eef1e6}
+.festive-preview-scene{height:280px;position:relative;isolation:isolate;overflow:hidden;background:#faf8f1}
+.festive-preview-header{display:flex;align-items:center;justify-content:space-between;padding:8px 20px 7px;background:#dad5c0;border-bottom:1px solid #d2cbb5;position:relative}
+.festive-logo-preview{position:relative;width:160px;height:96px;display:flex;align-items:center;justify-content:center;overflow:visible;flex-shrink:0}
+.festive-logo-preview>img{width:180px;height:180px;max-width:none;object-fit:cover;flex-shrink:0;clip-path:inset(42px 10px)}
+.festive-preview-bag{color:var(--green);border:1px solid #aeb7a1;border-radius:50%;height:32px;width:32px;display:grid;place-items:center}
+.festive-preview-copy{padding:19px 20px 14px;position:relative}.festive-preview-copy>span{font-size:8px;letter-spacing:1.7px;color:var(--green);display:block}.festive-preview-copy>strong{font:25px/1.2 Georgia,serif;letter-spacing:-.5px;display:block;margin-top:8px}.festive-preview-copy>p{font-size:11px;color:var(--muted);margin-top:5px}
+.festive-preview-products{display:flex;gap:10px;padding:0 20px;position:relative}.festive-preview-products>span{height:52px;flex:1;display:grid;place-items:center;border:1px solid #e2e5d8;background:#eff1e6;color:#8c9c7c;border-radius:6px}.festive-preview-products>span:nth-child(2){background:#f4ead9;color:#c2a478}
+.festive-preview-footnote{padding:11px 15px;color:var(--muted);font-size:11px;line-height:1.6;background:#fff}
+@media(max-width:760px){.festive-editor-layout{grid-template-columns:1fr;gap:17px}.festive-theme-description{min-height:0}.festive-editor-heading h3{font-size:27px}.festive-editor-controls select{font-size:16px}.festive-preview-card{max-width:480px;width:100%}}
+@media(max-width:640px){.stock-panel-row{grid-template-columns:1fr;gap:10px}.gallery-url{flex-direction:column}.gallery-url input{width:100%}.gallery-editor input,.stock-editor input,.stock-panel input{font-size:16px}.gallery-editor-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.festive-decoration:not(.is-contained)>.festive-particle:nth-child(n+21){display:none}.festive-decoration.is-contained>.festive-particle:nth-child(n+17){display:none}}
+@media(prefers-reduced-motion:reduce){.festive-decoration{display:none!important}.festive-particle,.festive-particle-drift,.particle-star svg{animation:none!important;will-change:auto}}

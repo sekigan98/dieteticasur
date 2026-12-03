@@ -1,8 +1,16 @@
-# Dietética Sur 2.8
+# Dietética Sur 2.8.1
 
 Para actualizar la versión anterior, usar la vista diaria o vaciar la gestión, empezá por [LEEME_ACTUALIZACION.md](LEEME_ACTUALIZACION.md).
 
 Tienda con catálogo editable, precios por peso/unidad, carrito, cálculo validado en el servidor y mensaje de pedido que **el cliente envía** al WhatsApp de Dietética Sur. Incluye sitio público y panel privado `/admin/`.
+
+## Ambientaciones mejoradas (2.8.1)
+
+Navidad muestra copos vectoriales cayendo, de distintos tamaños y velocidades, con gorrito y ramitas de pino en los bordes del logo. Año Nuevo usa estrellitas doradas muy pequeñas, de aproximadamente 2 a 4 px, con brillo gradual. Halloween, Pascuas, Primavera y Fechas patrias tienen adornos propios y partículas discretas.
+
+El panel ahora incluye una vista previa animada de una mini tienda. La animación queda dentro de esa tarjeta; al guardar se aplica a la tienda pública. **Activar animaciones suaves** debe estar marcado para ver nieve, destellos o partículas. Desmarcarlo deja solo la marca decorada. Reducir movimiento en el dispositivo oculta las partículas. La densidad baja en móvil y los efectos no interceptan clics.
+
+Parche de archivos modificados sobre 2.8. No requiere nuevas variables ni cambios de datos. Ver LEEME_ACTUALIZACION.md.
 
 ## Stock, galerías y festividades (2.8)
 
