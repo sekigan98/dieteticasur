@@ -1,8 +1,24 @@
-# Dietética Sur 2.9.1
+# Dietética Sur 2.10.0
 
 Para actualizar la versión anterior, usar la vista diaria o vaciar la gestión, empezá por [LEEME_ACTUALIZACION.md](LEEME_ACTUALIZACION.md).
 
 Tienda con catálogo editable, precios por peso/unidad, carrito, cálculo validado en el servidor y mensaje de pedido que **el cliente envía** al WhatsApp de Dietética Sur. Incluye sitio público y panel privado `/admin/`.
+
+## Producto pesable con importe manual y firma (2.10.0)
+
+En **Ventas y gastos → Registrar venta → Con productos**, **Agregar Producto pesable** permite ingresar un concepto y el importe final exacto. El nombre inicial es “Producto pesable” y puede cambiarse, por ejemplo, por “Cobro de fiado”. Presioná **Sumar a la venta** y luego elegí el medio de pago y guardá. Puede usarse solo o junto a productos del catálogo: $5.000 de productos más $23 manuales da $5.023 exactos.
+
+Esta línea solo existe en la gestión privada. No se agrega al catálogo público, no tiene gramos ni unidades editables y no descuenta stock ni integra el ranking de productos. Sí suma al total cobrado y a las comisiones que correspondan al medio de pago, y aparece por concepto e importe en el comprobante, CSV y respaldo. Se puede editar el nombre y el precio en la fila antes de guardar. El importe debe estar entre $0,01 y $1.000.000, con hasta dos decimales.
+
+No se aceptan conceptos o importes vacíos, espacios solos, valores negativos ni cero. Una carga manual pendiente debe sumarse o cancelarse antes de guardar. Al corregir una venta se conserva el historial. En una venta mixta, anular o restaurar ajusta solo el stock de los productos reales.
+
+Para un fiado **todavía no registrado**, cargá el importe cobrado con un concepto claro. Si el ingreso ya figura en la gestión, revisá el registro original para no duplicarlo. Esta opción no incorpora una cuenta corriente ni un registro de deudas pendientes.
+
+El pie público muestra **Diseño y desarrollo por Tomás Romeo** y el nombre enlaza a https://www.linkedin.com/in/tomasromeo/ en otra pestaña. La firma se adapta a escritorio y móvil y no se incorpora al comprobante del negocio.
+
+Parche de archivos nuevos y modificados sobre **2.9.1**. No hay variables, dependencias ni migraciones nuevas. Debe desplegarse la web junto con sus funciones en el mismo Netlify. Una versión anterior no entiende las líneas manuales nuevas: antes de volver atrás, conservá un respaldo y verificá compatibilidad.
+
+Validación: 90 pruebas automatizadas y compilación de producción aprobadas. Los siete casos nuevos cubren precisión, validación, edición, conciliación de cobros, ranking, respaldo, CSV, PDF, sesiones, aislamiento del catálogo público y stock al editar/anular/restaurar ventas mixtas. Se revisaron componentes reales con datos ficticios en Chrome de escritorio y en vistas móviles de 390 px: ingreso y edición de importes con miles/decimales, guardado, bloqueos, cancelación, comprobante y firma. No se probaron teléfonos físicos ni Safari/iOS ni se desplegó sobre el dominio real.
 
 ## Edición de cantidades al registrar ventas (2.9.1)
 

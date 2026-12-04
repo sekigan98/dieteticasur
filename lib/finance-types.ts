@@ -1,6 +1,6 @@
 export type CommissionCharge={id:string;label:string;bps:number|null};
 export type PaymentMethod={id:string;name:string;active:boolean;calculation:'sequential'|'additive';charges:CommissionCharge[]};
-export type SaleItem={productId:string;variantId?:string;variantName?:string;productName?:string;name:string;category:string;categories?:string[];basis:'weight'|'unit';priceCents:number;baseGrams:number;quantity:number;totalCents:number};
+export type SaleItem={manual?:boolean;productId:string;variantId?:string;variantName?:string;productName?:string;name:string;category:string;categories?:string[];basis:'weight'|'unit';priceCents:number;baseGrams:number;quantity:number;totalCents:number};
 export type FinanceSettings={paymentMethods?:PaymentMethod[];openingCents:number;qrBps:number|null;debitBps:number|null;creditFirstBps:number|null;creditSecondBps:number|null};
 export type Payment={method:string;grossCents:number;feeCents:number;rates:number[];methodName?:string;charges?:CommissionCharge[];calculation?:'sequential'|'additive'};
 export type FinanceEntry={id:string;date:string;precision:'day'|'month';kind:'sale'|'income'|'expense';saleScope?:'single'|'daily';items?:SaleItem[];customer?:string;title:string;category:string;amountCents:number;payments:Payment[];notes:string;sourceKey?:string;source?:string;voided?:boolean;createdAt?:string;updatedAt?:string;history?:{at:string;previous:FinanceEntry}[]};

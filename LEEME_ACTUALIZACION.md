@@ -1,15 +1,103 @@
-# Actualización 2.8: stock, galerías, variantes y festividades
+# Actualización 2.10.0: importe manual y firma del sitio
 
 ## Actualizar la web actual
 
-1. Extraé el ZIP y reemplazá en GitHub el proyecto con **todo el contenido de la carpeta `dietetica-sur`**. `package.json` y `netlify.toml` deben quedar en la raíz del repositorio. No subas el ZIP como un archivo.
+1. Extraé el ZIP y copiá los archivos de `dietetica-sur/` sobre el proyecto existente, respetando las carpetas y reemplazando los coincidentes. **No borres el resto del proyecto.** Subí los archivos a GitHub; no subas el ZIP como un archivo. `package.json` y el `netlify.toml` existente deben quedar en la raíz del repositorio.
 2. Conservá las variables `ADMIN_PASSWORD` y `ADMIN_SESSION_SECRET` que ya configuraste en Netlify, con ámbito **Functions**. Esta actualización no necesita variables nuevas.
 3. Ejecutá un deploy completo desde GitHub/Netlify. Además del sitio se deben publicar las funciones; no alcanza con subir solamente `out`.
-4. Entrá a `/admin/` con la misma contraseña y abrí **Ventas y gastos**.
+4. Recargá `/admin/`, entrá a **Ventas y gastos** y abrí **Registrar venta → Con productos**. Usá **Agregar Producto pesable** para ingresar un importe libre. La firma aparece al recargar la tienda pública.
 
 Al actualizar el mismo proyecto Netlify se conservan los productos, fotos y registros privados. **El deploy no vacía la gestión.** Si ya importaste las planillas en 2.1, no hace falta volver a importarlas. Los originales XLSX y los importes del negocio no están incluidos en este ZIP.
 
-## Aplicar el parche 2.8 sobre 2.7
+## Aplicar el parche 2.10.0 sobre 2.9.1
+
+Este ZIP contiene **solo archivos nuevos y modificados respecto de 2.9.1**. Copiá `dietetica-sur/` sobre la raíz del proyecto existente, respetando las carpetas y reemplazando los archivos coincidentes. **No borres el resto del proyecto.** Subí los cambios al mismo repositorio y desplegá en el mismo Netlify, incluyendo las funciones. Conservá las variables existentes. No hay dependencias nuevas ni migraciones que ejecutar. `ARCHIVOS_2_10_0.json` enumera los archivos con sus hashes.
+
+### Registrar un importe exacto
+
+1. Abrí **Registrar venta → Con productos**.
+2. Tocá **Agregar Producto pesable**.
+3. Dejá ese nombre o escribí un concepto claro, como **Cobro de fiado**.
+4. Ingresá el importe final, por ejemplo **5.023,45**, y tocá **Sumar a la venta**.
+5. Revisá el total y el medio de pago; guardá el movimiento o elegí **Guardar y ver comprobante**.
+
+También puede combinarse con productos reales: una línea de $23 completa una venta de $5.000 para cobrar $5.023. El concepto y el importe de las líneas manuales se pueden corregir en la fila. Si abrís una carga manual y no querés usarla, tocá **Cancelar importe manual** antes de guardar.
+
+La línea no aparece en la tienda pública, no requiere gramos ni unidades y no modifica stock ni ranking. El importe sí integra el bruto cobrado y las comisiones del medio elegido. Aparece en el comprobante por concepto e importe, sin inventar cantidades. Se conserva al exportar CSV o restaurar un respaldo de esta versión. Las ventas mixtas mantienen el descuento de stock de sus productos reales.
+
+El concepto debe tener entre 1 y 120 caracteres. El importe debe ser mayor que cero, admitir hasta dos decimales y no superar $1.000.000 por línea. Campos vacíos, espacios solos, importes inválidos y cargas pendientes impiden guardar.
+
+Para el fiado que todavía no estaba registrado, podés usar el concepto **Cobro de fiado** y cargar el total exacto recibido. Si ya existiera ese ingreso en la gestión, revisá el original para no contarlo de nuevo. Esta actualización no crea un módulo de deudas o cuentas corrientes.
+
+### Firma del pie de página
+
+La tienda muestra **Diseño y desarrollo por Tomás Romeo**. El nombre abre **https://www.linkedin.com/in/tomasromeo/** en una pestaña nueva. La firma queda a la derecha en escritorio y a la izquierda en móvil. No modifica el logo ni el comprobante.
+
+### Verificación y compatibilidad
+
+90 pruebas automatizadas aprobadas y compilación de producción correcta. Se revisaron componentes reales con datos ficticios en Chrome de escritorio y en vistas de 390 px, sin desborde horizontal, con comprobantes e importes exactos. Las pruebas de API verifican sesión, persistencia, rechazo de importes manuales desde el pedido público y stock de ventas mixtas al editar/anular/restaurar. No se probaron teléfonos físicos, Safari/iOS ni un despliegue en el dominio real.
+
+Las líneas manuales se guardan con una marca nueva en las ventas. Los datos anteriores siguen siendo compatibles con esta entrega; una versión anterior no interpreta esas líneas. Si necesitás volver atrás, descargá primero un respaldo y verificá la compatibilidad antes de restaurarlo.
+
+## Referencia del parche anterior 2.9.1 sobre 2.9.0
+
+Este ZIP contiene **solo archivos modificados respecto de 2.9.0**, la entrega que agregó la ficha ampliada del producto. Copiá el contenido de `dietetica-sur/` sobre la raíz del proyecto existente, respetando carpetas y reemplazando los archivos coincidentes. **No borres el resto del proyecto.** Subí esos archivos al mismo repositorio y desplegá en el mismo Netlify. No hay variables nuevas, dependencias nuevas ni cambios de datos. `ARCHIVOS_2_9_1.json` enumera los archivos y hashes de referencia.
+
+### Borrar y reemplazar gramos o unidades
+
+En la venta con productos, borrá el 100 o el 1 y escribí directamente, por ejemplo, 200 g o 2 unidades. El campo queda vacío mientras lo editás, sin volver a imponer el valor anterior. El subtotal y el cobro automático mantienen su funcionamiento al ingresar un valor válido.
+
+Para guardar, cada cantidad debe estar completa y ser un entero mayor que cero, dentro de los límites existentes. Mientras un campo queda vacío o es inválido, se conserva el último cálculo válido y se impide guardar tanto el movimiento como el comprobante. No se guardan cantidades vacías ni se convierten automáticamente a cero.
+
+Se verificó en Chrome de escritorio y en una vista móvil de 390 px con datos ficticios usando el componente real dentro de un formulario de prueba. Se revisaron borrado, reemplazo, actualización de totales, bloqueo de valores inválidos y ambos botones de guardar. No se probaron teléfonos físicos ni Safari/iOS; no se registraron ventas reales ni se desplegó sobre el dominio público.
+
+## Aplicar el parche anterior 2.9.0 sobre 2.8.1
+
+Este ZIP contiene **solo archivos nuevos y modificados respecto de 2.8.1**. Primero deben estar aplicadas las entregas anteriores de stock, galerías y festividades. Conservá todos los archivos existentes que no aparecen en este parche. `ARCHIVOS_2_9_0.json`, fuera de la carpeta del proyecto, enumera los archivos y sus hashes para referencia.
+
+La nueva ficha se abre dentro de la página: descripción completa, galería grande y selección de presentación/cantidad, con cálculo y agregado al carrito. Las variantes usan sus propias fotos o, si no tienen, las del producto. La descripción es la del producto que ya cargaste en el panel; una descripción vacía no deja un bloque vacío. Los textos se muestran de forma segura como texto normal, con sus saltos de línea y emojis.
+
+La ficha solicita la versión completa de la foto que se está viendo y usa miniaturas para recorrer las demás imágenes. La ampliación utiliza la resolución optimizada que ya está guardada; no puede recuperar detalle que no estaba en el archivo original.
+
+Podés cerrar con la X, el botón para seguir viendo productos, Escape o tocando fuera de la ficha. No cambia el carrito ni la búsqueda. Se respetan los precios de variantes y la validación del stock compartido al sumar al pedido. No hay nuevas variables, cambios de datos ni paquetes que configurar.
+
+Verificación: 83 pruebas automatizadas aprobadas y compilación de producción correcta. Se revisó en Chrome de escritorio y en una vista de 390 px con datos ficticios, sin desborde horizontal, incluyendo galería, variantes, lectura, teclado, stock, sumas por gramos y carrito persistente. No se probaron teléfonos físicos ni Safari/iOS. No se hizo un deploy sobre el dominio real.
+
+## Referencia de actualizaciones anteriores
+
+## Aplicar el parche 2.8.1 sobre 2.8
+
+Este ZIP contiene **solo archivos modificados respecto de 2.8**. Primero tiene que estar aplicada la entrega de stock, galerías y festividades de 2.8.
+
+Copiá el contenido de `dietetica-sur/` sobre la raíz del proyecto existente, respetando carpetas y reemplazando los archivos coincidentes. **No borres el resto del proyecto.** Subí los cambios al mismo repositorio y desplegá en el mismo Netlify. No hay variables nuevas, migración de registros ni nuevas dependencias. Recargá el administrador después del deploy. `ARCHIVOS_2_8_1.json` contiene el listado y hashes de referencia.
+
+### Navidad y Año Nuevo
+
+- **Navidad:** copos de nieve dibujados con seis brazos, combinados con algunos puntos lejanos, caen con movimiento lateral leve. Se usan tamaños y velocidades distintos. El logo lleva un gorrito con tonos y detalles de tela, más ramitas de pino en los extremos inferiores.
+- **Año Nuevo:** estrellitas doradas de aproximadamente **2 a 4 px**, con brillo gradual y caída lenta. El logo usa pequeños destellos y trazos dorados en sus bordes.
+
+Los adornos se integran alrededor de la marca original para conservar la lectura del nombre. Los archivos originales del logo y el comprobante permanecen iguales.
+
+### Otras temporadas
+
+Halloween incorpora un sombrero pequeño, luna y calabaza en los bordes, con murciélagos discretos y destellos ámbar. Pascuas tiene huevitos decorados y pétalos pastel. Primavera usa ramitas y flores pequeñas. Las fechas patrias tienen cintas celestes y blancas, escarapela y confeti fino. Cada tema se mantiene hasta cambiarlo o desactivarlo desde el panel.
+
+### Vista previa y activación
+
+En **Tienda y entregas**, el selector de festividad ahora está acompañado por una vista previa completa, con encabezado, logo decorado y partículas en movimiento. Esa animación se mantiene dentro de la tarjeta para no invadir el administrador.
+
+Dejá marcado **Activar animaciones suaves** para ver los copos, estrellas o partículas. Si está desmarcado, se muestra solo el logo decorado. Seleccionar **Sin decoración** quita tanto el accesorio como los efectos. Después tocá **Guardar cambios** del catálogo para publicarlo.
+
+La tienda limita el número de partículas y usa menos en celular. Son elementos pequeños que no interceptan toques ni bloquean botones. Si el dispositivo tiene activado **Reducir movimiento**, los efectos de partículas se ocultan y se conserva el logo decorado. No se impone ninguna fecha automática.
+
+### Verificación de 2.8.1
+
+- Compilación de producción y las **83 pruebas existentes** correctas. Esta revisión cambia la presentación de las festividades; no modifica el cálculo de ventas, stock, precios o comisiones.
+- Vista previa revisada en Chrome, escritorio y una vista móvil de 390 px (375 px útiles): logos de todas las temporadas, nieve y estrellas. Se comprobó el desplazamiento vertical real de un copo entre observaciones.
+- Se midió un ancho CSS máximo de **4 px** para las estrellas de Año Nuevo, también en móvil. Se verificó que desactivar la animación quite por completo la capa de partículas y mantenga la marca decorada.
+- Se verificó ausencia de desborde horizontal en móvil y se mantuvo la regla de reducir movimiento. No se certificaron teléfonos físicos ni Safari/iOS y no se desplegó al dominio real.
+
+## Entrega anterior: aplicar 2.8 sobre 2.7
 
 Esta entrega contiene **solo archivos nuevos y modificados** respecto de **Dietetica_Sur_2_7_Vaciar_Carrito_COMPLETO.zip**. No es un proyecto completo para publicar desde cero.
 
