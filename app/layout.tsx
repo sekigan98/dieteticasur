@@ -9,7 +9,7 @@ const geist = localFont({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://www.dieteticasur.com.ar"),
+  metadataBase: new URL("https://dieteticasur.com.ar"),
   title: "Dietética Sur | Tu pedido, a tu medida",
   description:
     "Elegí productos naturales por gramos o por unidad, calculá tu pedido y coordiná por WhatsApp. Retiro en Talcahuano 1046, la feria o Uber a tu cargo.",
