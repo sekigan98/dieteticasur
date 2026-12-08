@@ -1,8 +1,8 @@
-# Dietética Sur 2.11.1
+# Dietética Sur 2.11.2
 
 ## Cambio de esta revisión
 
-La elección fiscal se muestra en un cartel después de guardar la venta. Se elimina la selección obligatoria dentro del formulario. **Sí** abre la emisión de Factura C desde el mismo panel; **No** finaliza y conserva la venta. El panel no requiere volver a cargar la operación en el portal de ARCA una vez configurada la conexión.
+La elección fiscal se muestra en un cartel después de guardar la venta. Se elimina la selección obligatoria dentro del formulario. **Sí** solicita automáticamente a ARCA la Factura C como consumidor final sin otro formulario, salvo identificación obligatoria; **No** finaliza y conserva la venta. El panel no requiere volver a cargar la operación en el portal de ARCA una vez configurada la conexión.
 
 ## Aplicación
 
@@ -31,6 +31,6 @@ No incluye notas de crédito. La versión bloquea la edición/anulación de vent
 
 Las pruebas abarcan el catálogo y gestión existentes, consumo y devolución por lotes, stock compartido, aislamiento público/privado, fechas de Argentina, firma CMS, contrato SOAP de Factura C, reservas, doble clic, respuesta perdida, recuperación por consulta y generación de PDF de homologación. Los resultados definitivos de build y pruebas se informan con la entrega.
 
-Verificación final: **116 pruebas automáticas aprobadas y compilación de producción aprobada**. La revisión visual interactiva quedó pendiente porque el navegador disponible no accedió al servidor local. El resultado no equivale a una homologación fiscal real.
+Verificación final: **121 pruebas automáticas aprobadas y compilación de producción aprobada**. La revisión visual interactiva quedó pendiente porque el navegador disponible no accedió al servidor local. El resultado no equivale a una homologación fiscal real.
 
 Se actualizaron Next.js y su configuración de ESLint a 16.5.1 y dependencias compatibles. La auditoría mantiene avisos heredados en la cadena de importación Excel; no se aplicó la sustitución incompatible sugerida para ExcelJS. Esta entrega no constituye una auditoría integral de seguridad.

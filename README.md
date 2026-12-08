@@ -1,6 +1,6 @@
-# Actualización 2.11.1 · Lotes y Factura C
+# Actualización 2.11.2 · Lotes y Factura C
 
-La entrega incorpora campos privados personalizables, lotes con cantidad y vencimiento, sección de vencimientos, avisos y consumo del lote que vence primero. Después de guardar una venta individual aparece el cartel **¿Desea facturar esta venta?**, con **Sí** y **No**. Sí abre la emisión de Factura C en el panel; No cierra el cartel y conserva la venta registrada. La conexión fiscal usa WSAA/WSFEv1 y conserva numeración, autorizaciones y reintentos en un registro privado separado.
+La entrega incorpora campos privados personalizables, lotes con cantidad y vencimiento, sección de vencimientos, avisos y consumo del lote que vence primero. Después de guardar una venta individual aparece el cartel **¿Desea facturar esta venta?**, con **Sí** y **No**. Sí solicita directamente a ARCA la Factura C como consumidor final; No cierra el cartel y conserva la venta registrada. Solo se piden datos del receptor cuando su identificación es obligatoria, o cuando elegís ingresarlos antes de emitir. La conexión fiscal usa WSAA/WSFEv1 y conserva numeración, autorizaciones y reintentos en un registro privado separado.
 
 **Antes de activar ARCA, leé [ARCA_SETUP.md](ARCA_SETUP.md).** La emisión viene deshabilitada y requiere credenciales y punto de venta propios. Esta entrega se verificó con pruebas controladas, sin conexión a la cuenta fiscal real. Los comprobantes comerciales anteriores siguen siendo no fiscales; las nuevas facturas solo se generan después de recibir autorización de ARCA. No incluye notas de crédito.
 

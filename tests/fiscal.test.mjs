@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {mkdtempSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {validCUIT,validateBuyer,buildFiscalDraft,fiscalQRData} from '../lib/fiscal.mjs';
+import {validCUIT,validateBuyer,buildFiscalDraft,fiscalQRData,anonymousConsumerFinal,consumerFinalIdentificationThresholdCents} from '../lib/fiscal.mjs';
 import {buildFiscalPdf} from '../lib/fiscal-pdf.mjs';
 import {inventoryToday} from '../lib/inventory.mjs';
 import {emptyFinance} from '../lib/finance.mjs';
@@ -24,6 +24,39 @@ function request(body,path=`https://sur.test/api/admin/fiscal?year=${year}`){con
 async function setup(){const services={catalog:memory(),finance:memory(),fiscal:memory()};await services.catalog.setJSON('catalog',emptyCatalog());await services.finance.setJSON(`year-${year}`,{...emptyFinance(year),version:'v',entries:[sale]});return services;}
 function clientMock(){let calls=0;const approved=new Map();return{approved,get calls(){return calls;},async lastNumber(){return approved.size?Math.max(...approved.keys()):0;},async consult(number){return approved.get(number)||null;},async authorize(draft,number){calls++;approved.set(number,{CbteDesde:String(number),CbteHasta:String(number),ImpTotal:String(draft.totalCents/100),DocTipo:String(draft.buyer.documentType),DocNro:draft.buyer.document,CbteFch:draft.date.replaceAll('-',''),CodAutorizacion:'70000000000001',FchVto:'20991231'});return{cae:'70000000000001',caeExpiresOn:'20991231',observations:[]};},async checkConnection(){return{connected:true};}};}
 const issue={action:'issue',saleId:sale.id,generation:'legacy',buyer};
+test('emisión automática usa consumidor final y los datos guardados sin pedir formulario',async()=>{
+ const services=await setup(),client=clientMock();
+ const automatic={action:'issue',saleId:sale.id,generation:'legacy',automatic:true,totalCents:1,buyer:{document:'manipulado'}};
+ const response=await fiscalApi(request(automatic),services,{config,client}),invoice=(await response.json()).invoice;
+ assert.equal(invoice.status,'authorized');assert.equal(invoice.totalCents,sale.amountCents);assert.deepEqual(invoice.buyer,anonymousConsumerFinal());assert.equal(client.calls,1);
+ await fiscalApi(request(automatic),services,{config,client});assert.equal(client.calls,1);
+});
+test('el umbral de identificación se comprueba en el servidor antes de reservar numeración',async()=>{
+ const services=await setup(),client=clientMock();let numberCalls=0;client.lastNumber=async()=>{numberCalls++;return 0;};
+ await services.finance.setJSON(`year-${year}`,{...emptyFinance(year),version:'v',entries:[{...sale,amountCents:consumerFinalIdentificationThresholdCents}]});
+ await assert.rejects(()=>fiscalApi(request({action:'issue',saleId:sale.id,automatic:true,totalCents:1}),services,{config,client}),e=>e.status===422&&e.code==='BUYER_DATA_REQUIRED');
+ assert.equal(numberCalls,0);assert.equal(client.calls,0);assert.equal((await services.catalog.get('catalog')).fiscalPending,undefined);
+ const response=await fiscalApi(request(issue),services,{config,client});assert.equal((await response.json()).invoice.totalCents,consumerFinalIdentificationThresholdCents);assert.equal(client.calls,1);
+});
+test('la identificación de consumidor final respeta el límite exacto y la configuración del emisor',()=>{
+ assert.equal(buildFiscalDraft({...sale,amountCents:consumerFinalIdentificationThresholdCents-1},anonymousConsumerFinal(),config).buyer.documentType,99);
+ assert.throws(()=>buildFiscalDraft({...sale,amountCents:consumerFinalIdentificationThresholdCents},anonymousConsumerFinal(),config),e=>e.code==='BUYER_DATA_REQUIRED');
+ assert.throws(()=>buildFiscalDraft(sale,anonymousConsumerFinal(),{...config,identificationThresholdCents:10000}),e=>e.code==='BUYER_DATA_REQUIRED');
+ assert.throws(()=>validateBuyer({...anonymousConsumerFinal(),document:'123'}),/documento 0/);
+ assert.throws(()=>validateBuyer({...anonymousConsumerFinal(),vatCondition:1}),/CUIT/);
+ const cfg=arcaConfig({ARCA_CONSUMER_FINAL_LIMIT_PESOS:'100'});assert.equal(cfg.identificationThresholdCents,10000);assert.ok(arcaConfig({ARCA_CONSUMER_FINAL_LIMIT_PESOS:'incorrecto'}).missing.includes('ARCA_CONSUMER_FINAL_LIMIT_PESOS'));
+});
+test('una respuesta perdida al facturar automáticamente recupera la misma autorización',async()=>{
+ const services=await setup(),client=clientMock(),authorize=client.authorize;let fail=true;
+ client.authorize=async(...args)=>{const result=await authorize(...args);if(fail){fail=false;throw new Error('Respuesta perdida');}return result;};
+ const automatic={action:'issue',saleId:sale.id,automatic:true};
+ await assert.rejects(()=>fiscalApi(request(automatic),services,{config,client}),/perdida/);
+ const invoice=(await(await fiscalApi(request(automatic),services,{config,client})).json()).invoice;assert.equal(invoice.status,'authorized');assert.equal(invoice.buyer.documentType,99);assert.equal(client.calls,1);
+});
+test('el QR del consumidor final sin identificar omite documentos y su PDF sigue siendo válido',async()=>{
+ const invoice={...buildFiscalDraft(sale,anonymousConsumerFinal(),config),status:'authorized',environment:'homologation',number:1,cae:'70000000000001',caeExpiresOn:'20991231'};
+ const qr=fiscalQRData(invoice);assert.equal(qr.tipoDocRec,undefined);assert.equal(qr.nroDocRec,undefined);const bytes=await buildFiscalPdf(invoice);assert.equal(Buffer.from(bytes).subarray(0,4).toString(),'%PDF');
+});
 test('configuración fiscal falla cerrada y nunca devuelve clave ni certificado al navegador',()=>{
  const empty=arcaConfig({});assert.equal(empty.configured,false);assert.equal(empty.enabled,false);assert.equal(empty.environment,'homologation');const safe=publicArcaConfig(config);assert.equal(safe.certificate,undefined);assert.equal(safe.privateKey,undefined);assert.ok(empty.missing.includes('ARCA_CUIT'));
 });

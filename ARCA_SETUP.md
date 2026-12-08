@@ -1,4 +1,4 @@
-# Dietética Sur 2.11.1 · Activación de Factura C
+# Dietética Sur 2.11.2 · Activación de Factura C
 
 El código incluye conexión directa a WSAA/WSFEv1 de ARCA, para un emisor monotributista, Factura C (código 11), venta de bienes, pesos argentinos y autorización por CAE. El desarrollo se validó con respuestas controladas, firma CMS verificada con OpenSSL y pruebas de recuperación. **Todavía falta probarlo en homologación con las credenciales reales de Dietética Sur.** No se emitieron facturas ni se cambió el sitio publicado durante esta entrega.
 
@@ -66,8 +66,8 @@ Hacé un nuevo despliegue después de cambiar las variables.
 1. En el panel, abrí **Facturación ARCA**. Revisá el emisor y el cartel de homologación.
 2. Usá **Probar conexión con ARCA**. Esto verifica autenticación y que el punto de venta aparezca habilitado; no emite comprobantes.
 3. En el entorno de pruebas, registrá una venta individual de prueba. Al guardar, respondé **Sí** al cartel **¿Desea facturar esta venta?**.
-4. Completá receptor, CUIT/DNI, domicilio y condición de IVA. Se requiere identificación para todas las facturas de esta versión.
-5. Confirmá la emisión. Revisá CAE, número, fecha, total y PDF. El documento de homologación lleva la leyenda **SIN VALIDEZ FISCAL**.
+4. **Sí** envía directamente la venta al servidor y solicita Factura C como consumidor final sin identificar cuando el importe lo permite. No muestra un segundo formulario ni otra confirmación en ese caso. Si el importe obliga a identificar al receptor, la emisión se detiene antes de reservar un número y permite completar DNI/CUIT. Para identificarlo por elección del cliente, usá **Ingresar CUIT/DNI del cliente antes de facturar** en el primer cartel.
+5. Esperá la autorización y revisá CAE, número, fecha, total y PDF. El documento de homologación lleva la leyenda **SIN VALIDEZ FISCAL**.
 6. Volvé a abrir la facturación de esa venta. Debe recuperar la misma factura, sin volver a cobrar ni emitir otro número.
 
 Para no mezclar ventas comerciales con ensayos, realizá las pruebas en un deploy/contexto con datos y credenciales de homologación propios. No borres registros reales para preparar un ensayo.
@@ -78,7 +78,7 @@ Una vez validados los datos y la prueba de homologación, cargá certificado, cl
 
 ## Funcionamiento y límites de esta versión
 
-- Después de guardar cada venta individual aparece **¿Desea facturar esta venta?**, con **Sí** y **No**. Sí abre la emisión desde el panel; No finaliza conservando la venta registrada. El registro y el descuento de stock ocurren una sola vez, antes de la pregunta. La facturación puede abrirse después desde Movimientos.
+- Después de guardar cada venta individual aparece **¿Desea facturar esta venta?**, con **Sí** y **No**. Sí solicita la emisión directamente a ARCA usando el total y detalle guardados; No finaliza conservando la venta registrada. Se usa consumidor final como opción automática y se piden datos únicamente si hacen falta para identificar al receptor. El registro y el descuento de stock ocurren una sola vez, antes de la pregunta. La facturación puede abrirse después desde Movimientos.
 - El importe fiscal es el total bruto guardado en el servidor. Las comisiones no se descuentan del total de la factura.
 - La factura se emite con la fecha actual de Argentina. Conserva una copia de los datos del emisor, receptor y detalle utilizados al autorizarla.
 - El sistema reserva un número y consulta su estado antes de reintentar. Una caída de red mantiene la operación pendiente y bloquea cambios que puedan alterar esa venta. Reabrí **Facturación ARCA** desde esa misma venta para recuperar su resultado.
@@ -100,3 +100,13 @@ En **Vencimientos** se muestran los lotes con existencias ordenados por fecha: v
 Las ventas descuentan primero los lotes que vencen antes, dejando los que no tienen fecha para el final. Los vencidos se excluyen del stock disponible para nuevos pedidos y ventas. Las correcciones y anulaciones comerciales devuelven las cantidades al lote correspondiente; las devoluciones de ventas anteriores al control se registran como lote histórico sin fecha. Los lotes guardados se conservan para trazabilidad: dejalos en cero cuando se agoten o retires mercadería.
 
 Los avisos están visibles dentro del panel. Las notificaciones del navegador requieren activación explícita, permiso y el panel abierto; no son alertas de fondo con la página cerrada y no envían WhatsApp ni correos. Usá **Actualizar** para traer ventas realizadas desde otro dispositivo.
+
+## Emisión automática en 2.11.2
+
+La pregunta Sí/No aparece después de guardar la venta. **Sí** constituye la confirmación para emitir; el clic envía una sola solicitud al servidor, muestra el progreso y devuelve la factura autorizada. No se emite al abrir una pantalla ni desde un efecto de React. El reintento consulta la misma reserva y no vuelve a registrar el cobro ni descontar existencias.
+
+Para consumidor final sin identificación se usa DocTipo 99, DocNro 0 y condición de IVA 5. El PDF muestra **A CONSUMIDOR FINAL**, sin inventar un DNI. El monto se toma de la venta persistida. La regla se valida en el servidor en todas las modalidades de emisión.
+
+Según la información oficial consultada el 07/12/2026, a partir de $10.000.000 inclusive se requiere identificar al consumidor final. Fuente: https://www.arca.gob.ar/fe/emision-autorizacion/datos-comprobantes.asp . Nombre y domicilio de consumidor final pueden completarse como NR. El valor puede ajustarse en `ARCA_CONSUMER_FINAL_LIMIT_PESOS` si cambia la normativa; no es una opción editable desde el navegador del cliente. Los receptores de otras condiciones de IVA siguen requiriendo sus datos correspondientes.
+
+Una factura autorizada conserva emisor, receptor, importe y detalle originales. Si el cliente solicita identificación por elección propia, ingresala antes de presionar Sí: no se puede cambiar el receptor de un comprobante ya autorizado. Si ARCA está sin configurar o no confirma la respuesta, no se muestra una factura ficticia: se informa el estado y se conserva la venta.
