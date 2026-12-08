@@ -1,0 +1,324 @@
+/* Administration only: shared storefront styles remain unchanged. */
+.admin-shell {
+  min-width: 0;
+  --panel-radius: 12px;
+}
+.admin-shell .admin-main { min-width: 0; }
+.admin-shell :is(section, form, fieldset, label, .settings-grid > *, .admin-title > *, .finance-heading > *, .table-product > div) {
+  min-width: 0;
+}
+.admin-shell :is(h1, h2, h3, h4, p, legend, .form-label, .check-label, .small-note, .warning-box, .error-box, .success-box) {
+  overflow-wrap: anywhere;
+}
+.admin-shell :is(input:not([type=checkbox]):not([type=radio]), select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+}
+.admin-shell .form-label { font-size: 13px; }
+.admin-shell .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.admin-shell :is(.button, .text-link) { min-height: 44px; }
+.admin-shell .button { white-space: normal; text-align: center; min-width: 0; }
+.admin-shell .text-link { display: inline-flex; align-items: center; text-align: left; overflow-wrap: anywhere; }
+.admin-shell .icon-button { width: 44px; height: 44px; flex-shrink: 0; }
+.admin-shell .check-label { min-height: 44px; align-items: flex-start; font-size: 13px; }
+.admin-shell .check-label input { width: 20px; height: 20px; margin-top: 1px; accent-color: var(--green); }
+.admin-shell summary { min-height: 44px; }
+.admin-shell .admin-header { gap: 20px; }
+.admin-shell .admin-wordmark small {
+  display: block; font-family: var(--font-geist), Arial, sans-serif;
+  font-size: 9px; line-height: 1.4; font-weight: 500; letter-spacing: 1.5px;
+}
+.admin-shell .admin-header > div { flex-wrap: wrap; justify-content: flex-end; }
+.admin-shell .admin-header :is(a:not(.admin-wordmark), button) { min-height: 44px; display: inline-flex; align-items: center; }
+.admin-shell .admin-title { margin: 24px 0; }
+.admin-shell .admin-title > .button { flex-shrink: 0; }
+.admin-shell .admin-metrics span { font-size: 12px; }
+.admin-shell .admin-toolbar { align-items: flex-end; gap: 12px; }
+.admin-shell .admin-toolbar > .form-label { flex: 1 1 180px; margin: 0; }
+.admin-shell .admin-toolbar > input { max-width: 100%; min-width: 0; }
+.admin-shell .admin-category-filter { min-width: 0; flex: 1 1 200px; }
+.admin-shell .admin-toolbar > .search-box { min-width: 0; flex: 2 1 260px; }
+.admin-shell .admin-toolbar > .button { flex: 0 1 auto; }
+.admin-shell .admin-table { font-size: 13px; }
+.admin-shell .admin-table th { font-size: 11px; }
+.admin-shell .admin-table td { overflow-wrap: anywhere; }
+.admin-shell .admin-table td > small { font-size: 11px; }
+.admin-shell .table-product { min-width: 0; }
+.admin-shell .table-product strong { font-size: 13px; overflow-wrap: anywhere; }
+.admin-shell .table-product small { font-size: 11px; }
+.admin-shell .stock-pill { font-size: 12px; min-height: 44px; }
+.admin-shell .custom-field-row { grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1.2fr) auto; }
+.admin-shell .custom-field-row .form-label { margin: 0; }
+.admin-shell .custom-field-row > .text-link { margin-bottom: 2px; }
+.admin-shell .stock-panel-row > * { min-width: 0; overflow-wrap: anywhere; }
+.admin-shell .finance-panel { overflow: visible; }
+.admin-shell .finance-controls { flex-wrap: wrap; }
+.admin-shell .finance-controls > label { min-width: 0; }
+.admin-shell .finance-actions { flex-wrap: wrap; }
+.admin-shell .finance-entry .entry-buttons { min-width: 0; }
+.admin-shell .finance-entry .entry-buttons .text-link { white-space: normal; }
+.admin-shell .finance-table-scroll { overscroll-behavior-x: contain; }
+.admin-shell .finance-table-scroll table { font-size: 12px; }
+.admin-shell .finance-table-scroll th { font-size: 11px; }
+.admin-shell .finance-table-scroll td:first-child { white-space: normal; min-width: 150px; overflow-wrap: anywhere; }
+.admin-shell .finance-table-scroll:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.admin-shell .report-table { min-width: 0; margin: 14px 0; }
+.admin-shell .table-scroll-hint { display: none; }
+.admin-shell .product-sales-coverage > span { min-width: 0; flex-basis: 180px; overflow-wrap: anywhere; }
+.admin-shell .modal-overlay {
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  overscroll-behavior: contain;
+}
+body:has(.admin-shell .modal-overlay) { overflow: hidden; }
+.admin-shell .modal-overlay > :is(.product-editor, .confirm-modal, .price-adjustment-modal) {
+  min-width: 0;
+  max-width: 100%;
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--panel-radius);
+  scroll-padding-block: 86px 24px;
+}
+.admin-shell .drawer-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  gap: 12px;
+  background: var(--cream);
+  border-bottom: 1px solid var(--line);
+}
+.admin-shell .drawer-head h2 { min-width: 0; line-height: 1.2; }
+.admin-shell .drawer-head > button { flex-shrink: 0; }
+.admin-shell .editor-fields { min-width: 0; }
+.admin-shell .fiscal-modal > :is(p, .fiscal-document, .error-box, .modal-actions),
+.admin-shell .product-editor > .fiscal-document { margin: 18px 24px; }
+.admin-shell .modal-actions { flex-wrap: wrap; }
+.admin-shell .modal-actions > .button { flex: 1 1 160px; }
+.admin-shell .product-editor :is(input, select, textarea) { scroll-margin-block: 100px 24px; }
+.admin-shell .admin-savebar { display: none; }
+
+/* Both menus share one selection; all sections remain visible on desktop. */
+.admin-shell .panel-navigation { display: block; min-width: 0; }
+.admin-shell .panel-navigation-mobile { display: none; }
+.admin-shell .panel-navigation-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.admin-shell .panel-navigation-buttons > button {
+  margin: 0;
+  padding: 11px 14px;
+  min-height: 46px;
+  font-size: 13px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  white-space: normal;
+  text-align: left;
+}
+.admin-shell .panel-navigation-buttons > button:hover { background: #e9eddf; }
+.admin-shell .panel-navigation-buttons > button.active { color: #fff; background: var(--green); border-color: var(--green); }
+.admin-shell .panel-navigation.admin-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: 10px 0;
+  margin: 0 0 24px;
+  background: #f5f5ee;
+  border-bottom: 1px solid var(--line);
+}
+.admin-shell .panel-navigation.finance-tabs { overflow: visible; padding-bottom: 12px; }
+
+@media screen {
+  .admin-login { grid-template-columns: minmax(0, 1fr); }
+  .admin-login form { min-width: 0; width: min(420px, 100%); justify-self: center; }
+  .admin-login :is(input, .form-label) { min-width: 0; max-width: 100%; }
+  .receipt-modal { min-width: 0; max-height: calc(100dvh - 48px); overflow: auto; overscroll-behavior: contain; }
+  .receipt-toolbar { position: sticky; top: 0; z-index: 2; background: var(--cream); }
+}
+
+@media screen and (max-width: 1024px) {
+  .admin-shell .admin-main { padding-inline: 24px; }
+  .admin-shell .admin-header { padding-inline: 24px; }
+  .admin-shell .finance-actions { margin-left: 0; }
+  .admin-shell .panel-navigation-buttons > button { padding-inline: 11px; }
+}
+
+/* Editable import rows also become cards on tablets, avoiding sideways input editing. */
+@media screen and (min-width: 761px) and (max-width: 1024px) {
+  .admin-shell .import-table { max-height: none; overflow: visible; border: 0; background: transparent; }
+  .admin-shell :is(.import-card-table, .import-card-table tbody) { display: block; width: 100%; min-width: 0; }
+  .admin-shell .import-card-table thead { display: none; }
+  .admin-shell .import-card-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 18px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 14px; background: #fff; }
+  .admin-shell .import-card-table td { display: block; min-width: 0; padding: 0; border: 0; white-space: normal; }
+  .admin-shell .import-card-table td::before { content: attr(data-label); display: block; margin-bottom: 6px; color: var(--muted); font-size: 12px; }
+  .admin-shell .import-card-table td:first-child, .admin-shell .import-card-table td:nth-child(2), .admin-shell .import-card-table td:last-child { grid-column: 1 / -1; min-width: 0; }
+  .admin-shell .import-card-table td:nth-child(4) { width: auto; }
+  .admin-shell .import-card-table td input:not([type=checkbox]), .admin-shell .import-card-table td select { min-width: 0; padding: 10px; font-size: 16px; }
+  .admin-shell .import-card-table input[type=checkbox] { width: 22px; height: 22px; }
+}
+
+@media screen and (max-width: 760px) {
+  .admin-login { padding: 80px 16px 32px; }
+  .admin-login form { padding: 26px 22px; }
+  .admin-login input { font-size: 16px; min-height: 48px; }
+  .admin-shell .admin-header { padding: 12px 16px; gap: 10px; }
+  .admin-shell .admin-wordmark { font-size: 22px; flex-shrink: 0; }
+  .admin-shell .admin-header > div { gap: 4px 12px; font-size: 12px; }
+  .admin-shell .admin-header button { padding: 8px 10px; font-size: 12px; }
+  .admin-shell .admin-main { padding: 0 16px 32px; }
+  .admin-shell .panel-navigation.admin-tabs { padding: 12px 0; margin-bottom: 18px; }
+  .admin-shell .panel-navigation-mobile { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; }
+  .admin-shell .panel-navigation-mobile select {
+    width: 100%; min-width: 0; min-height: 48px; padding: 10px 34px 10px 12px;
+    font-size: 16px; font-weight: 500; color: var(--navy); background: #fff;
+    border: 1px solid #b9c7af; border-radius: 8px;
+  }
+  .admin-shell .panel-navigation-buttons { display: none; }
+  .admin-shell .admin-title { gap: 16px; margin: 18px 0; }
+  .admin-shell .admin-title h1 { font-size: clamp(26px, 6vw, 32px); line-height: 1.15; }
+  .admin-shell .admin-title p { font-size: 13px; }
+  .admin-shell .admin-title .button { min-height: 48px; }
+  .admin-shell .admin-title > .button { display: none; }
+  .admin-shell .admin-metrics { margin: 20px 0; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .admin-shell .admin-metrics > div { padding: 14px; }
+  .admin-shell .admin-metrics span { font-size: 12px; }
+  .admin-shell .admin-metrics > div:last-child { grid-column: auto; border-top: 0; }
+  .admin-shell .admin-metrics > div:last-child strong { font-size: 16px; letter-spacing: 0; }
+  .admin-shell .expiry-banner { padding: 16px; gap: 12px; border-radius: 10px; }
+  .admin-shell .expiry-banner > div { min-width: 0; }
+  .admin-shell .expiry-banner > .button { width: 100%; }
+  .admin-shell .admin-toolbar { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 12px; }
+  .admin-shell .admin-toolbar > :is(.search-box, .admin-category-filter, .form-label, input, .button) { width: 100%; max-width: none; min-width: 0; margin: 0; }
+  .admin-shell .admin-toolbar .button { align-self: stretch; }
+  .admin-shell :is(input:not([type=checkbox]):not([type=radio]), select, textarea, .search-box input) { font-size: 16px; }
+  .admin-shell .settings-grid { grid-template-columns: minmax(0, 1fr); gap: 0 16px; }
+  .admin-shell .form-label { font-size: 14px; }
+  .admin-shell .form-label > small { font-size: 12px; }
+  .admin-shell :is(.warning-box, .error-box, .success-box) { font-size: 13px; }
+  .admin-shell :is(.small-note, .backup-row > small) { font-size: 12px; line-height: 1.65; }
+  .admin-shell .backup-row { align-items: stretch; flex-direction: column; gap: 8px; }
+  .admin-shell .backup-row .text-link { font-size: 13px; }
+  .admin-shell .table-product { align-items: flex-start; }
+  .admin-shell .table-product strong { font-size: 14px; }
+  .admin-shell .catalog-admin-table td:last-child { grid-column: 1 / -1; padding-top: 8px; border-top: 1px solid var(--line); }
+  .admin-shell .catalog-admin-table td:last-child::before { margin-bottom: 6px; }
+  .admin-shell .catalog-admin-table td > small { font-size: 11px; }
+  .admin-shell :is(.catalog-admin-table td, .admin-card-table td)::before { font-size: 11px; }
+  .admin-shell .admin-table-wrap:has(> .catalog-admin-table),
+  .admin-shell .admin-table-wrap:has(> .admin-card-table) { max-height: none; overflow: visible; border: 0; background: transparent; }
+  .admin-shell :is(.admin-card-table, .admin-card-table tbody) { display: block; width: 100%; min-width: 0; }
+  .admin-shell .admin-card-table thead { display: none; }
+  .admin-shell .admin-card-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 12px; background: #fff; }
+  .admin-shell .admin-card-table td { display: block; min-width: 0; padding: 0; border: 0; white-space: normal; }
+  .admin-shell .admin-card-table td::before { content: attr(data-label); display: block; margin-bottom: 4px; color: var(--muted); font-size: 11px; }
+  .admin-shell .admin-card-table td:first-child { grid-column: 1 / -1; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .admin-shell .admin-card-table td:last-child { grid-column: 1 / -1; }
+  .admin-shell .admin-card-table .expiry-status { border-radius: 7px; padding: 6px 8px; }
+  .admin-shell .import-card-table td:nth-child(2) { grid-column: 1 / -1; min-width: 0; }
+  .admin-shell .import-card-table td:nth-child(4) { width: auto; }
+  .admin-shell .import-card-table td input:not([type=checkbox]),
+  .admin-shell .import-card-table td select { min-width: 0; padding: 10px; }
+  .admin-shell .import-card-table input[type=checkbox] { width: 22px; height: 22px; }
+  .admin-shell .import-options { align-items: stretch; }
+  .admin-shell .import-summary { align-items: flex-start; }
+  .admin-shell .raw-text { font-size: 16px; }
+  .admin-shell .upload-zone { text-align: center; }
+  .admin-shell .custom-field-row { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px; background: #f2f4eb; border-radius: 8px; }
+  .admin-shell .custom-field-row > :first-child { grid-column: auto; }
+  .admin-shell .custom-field-row > .text-link { justify-self: start; }
+  .admin-shell .stock-panel-row { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .admin-shell .finance-panel { padding: 20px 14px; margin-top: 16px; }
+  .admin-shell .finance-heading { flex-direction: column; align-items: stretch; gap: 12px; }
+  .admin-shell .finance-heading h2 { font-size: 27px; line-height: 1.2; }
+  .admin-shell .finance-heading p { font-size: 13px; }
+  .admin-shell .finance-heading > .button { align-self: stretch; font-size: 13px; }
+  .admin-shell .finance-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .admin-shell .finance-controls > label:last-of-type { grid-column: 1 / -1; }
+  .admin-shell .finance-actions { display: grid; grid-template-columns: minmax(0, 1fr); grid-column: 1 / -1; }
+  .admin-shell .finance-actions .button { font-size: 14px; min-height: 48px; }
+  .admin-shell .finance-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-shell .finance-metrics article { padding: 14px 10px; }
+  .admin-shell .finance-metrics span { font-size: 12px; min-height: 34px; }
+  .admin-shell .finance-metrics strong { font-size: clamp(17px, 4.5vw, 23px); letter-spacing: -.4px; }
+  .admin-shell .finance-metrics small { font-size: 11px; }
+  .admin-shell .finance-period small { font-size: 11px; }
+  .admin-shell .finance-entry { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .admin-shell .finance-entry > * { grid-column: 1; min-width: 0; }
+  .admin-shell .finance-entry .entry-date { flex-wrap: wrap; gap: 4px 12px; }
+  .admin-shell .finance-entry .entry-buttons { justify-content: flex-start; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+  .admin-shell .finance-entry .entry-buttons .text-link { padding: 6px 10px; font-size: 12px; border: 1px solid var(--line); border-radius: 6px; }
+  .admin-shell .finance-entry-tools { display: flex; flex-wrap: wrap; }
+  .admin-shell .finance-entry-tools > .button { flex: 1 1 120px; }
+  .admin-shell .table-scroll-hint { display: block; margin: 8px 0; font-size: 12px; color: var(--muted); }
+  .admin-shell .finance-reference { font-size: 13px; }
+  .admin-shell .finance-reference strong { font-size: 14px; }
+  .admin-shell .sale-items-editor { padding: 14px 10px; }
+  .admin-shell .sale-product-filters { grid-template-columns: minmax(0, 1fr); }
+  .admin-shell .sale-product-results { max-height: min(250px, 36dvh); overscroll-behavior-y: contain; }
+  .admin-shell .sale-product-results > button { padding: 12px 10px; gap: 8px; }
+  .admin-shell .sale-lines article { grid-template-columns: minmax(0, 1fr) minmax(78px, 100px); gap: 12px; }
+  .admin-shell .sale-lines article.manual-sale-line { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-shell .manual-sale-line > label:first-child { grid-column: 1 / -1; }
+  .admin-shell .sale-lines article > strong { grid-column: 1; overflow-wrap: anywhere; }
+  .admin-shell .sale-lines article > .text-link { grid-column: 2; justify-self: end; }
+  .admin-shell .sale-lines article.manual-sale-line > strong { grid-column: 2; align-self: center; }
+  .admin-shell .sale-lines article.manual-sale-line > .text-link { grid-column: 1 / -1; justify-self: start; }
+  .admin-shell .sale-products-total { flex-wrap: wrap; }
+  .admin-shell .sale-payment-shortcuts { padding: 12px; gap: 8px; }
+  .admin-shell .sale-payment-shortcuts .text-link { font-size: 13px; padding: 8px 10px; background: #fff; border: 1px solid #d9e1ce; border-radius: 6px; }
+  .admin-shell .sale-preview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .admin-shell .sale-preview > span { display: flex; justify-content: space-between; gap: 12px; }
+  .admin-shell .payment-method-fields .form-label { font-size: 14px; }
+  .admin-shell .payment-methods-heading { flex-direction: column; align-items: stretch; }
+  .admin-shell .payment-method-card > summary { flex-wrap: wrap; }
+  .admin-shell .payment-method-card > summary span { white-space: normal; }
+  .admin-shell .fiscal-settings { padding: 16px 12px; border-radius: 10px; }
+  .admin-shell .fiscal-settings .finance-heading { flex-direction: column; }
+  .admin-shell .fiscal-settings fieldset { padding: 12px; }
+  .admin-shell .fiscal-settings legend { max-width: 100%; }
+  .admin-shell .fiscal-settings .button { width: 100%; }
+  .admin-shell .fiscal-settings input[type=file] { font-size: 13px; }
+  .admin-shell .fiscal-year { max-width: 100%; }
+  .admin-shell .modal-overlay { padding: 8px; padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  .admin-shell .modal-overlay > :is(.product-editor, .confirm-modal, .price-adjustment-modal) {
+    width: 100%; max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+  .admin-shell .drawer-head { padding: 14px 16px; }
+  .admin-shell .drawer-head h2 { font-size: 25px; }
+  .admin-shell .product-editor form { padding: 18px 16px 24px; }
+  .admin-shell .confirm-modal { padding: 22px 18px; }
+  .admin-shell .modal-actions { flex-direction: column; gap: 10px; }
+  .admin-shell .modal-actions > .button { flex: auto; width: 100%; }
+  .admin-shell .price-adjustment-content { padding: 18px 14px; }
+  .admin-shell .fiscal-modal > :is(p, .fiscal-document, .error-box, .modal-actions),
+  .admin-shell .product-editor > .fiscal-document { margin-inline: 16px; }
+  .admin-shell .product-editor form > .button { min-height: 48px; font-size: 14px; }
+  .admin-shell.has-savebar { padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
+  .admin-shell .admin-savebar {
+    position: fixed; inset: auto 0 0; z-index: 30;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 12px max(16px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    border-top: 1px solid #cad4be; background: #fffdf6; box-shadow: 0 -6px 24px #1830220d;
+  }
+  .admin-shell .admin-savebar > span { min-width: 0; font-size: 13px; font-weight: 600; }
+  .admin-shell .admin-savebar small { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
+  .admin-shell .admin-savebar .button { min-height: 48px; gap: 8px; flex-shrink: 0; }
+  .receipt-overlay { padding: 8px; }
+  .receipt-modal { max-height: calc(100dvh - 16px); overscroll-behavior: contain; }
+  .receipt-toolbar { gap: 12px; }
+  .receipt-toolbar .button { width: 100%; }
+  .receipt-paper { overflow-wrap: anywhere; }
+  .receipt-paper th:nth-child(2), .receipt-paper th:nth-child(3) { width: auto; }
+}
+
+@media screen and (max-width: 380px) {
+  .admin-shell .admin-header { align-items: flex-start; }
+  .admin-shell .admin-header > div { flex-direction: column; align-items: flex-end; gap: 0; }
+  .admin-shell .admin-main { padding-inline: 12px; }
+  .admin-shell .finance-panel { padding-inline: 12px; }
+  .admin-shell .admin-metrics > div { padding: 12px; }
+  .admin-shell .category-checkboxes { grid-template-columns: minmax(0, 1fr); }
+  .admin-shell .catalog-admin-table tr { grid-template-columns: minmax(0, 1fr); }
+  .admin-shell .catalog-admin-table td { grid-column: 1; }
+  .admin-shell .admin-savebar { gap: 8px; padding-inline: 12px; }
+  .admin-shell .admin-savebar .button { padding-inline: 12px; font-size: 12px; }
+  .admin-shell .admin-savebar small { max-width: 120px; }
+}

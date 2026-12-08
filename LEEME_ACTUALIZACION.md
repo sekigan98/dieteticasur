@@ -1,27 +1,39 @@
-# Dietética Sur 2.12.0 · Configuración de ARCA en el panel
+# Dietética Sur 2.13.0 · Panel para PC, tablet y celular
 
 ## Instalar
 
-El ZIP SOLO_Modificados es acumulativo desde la base 2.10.0 con sitemap y puede aplicarse también sobre 2.11.0, 2.11.1 o 2.11.2. Reemplazá respetando `dietetica-sur/`. No borres los almacenes de Netlify ni cambies las variables actuales de acceso al panel.
+El ZIP SOLO_Modificados contiene únicamente los cambios respecto de **2.12.0 · ARCA desde el panel**. Copiá los archivos respetando las rutas dentro de dietetica-sur/ y publicá como siempre. Incluí los archivos nuevos: app/admin/admin.css, components/PanelNavigation.tsx y components/ReportTable.tsx.
 
-El ZIP COMPLETO contiene el código integrado. Las ventas, fotos y datos guardados del sitio siguen en los almacenes existentes. Para una prueba local usá `npm ci`, configurá el acceso local y ejecutá `npm run dev`.
+El ZIP COMPLETO contiene el proyecto integrado. No incluye dependencias instaladas ni datos de prueba. Conservá la configuración y los almacenes del sitio existente. No se necesitan migraciones de datos ni cambios de contraseñas, certificados o claves.
 
-## Qué cambió
+Para ejecutar localmente: npm ci y npm run dev. Para compilar: npm run build.
 
-En Administración → Facturación ARCA se incorpora el formulario para CUIT, punto de venta, razón social, domicilio, Ingresos Brutos e inicio de actividades, carga de certificado/clave, generación de solicitud CSR, prueba de conexión y activación o pausa de emisión. Pruebas y producción tienen perfiles separados.
+## Mejoras
 
-Las credenciales se cifran en el servidor usando una clave derivada de la protección del panel. La clave privada no vuelve al navegador en las respuestas. Si el panel genera la solicitud, conserva la clave correspondiente y luego alcanza con cargar el certificado emitido por ARCA.
-
-Leé `ARCA_SETUP.md`. Los trámites de certificado y punto de venta siguen haciéndose en ARCA. La activación real requiere una conexión verificada y una confirmación explícita. Una modificación de datos o credenciales pausa ese perfil hasta comprobarlo de nuevo.
-
-Se mantienen la facturación automática al elegir Sí, el registro único de la venta, los lotes, campos personalizados, vencimientos, alertas y protecciones del historial fiscal. No incluye notas de crédito. Las pruebas del desarrollo usan respuestas controladas y no sustituyen la homologación real del comercio.
-
-## Conservación de la clave de protección
-
-Mantené `ADMIN_SESSION_SECRET` o la clave específica `ARCA_CONFIG_ENCRYPTION_KEY` si la definiste. No la cambies sin preparar la migración del registro cifrado. Los datos fiscales se pueden administrar desde el panel sin agregar variables nuevas si el acceso actual ya está configurado.
+- Botones de navegación en escritorio y selector nativo de secciones en celular. El menú principal permanece accesible al desplazarse.
+- Cabecera móvil compacta, títulos por sección, textos más legibles y acciones principales con áreas táctiles de al menos 44 píxeles.
+- Formularios de productos, variantes, stock, categorías, lotes, campos privados, comisiones y ARCA adaptados al ancho disponible.
+- Tarjetas para productos, vencimientos y facturas en celular. La revisión editable de productos importados usa tarjetas también en tablet.
+- Reportes y ranking con columnas comparativas dentro de su propia zona desplazable, con indicación y acceso por teclado.
+- Registro de ventas con productos, importes manuales y medios de pago adaptado a pantallas angostas.
+- Ventanas con altura limitada al área visible, desplazamiento interno y cabecera con cierre accesible. Incluye los comprobantes en pantallas de poca altura.
+- Barra inferior para guardar el catálogo cuando hay cambios pendientes en celular. Los errores de guardado reciben el foco. Se conserva la confirmación de revisión antes de publicar.
+- La hoja nueva se carga desde la página administrativa y usa selectores del panel; la tienda pública conserva su diseño.
 
 ## Validación
 
-Se comprueban cifrado e integridad, acceso privado, ausencia de secretos en respuestas, correspondencia y vigencia de credenciales, CSR, perfiles separados, conexión antes de activar, confirmación de producción, cambios simultáneos y uso efectivo de la configuración guardada al facturar. Resultado: **138 pruebas automáticas aprobadas y compilación de producción aprobada**. La revisión visual interactiva queda pendiente y todavía falta homologar la cuenta fiscal real del comercio.
+**138 pruebas existentes aprobadas**, **compilación de producción y TypeScript aprobadas** y **213 revisiones interactivas de interfaz aprobadas** sobre la exportación de producción en Chromium.
 
-Se conservan las versiones compatibles de dependencias de la entrega anterior. Persisten avisos heredados en la cadena de importación Excel; esta entrega no constituye una auditoría integral de seguridad.
+Tamaños comprobados: 320×740, 375×812, 390×844, 430×932, 768×1024, 1024×768, 1440×1000 y 844×390.
+
+Se recorrieron el acceso, filtros, productos, variantes, campos privados, lotes, precios, vencimientos, stock, categorías, revisión de importación de productos, configuración de tienda y ARCA, consulta de factura, resumen financiero, movimientos, ranking, revisión de XLSX, comisiones, registro de venta, importe manual, elección de facturación, comprobante no fiscal y guardado del catálogo.
+
+Se revisaron anchos de página, campos y ventanas. Las tablas financieras anchas conservan desplazamiento interno intencional. Estas pruebas emulan tamaños de pantalla: no equivalen a pruebas en dispositivos físicos ni a una validación exhaustiva de Safari. Se usaron datos y respuestas fiscales simuladas, sin emitir facturas ni consultar la cuenta real de ARCA.
+
+ESLint general conserva 14 errores heredados de la versión anterior, en enlaces, efectos de React, importación Excel y el archivo PDF de terceros. La comparación de los archivos modificados con 2.12.0 no detectó nuevos errores de ESLint. No se cambiaron dependencias.
+
+## Datos y ARCA
+
+No se modificaron las funciones del servidor ni el formato de los datos. Se mantienen las funciones de 2.12.0: emisor desde el panel, credenciales cifradas, perfiles separados, CSR, comprobación antes de habilitar y facturación automática al elegir Sí.
+
+Conservá ADMIN_SESSION_SECRET y, si existe, ARCA_CONFIG_ENCRYPTION_KEY: protegen la configuración fiscal guardada. La homologación real del comercio sigue siendo independiente de esta mejora visual. Las instrucciones fiscales continúan en ARCA_SETUP.md.
