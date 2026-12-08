@@ -1,39 +1,42 @@
-# Dietética Sur 2.13.0 · Panel para PC, tablet y celular
+# Dietética Sur 2.14.0 · Gestión desde el celular
 
 ## Instalar
 
-El ZIP SOLO_Modificados contiene únicamente los cambios respecto de **2.12.0 · ARCA desde el panel**. Copiá los archivos respetando las rutas dentro de dietetica-sur/ y publicá como siempre. Incluí los archivos nuevos: app/admin/admin.css, components/PanelNavigation.tsx y components/ReportTable.tsx.
+El ZIP **SOLO_Modificados** es acumulativo: sirve para actualizar **2.12.0 o 2.13.0**. Copiá sus archivos respetando las rutas dentro de dietetica-sur/ y publicá como siempre. Incluí los archivos nuevos; no alcanza con reemplazar solamente Admin.tsx.
 
-El ZIP COMPLETO contiene el proyecto integrado. No incluye dependencias instaladas ni datos de prueba. Conservá la configuración y los almacenes del sitio existente. No se necesitan migraciones de datos ni cambios de contraseñas, certificados o claves.
+El ZIP **COMPLETO** contiene el proyecto integrado, sin dependencias instaladas ni datos de prueba. Para trabajar localmente: `npm ci`, `npm run dev`. Para compilar: `npm run build`.
 
-Para ejecutar localmente: npm ci y npm run dev. Para compilar: npm run build.
+La actualización no modifica las funciones del servidor, el formato de los datos ni las dependencias. Conservá la configuración y los almacenes del sitio existente.
 
-## Mejoras
+## Cambios de esta versión
 
-- Botones de navegación en escritorio y selector nativo de secciones en celular. El menú principal permanece accesible al desplazarse.
-- Cabecera móvil compacta, títulos por sección, textos más legibles y acciones principales con áreas táctiles de al menos 44 píxeles.
-- Formularios de productos, variantes, stock, categorías, lotes, campos privados, comisiones y ARCA adaptados al ancho disponible.
-- Tarjetas para productos, vencimientos y facturas en celular. La revisión editable de productos importados usa tarjetas también en tablet.
-- Reportes y ranking con columnas comparativas dentro de su propia zona desplazable, con indicación y acceso por teclado.
-- Registro de ventas con productos, importes manuales y medios de pago adaptado a pantallas angostas.
-- Ventanas con altura limitada al área visible, desplazamiento interno y cabecera con cierre accesible. Incluye los comprobantes en pantallas de poca altura.
-- Barra inferior para guardar el catálogo cuando hay cambios pendientes en celular. Los errores de guardado reciben el foco. Se conserva la confirmación de revisión antes de publicar.
-- La hoja nueva se carga desde la página administrativa y usa selectores del panel; la tienda pública conserva su diseño.
+- **Accesos rápidos en celular:** Productos, Ventas, Stock y Categorías en la barra inferior. El selector superior sigue dando acceso a todas las secciones. Cambiar de sección vuelve al comienzo de la pantalla.
+- **Ventas:** botones para registrar venta y gasto antes de los filtros; selector de período desplegable en celular. Fecha, descripción y cliente se agrupan en Datos de la venta; las notas son opcionales. En PC los campos permanecen desplegados.
+- **Cobros:** en celular se muestran el medio principal y todos los medios con un importe cargado. El botón para combinar o editar medios permite ver los restantes. Ocultar campos vacíos no borra importes ni modifica las comisiones. Se conservan los atajos para asignar el total a un medio.
+- **Movimientos:** tarjetas con acciones legibles, incluida la edición, y botones distribuidos en dos columnas en celular.
+- **Stock:** búsqueda, filtros por control de existencias o presentaciones agotadas, indicadores y tarjetas por producto. Las variantes muestran sus cantidades por separado.
+- **Ajustes de stock:** escribí la cantidad, tocá Aplicar cantidad y después Guardar catálogo. Un campo vacío o una cantidad inválida no reemplaza la existencia. En productos con lotes se muestra también el disponible para vender y se ajusta mediante Ajustar por lote, evitando cambiar el total sin actualizar sus lotes.
+- **Categorías:** buscador, tarjetas con cantidad de productos y edición de un nombre por vez, con Aplicar nombre y Cancelar. Quitar una categoría conserva su confirmación y no elimina productos.
+- **Catálogo:** acciones con texto en celular: Precios, Editar y Eliminar. Los avisos de vencimiento ocupan menos espacio y conservan sus cantidades de alerta.
+- **Guardar desde stock o categorías:** si falta confirmar la revisión del catálogo publicado, la confirmación aparece al tocar Guardar catálogo. No hace falta buscar la casilla al final de la página. La barra de guardado aparece sobre los accesos rápidos.
+
+También incluye los ajustes responsive de 2.13.0 para productos, variantes, lotes, vencimientos, importaciones, configuración, ARCA, reportes y comprobantes. Las tablas comparativas amplias conservan desplazamiento horizontal dentro de su propia zona.
 
 ## Validación
 
-**138 pruebas existentes aprobadas**, **compilación de producción y TypeScript aprobadas** y **213 revisiones interactivas de interfaz aprobadas** sobre la exportación de producción en Chromium.
+- 138 pruebas existentes aprobadas.
+- Compilación de producción y comprobación TypeScript aprobadas.
+- 238 comprobaciones de interfaz aprobadas sobre la exportación de producción en Chromium, además de revisión visual de capturas.
+- Tamaños: 320×740, 375×812, 390×844, 430×932, 768×1024, 1024×768, 1440×1000 y 844×390.
 
-Tamaños comprobados: 320×740, 375×812, 390×844, 430×932, 768×1024, 1024×768, 1440×1000 y 844×390.
+Se comprobaron búsqueda y edición, cantidades vacías, ajustes de stock y variantes, acceso a lotes, filtros de agotados, creación/renombrado/cancelación y eliminación de categorías, medios de pago combinados, campos obligatorios dentro de desplegables, guardado de venta y pregunta de facturación, comprobante, navegación rápida y confirmación antes de guardar el catálogo publicado. Se recorrieron también las demás secciones administrativas y las revisiones de importación PDF/XLSX.
 
-Se recorrieron el acceso, filtros, productos, variantes, campos privados, lotes, precios, vencimientos, stock, categorías, revisión de importación de productos, configuración de tienda y ARCA, consulta de factura, resumen financiero, movimientos, ranking, revisión de XLSX, comisiones, registro de venta, importe manual, elección de facturación, comprobante no fiscal y guardado del catálogo.
+Estas pruebas emulan tamaños de pantalla; no equivalen a pruebas en celulares físicos ni a una validación exhaustiva de Safari. Se usaron datos y respuestas fiscales simuladas, sin emitir facturas ni acceder a la cuenta real de ARCA.
 
-Se revisaron anchos de página, campos y ventanas. Las tablas financieras anchas conservan desplazamiento interno intencional. Estas pruebas emulan tamaños de pantalla: no equivalen a pruebas en dispositivos físicos ni a una validación exhaustiva de Safari. Se usaron datos y respuestas fiscales simuladas, sin emitir facturas ni consultar la cuenta real de ARCA.
-
-ESLint general conserva 14 errores heredados de la versión anterior, en enlaces, efectos de React, importación Excel y el archivo PDF de terceros. La comparación de los archivos modificados con 2.12.0 no detectó nuevos errores de ESLint. No se cambiaron dependencias.
+ESLint conserva los tres errores previos en los archivos tocados Admin.tsx y FinancePanel.tsx (enlaces y efecto de carga). Los componentes nuevos y los de stock, categorías y vencimientos no presentan errores de ESLint. No se cambiaron dependencias para esta actualización.
 
 ## Datos y ARCA
 
-No se modificaron las funciones del servidor ni el formato de los datos. Se mantienen las funciones de 2.12.0: emisor desde el panel, credenciales cifradas, perfiles separados, CSR, comprobación antes de habilitar y facturación automática al elegir Sí.
+Se mantienen las funciones fiscales anteriores: configuración del emisor desde el panel, credenciales cifradas, perfiles separados, CSR, comprobación antes de habilitar y facturación automática al elegir Sí. La configuración y homologación real del comercio siguen siendo un paso independiente de esta actualización de interfaz.
 
-Conservá ADMIN_SESSION_SECRET y, si existe, ARCA_CONFIG_ENCRYPTION_KEY: protegen la configuración fiscal guardada. La homologación real del comercio sigue siendo independiente de esta mejora visual. Las instrucciones fiscales continúan en ARCA_SETUP.md.
+Conservá ADMIN_SESSION_SECRET y, si existe, ARCA_CONFIG_ENCRYPTION_KEY: protegen la configuración fiscal guardada. Las instrucciones fiscales continúan en ARCA_SETUP.md.

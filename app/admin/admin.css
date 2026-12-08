@@ -322,3 +322,132 @@ body:has(.admin-shell .modal-overlay) { overflow: hidden; }
   .admin-shell .admin-savebar .button { padding-inline: 12px; font-size: 12px; }
   .admin-shell .admin-savebar small { max-width: 120px; }
 }
+
+/* Daily administration: focused controls and explicit draft actions. */
+.admin-shell .admin-quick-nav,
+.admin-shell .mobile-action-label,
+.admin-shell .expiry-banner-compact,
+.admin-shell .payment-fields-toggle { display: none; }
+.admin-shell .mobile-details > summary { display: none; }
+.admin-shell .finance-panel > .finance-actions { display: flex; gap: 12px; margin: 18px 0; }
+.admin-shell .stock-panel > h2 { font: 30px Georgia, serif; margin-bottom: 12px; }
+.admin-shell .stock-overview { display: flex; gap: 12px; margin: 20px 0; }
+.admin-shell .stock-overview > span { flex: 1; min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: #f3f6ee; font-size: 13px; }
+.admin-shell .stock-overview strong { color: var(--green); font-size: 21px; margin-right: 6px; }
+.admin-shell .stock-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, .6fr); align-items: end; }
+.admin-shell .stock-toolbar .form-label { margin: 0; }
+.admin-shell .stock-card-list { display: grid; gap: 14px; }
+.admin-shell .stock-panel-row { grid-template-columns: minmax(0, 1fr) minmax(220px, .8fr); gap: 22px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+.admin-shell .stock-card-info h3 { font-size: 17px; line-height: 1.4; margin: 10px 0 5px; }
+.admin-shell .stock-card-info > small { font-size: 12px; color: var(--muted); }
+.admin-shell .stock-card-info p { margin-top: 10px; }
+.admin-shell .stock-state { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 5px; padding: 5px 9px; color: #345633; background: #edf3e7; }
+.admin-shell .stock-state.empty { color: #974329; background: #fff0e7; }
+.admin-shell .stock-state.off { color: #62685e; background: #f0f1ed; }
+.admin-shell .stock-card-controls { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+.admin-shell .stock-card-controls > .text-link { text-align: left; font-size: 13px; align-self: flex-start; }
+.admin-shell .stock-quantity-form { display: flex; align-items: end; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.admin-shell .stock-quantity-form .form-label { flex: 1; min-width: 0; margin: 0; }
+.admin-shell .stock-quantity-form .button { flex-shrink: 0; padding-inline: 12px; font-size: 12px; min-height: 44px; }
+.admin-shell .category-search { max-width: 600px; }
+.admin-shell .category-card { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+.admin-shell .category-card-info { min-width: 0; overflow-wrap: anywhere; }
+.admin-shell .category-card-info h3 { font-size: 17px; margin-bottom: 5px; }
+.admin-shell .category-card-actions { display: flex; align-items: center; gap: 16px; }
+.admin-shell .category-rename { width: 100%; }
+.admin-shell .category-rename .form-label { margin-bottom: 12px; }
+.admin-shell .sale-payment-title { font: 23px Georgia, serif; margin: 18px 0 10px; }
+
+@media screen and (max-width: 760px) {
+  .admin-shell { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  .admin-shell.has-savebar { padding-bottom: calc(162px + env(safe-area-inset-bottom)); }
+  .admin-shell .admin-quick-nav {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    position: fixed; inset: auto 0 0; z-index: 25; gap: 4px;
+    background: #fffdf6; border-top: 1px solid var(--line);
+    padding: 6px max(8px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  }
+  .admin-shell .admin-quick-nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 50px; background: transparent; border-radius: 8px; color: var(--muted); font-size: 11px; padding: 5px 2px; }
+  .admin-shell .admin-quick-nav button[aria-current=page] { background: #eaf0e2; color: var(--green); font-weight: 700; }
+  .admin-shell .admin-savebar { bottom: calc(63px + env(safe-area-inset-bottom)); padding-bottom: 12px; }
+  .admin-shell:has(.modal-overlay) :is(.admin-quick-nav, .admin-savebar) { visibility: hidden; }
+  .admin-shell .admin-title .eyebrow { display: none; }
+  .admin-shell .admin-title { margin: 14px 0; }
+  .admin-shell .admin-title p { margin-top: 6px; font-size: 12px; }
+  .admin-shell .expiry-banner { display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 12px; margin: 14px 0; }
+  .admin-shell .expiry-banner > div { flex: 1; }
+  .admin-shell .expiry-banner strong { font-size: 12px; }
+  .admin-shell .expiry-banner .expiry-banner-detail { display: none; }
+  .admin-shell .expiry-banner .expiry-banner-compact { display: block; font-size: 11px; }
+  .admin-shell .expiry-banner > .button { width: auto; flex-shrink: 0; max-width: 112px; font-size: 12px; padding: 9px; line-height: 1.35; }
+  .admin-shell[data-section=expiry] > .admin-main > .publish-panel,
+  .admin-shell[data-section=stock] .publish-panel,
+  .admin-shell[data-section=categories] .publish-panel { display: none; }
+  .admin-shell .stock-panel > h2,
+  .admin-shell .categories-panel > h2 { display: none; }
+  .admin-shell .categories-panel > p { font-size: 13px; margin-bottom: 18px; }
+  .admin-shell .category-create { gap: 10px; margin-bottom: 22px; }
+  .admin-shell .category-create > .button { width: 100%; font-size: 14px; }
+  .admin-shell .category-card { align-items: stretch; flex-direction: column; gap: 12px; padding: 16px; }
+  .admin-shell .category-card-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .admin-shell .category-card-actions > :is(.button, .text-link) { width: 100%; justify-content: center; text-align: center; min-height: 44px; }
+  .admin-shell .stock-overview { gap: 8px; margin: 16px 0; }
+  .admin-shell .stock-overview > span { padding: 12px; font-size: 12px; line-height: 1.45; }
+  .admin-shell .stock-overview strong { display: block; margin: 0 0 4px; }
+  .admin-shell .stock-toolbar { grid-template-columns: minmax(0, 1fr); }
+  .admin-shell .stock-panel-row { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 16px; }
+  .admin-shell .stock-card-info h3 { font-size: 16px; }
+  .admin-shell .stock-quantity-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .admin-shell .stock-quantity-form .button { width: 100%; font-size: 13px; }
+  .admin-shell .stock-card-controls > .text-link { font-size: 13px; }
+  .admin-shell .mobile-action-label { display: inline; }
+  .admin-shell .catalog-admin-table td:last-child { display: flex; flex-wrap: wrap; gap: 8px; }
+  .admin-shell .catalog-admin-table td:last-child::before { width: 100%; }
+  .admin-shell .catalog-admin-table td:last-child .icon-button { display: inline-flex; width: auto; gap: 7px; padding: 8px 10px; font-size: 12px; flex: 1; border: 1px solid var(--line); border-radius: 6px; }
+  .admin-shell .finance-panel { padding: 0; margin-top: 18px; border: 0; background: transparent; }
+  .admin-shell .finance-panel > .finance-heading { flex-direction: row; align-items: center; gap: 8px; }
+  .admin-shell .finance-panel > .finance-heading > div { display: none; }
+  .admin-shell .finance-panel > .finance-heading > .button { margin-left: auto; padding: 8px 10px; min-height: 44px; font-size: 12px; }
+  .admin-shell .finance-panel > .finance-actions { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); margin: 10px 0 16px; gap: 8px; }
+  .admin-shell .finance-panel > .finance-actions .button { padding: 12px 8px; font-size: 13px; min-height: 48px; }
+  .admin-shell .mobile-details { border: 1px solid var(--line); border-radius: 8px; background: #fff; margin: 14px 0; }
+  .admin-shell .mobile-details > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 12px; font-size: 13px; cursor: pointer; min-height: 48px; list-style: none; color: var(--green); }
+  .admin-shell .mobile-details > summary::-webkit-details-marker { display: none; }
+  .admin-shell .mobile-details > summary::after { content: '+'; font-size: 20px; flex-shrink: 0; }
+  .admin-shell .mobile-details[open] > summary::after { content: '−'; }
+  .admin-shell .mobile-details .disclosure-action { margin-left: auto; font-size: 12px; }
+  .admin-shell .mobile-details-content { padding: 0 12px 12px; }
+  .admin-shell .finance-controls { margin: 0; gap: 12px; }
+  .admin-shell .finance-controls label { display: flex; flex-direction: column; gap: 6px; }
+  .admin-shell .finance-controls > label:last-of-type { grid-column: 1 / -1; }
+  .admin-shell .finance-controls select { padding: 10px; border: 1px solid var(--line); border-radius: 5px; background: #fafbf6; }
+  .admin-shell .sale-metadata { margin-top: 0; }
+  .admin-shell .sale-metadata .form-label:last-child { margin-bottom: 0; }
+  .admin-shell .payment-fields-toggle { display: block; font-size: 13px; margin-bottom: 12px; }
+  .admin-shell .sale-payment-fields:not(.is-expanded) > label[data-filled=false][data-default=false] { display: none; }
+  .admin-shell .sale-payment-fields .form-label { margin-bottom: 12px; }
+  .admin-shell .sale-payment-shortcuts { padding: 12px; gap: 6px; }
+  .admin-shell .sale-payment-shortcuts .text-link { background: white; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-size: 12px; }
+  .admin-shell .sale-product-results { max-height: 190px; overscroll-behavior-y: contain; }
+  .admin-shell .sale-product-results > button { min-height: 64px; }
+  .admin-shell .sale-product-results strong { font-size: 14px; }
+  .admin-shell .sale-product-results small { font-size: 12px; }
+  .admin-shell .sale-items-editor h3 { font-size: 23px; }
+  .admin-shell .finance-entry { background: white; border-radius: 10px; padding: 16px; }
+  .admin-shell .finance-entry > .entry-buttons { display: grid; grid-template-columns: minmax(0, 1fr); max-width: none; grid-column: 1 / -1; gap: 8px; }
+  .admin-shell .entry-buttons .text-link { border: 1px solid var(--line); border-radius: 6px; padding: 10px; font-size: 13px; text-align: center; }
+}
+
+@media screen and (max-width: 760px) {
+  .admin-shell[data-section=stock] .admin-title p,
+  .admin-shell[data-section=categories] .admin-title p { display: none; }
+  .admin-shell .expiry-banner { padding: 10px 12px; }
+  .admin-shell .expiry-banner > .button { max-width: 92px; }
+  .admin-shell .stock-overview > span { padding: 10px; }
+  .admin-shell .stock-overview strong { display: inline; margin-right: 5px; }
+  .admin-shell .stock-scope-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .admin-shell .category-create { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+  .admin-shell .category-create > .button { width: auto; max-width: 126px; padding: 10px 12px; font-size: 13px; min-height: 49px; }
+  .admin-shell .finance-entry > .entry-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-shell .entry-buttons .icon-button { width: 100%; height: 100%; min-height: 44px; display: flex; gap: 8px; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; }
+}

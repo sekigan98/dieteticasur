@@ -2,5 +2,45 @@
 import {useState} from 'react';
 import type {Catalog,Product} from '../lib/types';
 import {filterAdminProducts} from '../lib/sales.mjs';
-import {stockSummary} from '../lib/stock.mjs';
-export default function StockPanel({catalog,onChange,onEdit}:{catalog:Catalog;onChange:(c:Catalog)=>void;onEdit:(p:Product)=>void}){const [query,setQuery]=useState(''),[onlyTracked,setOnlyTracked]=useState(true);const rows=filterAdminProducts(catalog.products,query).filter((p:Product)=>!onlyTracked||p.stockMode&&p.stockMode!=='off') as Product[];function patch(p:Product){onChange({...catalog,products:catalog.products.map(old=>old.id===p.id?p:old)});}return <section className="stock-panel"><h2>Existencias del local</h2><p>Los ajustes quedan en borrador hasta Guardar cambios. Ingresá la cantidad real disponible; las ventas con productos descuentan stock automáticamente. Las compras o mermas se ajustan acá.</p><div className="admin-toolbar"><input aria-label="Buscar stock" placeholder="Buscar producto…" value={query} onChange={e=>setQuery(e.target.value)}/><label className="check-label"><input type="checkbox" checked={onlyTracked} onChange={e=>setOnlyTracked(e.target.checked)}/>Solo productos con control de stock</label></div>{rows.map(p=><article className="stock-panel-row" key={p.id}><div><strong>{p.name}</strong><p>{stockSummary(p)}</p><button type="button" className="text-link" onClick={()=>onEdit(p)}>Configurar producto y conversiones</button></div>{p.stockMode==='shared'&&<label className="form-label">Disponible ({p.stockUnit==='g'?'g':'unidades'})<input aria-label={`Stock disponible de ${p.name}`} type="number" min={0} max={1000000000} value={p.stockQuantity??0} onChange={e=>patch({...p,stockQuantity:Number(e.target.value)})}/></label>}{p.stockMode==='separate'&&<div>{(p.variants||[]).map(v=><label className="form-label" key={v.id}>{v.name} ({v.basis==='weight'?'g':'unidades'})<input type="number" min={0} max={1000000000} value={v.stockQuantity??0} onChange={e=>patch({...p,variants:p.variants?.map(old=>old.id===v.id?{...old,stockQuantity:Number(e.target.value)}:old)})}/></label>)}</div>}</article>)}{!rows.length&&<p className="empty-state">No hay productos para este filtro. Abrí un producto y activá su control de stock.</p>}</section>;}
+import {productCategories} from '../lib/product-options.mjs';
+import {stockInfo,stockSummary} from '../lib/stock.mjs';
+
+function StockQuantity({value,label,accessibleLabel=label,onApply}:{value:number;label:string;accessibleLabel?:string;onApply:(quantity:number)=>void}){
+  const [draft,setDraft]=useState(String(value));
+  return <form className="stock-quantity-form" onSubmit={e=>{e.preventDefault();onApply(Number(draft));}}>
+    <label className="form-label">{label}<input aria-label={accessibleLabel} type="number" inputMode="numeric" required min={0} max={1000000000} step={1} value={draft} onChange={e=>setDraft(e.target.value)}/></label>
+    <button className="button outline" type="submit" disabled={draft!==''&&Number(draft)===value}>Aplicar cantidad</button>
+  </form>;
+}
+function stockState(p:Product){
+  if(!p.stockMode||p.stockMode==='off')return 'off';
+  const pools=p.stockMode==='separate'?(p.variants||[]).map(v=>stockInfo(p,v.id)):[stockInfo(p)];
+  return pools.some(pool=>pool&&pool.available<=0)?'empty':'available';
+}
+export default function StockPanel({catalog,onChange,onEdit}:{catalog:Catalog;onChange:(c:Catalog)=>void;onEdit:(p:Product)=>void}){
+  const [query,setQuery]=useState(''),[scope,setScope]=useState('tracked');
+  const tracked=catalog.products.filter(p=>stockState(p)!=='off'),empty=tracked.filter(p=>stockState(p)==='empty');
+  const rows=filterAdminProducts(catalog.products,query).filter((p:Product)=>scope==='all'||(scope==='empty'?stockState(p)==='empty':stockState(p)!=='off')) as Product[];
+  function patch(p:Product){onChange({...catalog,products:catalog.products.map(old=>old.id===p.id?p:old)});}
+  return <section className="stock-panel">
+    <h2>Existencias del local</h2>
+    <p className="small-note">Aplicá cada cantidad y guardá el catálogo. Las ventas confirmadas descuentan stock automáticamente; los productos con lotes se ajustan desde sus lotes.</p>
+    <div className="stock-overview"><span><strong>{tracked.length}</strong> con control</span><span><strong>{empty.length}</strong> con presentaciones agotadas</span></div>
+    <div className="admin-toolbar stock-toolbar">
+      <label className="form-label">Buscar producto<input type="search" aria-label="Buscar stock" placeholder="Nombre o categoría…" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+      <label className="form-label"><span className="stock-scope-label">Mostrar</span><select aria-label="Filtrar existencias" value={scope} onChange={e=>setScope(e.target.value)}><option value="tracked">Con control de stock</option><option value="empty">Con presentaciones agotadas</option><option value="all">Todos los productos</option></select></label>
+    </div>
+    <p className="admin-filter-count" role="status">{rows.length} {rows.length===1?'producto':'productos'}</p>
+    <div className="stock-card-list">{rows.map(p=><article className="stock-panel-row" key={p.id}>
+      <div className="stock-card-info"><span className={`stock-state ${stockState(p)}`}>{stockState(p)==='off'?'Sin control':stockState(p)==='empty'?'Presentación agotada':'Con existencias'}</span><h3>{p.name}</h3><small>{productCategories(p).join(' · ')}</small><p>{stockSummary(p)}</p></div>
+      <div className="stock-card-controls">
+        {p.lotTracking?<><p className="stock-sellable">Disponible para vender: {p.stockMode==='separate'?(p.variants||[]).map(v=>`${v.name}: ${stockInfo(p,v.id)?.available??0} ${v.basis==='weight'?'g':'unidades'}`).join(' · '):`${stockInfo(p)?.available??0} ${p.stockUnit==='g'?'g':'unidades'}`}</p><p className="small-note">Stock administrado por lotes. Los lotes vencidos no están disponibles para vender.</p><button className="button outline" type="button" onClick={()=>onEdit(p)}>Ajustar por lote</button></>:<>
+          {p.stockMode==='shared'&&<StockQuantity key={`${p.id}-${p.stockQuantity}`} value={p.stockQuantity??0} label={`Disponible (${p.stockUnit==='g'?'g':'unidades'})`} accessibleLabel={`Stock disponible de ${p.name}`} onApply={quantity=>patch({...p,stockQuantity:quantity})}/>}
+          {p.stockMode==='separate'&&(p.variants||[]).map(v=><StockQuantity key={`${v.id}-${v.stockQuantity}`} value={v.stockQuantity??0} label={`${v.name} (${v.basis==='weight'?'g':'unidades'})`} onApply={quantity=>patch({...p,variants:p.variants?.map(old=>old.id===v.id?{...old,stockQuantity:quantity}:old)})}/>)}
+        </>}
+        <button type="button" className="text-link" onClick={()=>onEdit(p)}>{stockState(p)==='off'?'Activar control de stock':'Configurar producto y conversiones'}</button>
+      </div>
+    </article>)}</div>
+    {!rows.length&&<p className="empty-state">No hay productos para este filtro. Probá otra búsqueda o elegí Todos los productos.</p>}
+  </section>;
+}
