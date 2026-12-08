@@ -1,3 +1,5 @@
+import {fiscalApi} from '../../lib/server/fiscal-api.mjs';
+import {publicProducts} from '../../lib/inventory.mjs';
 import {recoverStock} from '../../lib/server/stock-transaction.mjs';
 import {reconcileStockPools} from '../../lib/stock.mjs';
 import { catalogCategories,sellableOptions } from '../../lib/product-options.mjs';
@@ -13,7 +15,8 @@ export function createHandler(getStores = stores) {
     try {
       const path = new URL(req.url).pathname.replace(/\/$/, '');
       const method = req.method;
-      if (path === '/api/admin/finance') { requireAdmin(req); return await financeApi(req,getStores().finance,getStores().catalog); }
+      if(path==='/api/admin/fiscal')return await fiscalApi(req,getStores());
+      if (path === '/api/admin/finance') { requireAdmin(req); return await financeApi(req,getStores().finance,getStores().catalog,getStores().fiscal); }
       if (path.startsWith('/api/image/') && method === 'GET') {
         const id = path.split('/').pop();
         if (!/^[a-f0-9-]{36}$/.test(id)) throw new HttpError(404, 'Imagen no encontrada.');
@@ -52,7 +55,7 @@ export function createHandler(getStores = stores) {
       }
       if (path === '/api/catalog' && method === 'GET') {
         const services=getStores();await recoverStock(services.catalog,services.finance);const {catalog: store}=services; const catalog = await readCatalog(store);
-        return json({...catalog, products: catalog.published ? catalog.products.filter(p => p.active) : []});
+        return json({...catalog, products: catalog.published ? publicProducts(catalog.products.filter(p => p.active)) : []});
       }
       if (path === '/api/admin/catalog') {
         requireAdmin(req);
@@ -65,6 +68,7 @@ export function createHandler(getStores = stores) {
           const previous = await store.getWithMetadata('catalog', {type: 'json'});
           if ((previous?.data.version || 'initial') !== body.version) throw new HttpError(409, 'El catálogo cambió desde otro dispositivo. Exportá tu borrador, recargá y volvé a aplicar los cambios.');
           if ((previous?.data.stockVersion||'initial') !== (body.stockVersion||'initial')) throw new HttpError(409,'El stock cambió por una venta o desde otro dispositivo. Exportá tu borrador y actualizá antes de guardar.');
+          if(previous?.data.fiscalPending)throw new HttpError(409,'Hay una factura pendiente. Resolvé la emisión antes de guardar el catálogo.');
           if(previous?.data.inventoryPending)throw new HttpError(409,'Hay una venta en proceso. Actualizá antes de guardar.');
           if (body.published === true && !products.some(p => p.active&&sellableOptions(p).length)) throw new HttpError(400, 'Agregá al menos un producto disponible antes de publicar.');
           let stockPools;try{stockPools=reconcileStockPools(previous?.data.stockPools,products);}catch(e){throw new HttpError(400,e.message);}
@@ -93,4 +97,4 @@ export function createHandler(getStores = stores) {
   };
 }
 export default createHandler();
-export const config = { path: ['/api/catalog', '/api/session', '/api/admin/catalog', '/api/quote', '/api/admin/image', '/api/image/:id', '/api/admin/finance'] };
+export const config = { path: ['/api/catalog', '/api/session', '/api/admin/catalog', '/api/quote', '/api/admin/image', '/api/image/:id', '/api/admin/finance','/api/admin/fiscal'] };

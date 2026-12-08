@@ -1,0 +1,110 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {mkdtempSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {validCUIT,validateBuyer,buildFiscalDraft,fiscalQRData} from '../lib/fiscal.mjs';
+import {buildFiscalPdf} from '../lib/fiscal-pdf.mjs';
+import {inventoryToday} from '../lib/inventory.mjs';
+import {emptyFinance} from '../lib/finance.mjs';
+import {arcaConfig,publicArcaConfig,readXML,signTicketRequest,createArcaClient} from '../lib/server/arca.mjs';
+import {fiscalApi,fiscalSaleKey,guardFiscalMutation} from '../lib/server/fiscal-api.mjs';
+import {sessionCookie} from '../lib/server/security.mjs';
+import {createHandler} from '../netlify/functions/sur-api.mjs';
+import {emptyCatalog} from '../lib/server/store.mjs';
+process.env.ADMIN_PASSWORD='clave-pruebas-facturacion';process.env.ADMIN_SESSION_SECRET='f'.repeat(64);
+const cuit=Array.from({length:10},(_,i)=>'2012345678'+i).find(validCUIT);
+const buyer={name:'Cliente de prueba',address:'Domicilio de prueba 123',document:'30123456',documentType:96,vatCondition:5};
+const config={environment:'homologation',cuit,pointOfSale:10,name:'Emisor de prueba',address:'Dirección de prueba',iibb:'Exento',startedOn:'2020-01-01',configured:true,enabled:true,missing:[],certificate:'private-cert',privateKey:'private-key'};
+const sale={id:'sale-1',kind:'sale',precision:'day',saleScope:'single',date:inventoryToday(),amountCents:123456,items:[],title:'Venta de productos',payments:[{method:'cash',grossCents:123456,feeCents:0}],notes:'',category:'Ventas'};
+const year=Number(sale.date.slice(0,4));
+function memory(){const data=new Map();return{data,async get(k){return structuredClone(data.get(k)?.data??null);},async getWithMetadata(k){return structuredClone(data.get(k)??null);},async setJSON(k,value,options={}){const old=data.get(k);if(options.onlyIfNew&&old||options.onlyIfMatch&&old?.etag!==options.onlyIfMatch)return{modified:false};const etag=crypto.randomUUID();data.set(k,{data:structuredClone(value),etag});return{modified:true,etag};}};}
+function request(body,path=`https://sur.test/api/admin/fiscal?year=${year}`){const req=new Request(path,{method:body?'POST':'GET',headers:{'content-type':'application/json',origin:'https://sur.test'},...(body?{body:JSON.stringify(body)}:{})});return new Request(req,{headers:{...Object.fromEntries(req.headers),cookie:sessionCookie(req).split(';')[0]}});}
+async function setup(){const services={catalog:memory(),finance:memory(),fiscal:memory()};await services.catalog.setJSON('catalog',emptyCatalog());await services.finance.setJSON(`year-${year}`,{...emptyFinance(year),version:'v',entries:[sale]});return services;}
+function clientMock(){let calls=0;const approved=new Map();return{approved,get calls(){return calls;},async lastNumber(){return approved.size?Math.max(...approved.keys()):0;},async consult(number){return approved.get(number)||null;},async authorize(draft,number){calls++;approved.set(number,{CbteDesde:String(number),CbteHasta:String(number),ImpTotal:String(draft.totalCents/100),DocTipo:String(draft.buyer.documentType),DocNro:draft.buyer.document,CbteFch:draft.date.replaceAll('-',''),CodAutorizacion:'70000000000001',FchVto:'20991231'});return{cae:'70000000000001',caeExpiresOn:'20991231',observations:[]};},async checkConnection(){return{connected:true};}};}
+const issue={action:'issue',saleId:sale.id,generation:'legacy',buyer};
+test('configuración fiscal falla cerrada y nunca devuelve clave ni certificado al navegador',()=>{
+ const empty=arcaConfig({});assert.equal(empty.configured,false);assert.equal(empty.enabled,false);assert.equal(empty.environment,'homologation');const safe=publicArcaConfig(config);assert.equal(safe.certificate,undefined);assert.equal(safe.privateKey,undefined);assert.ok(empty.missing.includes('ARCA_CUIT'));
+});
+test('Factura C valida receptor y toma el importe bruto guardado, no un total enviado',()=>{
+ const draft=buildFiscalDraft(sale,buyer,config);assert.equal(draft.type,11);assert.equal(draft.totalCents,123456);assert.equal(draft.date,inventoryToday());assert.equal(validCUIT(cuit),true);assert.throws(()=>validateBuyer({...buyer,document:'123'}),/DNI/);assert.throws(()=>validateBuyer({...buyer,vatCondition:1}),/CUIT/);assert.throws(()=>buildFiscalDraft({...sale,saleScope:'daily'},buyer,config),/individuales/);assert.throws(()=>buildFiscalDraft({...sale,voided:true},buyer,config),/individuales/);
+});
+test('la primera emisión se guarda una vez; reintentar no emite ni cobra nuevamente',async()=>{
+ const services=await setup(),client=clientMock();const first=await fiscalApi(request({...issue,totalCents:1}),services,{config,client});const invoice=(await first.json()).invoice;assert.equal(invoice.totalCents,sale.amountCents);assert.equal(invoice.status,'authorized');assert.equal(invoice.number,1);
+ const again=await fiscalApi(request(issue),services,{config,client});assert.equal((await again.json()).invoice.cae,invoice.cae);assert.equal(client.calls,1);assert.equal((await services.finance.get(`year-${year}`)).entries.length,1);assert.equal((await services.catalog.get('catalog')).fiscalPending,undefined);
+ const list=await fiscalApi(request(),services,{config,client});assert.equal((await list.json()).invoices.length,1);
+});
+test('una respuesta perdida después de autorizar recupera el mismo CAE por consulta',async()=>{
+ const services=await setup(),client=clientMock(),original=client.authorize;let fail=true;
+ client.authorize=async(...args)=>{const result=await original(...args);if(fail){fail=false;throw new Error('Respuesta perdida');}return result;};
+ await assert.rejects(()=>fiscalApi(request(issue),services,{config,client}),/perdida/);const lock=await services.catalog.get('catalog');assert.ok(lock.fiscalPending);assert.equal(lock.fiscalPending.busyUntil,0);assert.equal((await services.fiscal.get(fiscalSaleKey('homologation','legacy',year,sale.id))).status,'pending');
+ const recovered=await fiscalApi(request(issue),services,{config,client});assert.equal((await recovered.json()).invoice.number,1);assert.equal(client.calls,1);assert.equal((await services.catalog.get('catalog')).fiscalPending,undefined);
+});
+test('una factura en curso bloquea doble clic, otra venta y edición financiera',async()=>{
+ const services=await setup(),client=clientMock();let entered,finish;const started=new Promise(r=>entered=r),wait=new Promise(r=>finish=r),original=client.authorize;
+ client.authorize=async(...args)=>{entered();await wait;return original(...args);};
+ const first=fiscalApi(request(issue),services,{config,client});await started;
+ await assert.rejects(()=>fiscalApi(request(issue),services,{config,client}),/procesando/);await assert.rejects(()=>fiscalApi(request({...issue,saleId:'other-sale'}),services,{config,client}),/otra factura/);
+ const response=await createHandler(()=>services)(request({action:'saveEntry',version:'v',entry:sale},`https://sur.test/api/admin/finance?year=${year}`));assert.equal(response.status,409);
+ const other=await createHandler(()=>services)(request({action:'saveEntry',version:'v',entry:{id:'other-income',date:inventoryToday(),kind:'income',title:'Otro ingreso',category:'Otros',amountCents:1000}},`https://sur.test/api/admin/finance?year=${year}`));assert.equal(other.status,200);
+ finish();await first;assert.equal(client.calls,1);
+});
+test('un rechazo confirmado libera la reserva y permite corregir al receptor',async()=>{
+ const services=await setup(),client=clientMock();client.authorize=async()=>({rejected:true,message:'Datos del receptor rechazados'});
+ await assert.rejects(()=>fiscalApi(request(issue),services,{config,client}),/receptor rechazados/);assert.equal((await services.catalog.get('catalog')).fiscalPending,undefined);
+ const record=await services.fiscal.get(fiscalSaleKey('homologation','legacy',year,sale.id));assert.equal(record.status,'rejected');client.authorize=clientMock().authorize;
+ assert.equal((await(await fiscalApi(request(issue),services,{config,client})).json()).invoice.status,'authorized');
+});
+test('si se corta la escritura antes de guardar la factura, la reserva sigue protegiendo la venta',async()=>{
+ const services=await setup(),client=clientMock(),save=services.fiscal.setJSON.bind(services.fiscal);let fail=true;
+ services.fiscal.setJSON=async(k,v,o)=>{if(fail&&k.startsWith('invoice/')){fail=false;throw new Error('Sin conexión al almacenamiento');}return save(k,v,o);};
+ await assert.rejects(()=>fiscalApi(request(issue),services,{config,client}),/almacenamiento/);assert.ok((await services.catalog.get('catalog')).fiscalPending);assert.equal(client.calls,0);
+ await fiscalApi(request(issue),services,{config,client});assert.equal(client.calls,1);
+});
+test('un comprobante reservado con datos distintos nunca dispara una segunda factura',async()=>{
+ const services=await setup(),client=clientMock();client.consult=async()=>({CbteDesde:'1',CbteHasta:'1',ImpTotal:'1',DocTipo:'96',DocNro:'12345678',CbteFch:inventoryToday().replaceAll('-',''),CodAutorizacion:'70000000000001'});
+ await assert.rejects(()=>fiscalApi(request(issue),services,{config,client}),/datos diferentes/);assert.equal(client.calls,0);assert.ok((await services.catalog.get('catalog')).fiscalPending);
+});
+test('un CAE guardado con listado incompleto se termina de registrar aun con emisión deshabilitada',async()=>{
+ const services=await setup(),client=clientMock(),save=services.fiscal.setJSON.bind(services.fiscal);let fail=true;
+ services.fiscal.setJSON=async(k,v,o)=>{if(fail&&k.startsWith('ledger/')){fail=false;throw new Error('Interrupción del índice');}return save(k,v,o);};
+ await assert.rejects(()=>fiscalApi(request(issue),services,{config,client}),/índice/);
+ const query=`https://sur.test/api/admin/fiscal?year=${year}&saleId=${sale.id}&generation=legacy`,before=await(await fiscalApi(request(undefined,query),services,{config,client})).json();
+ assert.equal(before.invoice.status,'authorized');assert.equal(before.needsRecovery,true);
+ const recovered=await fiscalApi(request(issue),services,{config:{...config,enabled:false},client});assert.equal((await recovered.json()).invoice.status,'authorized');assert.equal(client.calls,1);assert.equal((await services.catalog.get('catalog')).fiscalPending,undefined);
+});
+test('ventas facturadas bloquean edición, anulación y vaciado sin borrar el registro fiscal',async()=>{
+ const services=await setup(),client=clientMock();await fiscalApi(request(issue),services,{config,client});
+ for(const action of ['saveEntry','voidEntry','restoreEntry'])await assert.rejects(()=>guardFiscalMutation(services.fiscal,{action,id:sale.id,entry:sale},'legacy',year),/factura/);
+ for(const action of ['resetYear','resetAll','restore'])await assert.rejects(()=>guardFiscalMutation(services.fiscal,{action},'legacy',year),/facturadas|fiscales/);
+ assert.equal((await services.fiscal.get(fiscalSaleKey('homologation','legacy',year,sale.id))).status,'authorized');
+});
+test('cambiar de ambiente no reutiliza comprobantes de homologación en producción',async()=>{
+ const services=await setup(),client=clientMock();await fiscalApi(request(issue),services,{config,client});
+ const response=await fiscalApi(request(),services,{config:{...config,environment:'production'},client});assert.equal((await response.json()).invoices.length,0);
+});
+test('conexión ausente, sesión ausente y origen externo no emiten comprobantes',async()=>{
+ const services=await setup(),client=clientMock();await assert.rejects(()=>fiscalApi(request(issue),services,{config:{...config,configured:false},client}),/configuración/);
+ await assert.rejects(()=>fiscalApi(new Request(`https://sur.test/api/admin/fiscal?year=${year}`),services,{config,client}),/sesión/);
+ const external=request(issue);external.headers.set('origin','https://other.test');await assert.rejects(()=>fiscalApi(external,services,{config,client}),/Origen/);assert.equal(client.calls,0);
+});
+test('XML rechaza entidades externas y conserva enteros largos sin pérdida de precisión',()=>{
+ assert.throws(()=>readXML('<!DOCTYPE x [<!ENTITY x SYSTEM "file:///etc/passwd">]><x>&x;</x>'),/XML/);assert.equal(readXML('<x><CAE>70000000000001</CAE></x>').x.CAE,'70000000000001');
+});
+test('el firmador produce CMS adjunto verificable con OpenSSL y rechaza claves incorrectas',()=>{
+ const directory=mkdtempSync(join(tmpdir(),'sur-cms-'));try{
+  execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-keyout',join(directory,'key.pem'),'-out',join(directory,'cert.pem'),'-days','1','-subj','/CN=SoloPrueba'],{stdio:'ignore'});
+  const cert=readFileSync(join(directory,'cert.pem')),key=readFileSync(join(directory,'key.pem')),cms=signTicketRequest({...config,certificate:cert.toString('base64'),privateKey:key.toString('base64')});writeFileSync(join(directory,'cms.der'),Buffer.from(cms,'base64'));
+  const verified=execFileSync('openssl',['cms','-verify','-inform','DER','-in',join(directory,'cms.der'),'-noverify'],{stdio:['ignore','pipe','ignore']}).toString();assert.match(verified,/<service>wsfe<\/service>/);assert.match(verified,/<loginTicketRequest/);assert.throws(()=>signTicketRequest({...config,privateKey:'invalid'}),/certificado/);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+test('el cliente SOAP consulta numeración, no inventa CAE y codifica Factura C sin IVA',async()=>{
+ const services=await setup();const certId=Buffer.from('fixture-cert').toString('base64'),cfg={...config,certificate:certId};const cacheKey='ticket/'+(await import('node:crypto')).createHash('sha256').update(cfg.environment+cfg.cuit+cfg.certificate).digest('hex');await services.fiscal.setJSON(cacheKey,{token:'token<&',sign:'sign',expiresAt:new Date(Date.now()+3600000).toISOString()});const requests=[];
+ const fetcher=async(url,options)=>{requests.push({url,body:options.body});const method=options.body.includes('<FECompUltimoAutorizado ')?'FECompUltimoAutorizado':options.body.includes('<FECompConsultar ')?'FECompConsultar':'FECAESolicitar';const result=method==='FECompUltimoAutorizado'?'<CbteNro>0</CbteNro>':method==='FECompConsultar'?'<Errors><Err><Code>602</Code><Msg>No existe</Msg></Err></Errors>':'<FeDetResp><FECAEDetResponse><Resultado>A</Resultado><CAE>70000000000001</CAE><CAEFchVto>20991231</CAEFchVto></FECAEDetResponse></FeDetResp>';return new Response(`<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><${method}Response><${method}Result>${result}</${method}Result></${method}Response></soap:Body></soap:Envelope>`,{status:200});};
+ const client=createArcaClient({config:cfg,store:services.fiscal,fetcher});assert.equal(await client.lastNumber(),0);assert.equal(await client.consult(1),null);const result=await client.authorize(buildFiscalDraft(sale,buyer,cfg),1);assert.equal(result.cae,'70000000000001');assert.match(requests[2].body,/<CbteTipo>11<\/CbteTipo>/);assert.match(requests[2].body,/<ImpIVA>0.00<\/ImpIVA>/);assert.match(requests[2].body,/<CondicionIVAReceptorId>5<\/CondicionIVAReceptorId>/);assert.match(requests[0].body,/token&lt;&amp;/);
+});
+test('PDF de prueba tiene QR, CAE y numeración; no se genera sin autorización',async()=>{
+ const invoice={...buildFiscalDraft(sale,buyer,config),status:'authorized',environment:'homologation',number:1,cae:'70000000000001',caeExpiresOn:'20991231'};
+ const bytes=await buildFiscalPdf(invoice);assert.equal(Buffer.from(bytes).subarray(0,4).toString(),'%PDF');assert.ok(bytes.length>3000);assert.equal(fiscalQRData(invoice).tipoCmp,11);assert.equal(fiscalQRData(invoice).importe,1234.56);await assert.rejects(()=>buildFiscalPdf({...invoice,status:'pending'}),/autorización/);
+});

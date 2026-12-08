@@ -1,3 +1,13 @@
+# Actualización 2.11.0 · Lotes y Factura C
+
+La entrega incorpora campos privados personalizables, lotes con cantidad y vencimiento, sección de vencimientos, avisos y consumo del lote que vence primero. En ventas individuales se elige emitir Factura C ahora o dejar la emisión pendiente. La conexión fiscal usa WSAA/WSFEv1 y conserva numeración, autorizaciones y reintentos en un registro privado separado.
+
+**Antes de activar ARCA, leé [ARCA_SETUP.md](ARCA_SETUP.md).** La emisión viene deshabilitada y requiere credenciales y punto de venta propios. Esta entrega se verificó con pruebas controladas, sin conexión a la cuenta fiscal real. Los comprobantes comerciales anteriores siguen siendo no fiscales; las nuevas facturas solo se generan después de recibir autorización de ARCA. No incluye notas de crédito.
+
+El historial de mejoras anteriores sigue debajo.
+
+---
+
 # Dietética Sur 2.10.0
 
 Para actualizar la versión anterior, usar la vista diaria o vaciar la gestión, empezá por [LEEME_ACTUALIZACION.md](LEEME_ACTUALIZACION.md).

@@ -1,6 +1,6 @@
 {
   "name": "dietetica-sur",
-  "version": "2.10.0",
+  "version": "2.11.0",
   "private": true,
   "engines": {
     "node": ">=22.13.0"
@@ -18,9 +18,12 @@
   "dependencies": {
     "@netlify/blobs": "^11.1.12",
     "exceljs": "^4.4.0",
-    "next": "16.2.6",
+    "fast-xml-parser": "5.12.1",
+    "next": "16.5.1",
+    "node-forge": "1.4.4",
     "pdf-lib": "1.17.1",
     "pdfjs-dist": "^6.5.438",
+    "qrcode": "1.5.4",
     "react": "19.2.6",
     "react-dom": "19.2.6",
     "sharp": "^0.35.6"
@@ -28,10 +31,11 @@
   "devDependencies": {
     "@tailwindcss/postcss": "4.2.1",
     "@types/node": "22.19.19",
+    "@types/qrcode": "1.5.6",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
     "eslint": "9.39.4",
-    "eslint-config-next": "16.2.6",
+    "eslint-config-next": "16.5.1",
     "tailwindcss": "4.2.1",
     "typescript": "5.9.3"
   }

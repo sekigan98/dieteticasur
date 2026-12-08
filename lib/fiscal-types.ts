@@ -1,0 +1,4 @@
+export type FiscalBuyer={name:string;address:string;document:string;documentType:number;vatCondition:number};
+export type FiscalIssuer={cuit:string;pointOfSale:number;name:string;address:string;iibb:string;startedOn:string;vatCondition:string};
+export type FiscalInvoice={key:string;saleId:string;generation:string;year:number;environment:'production'|'homologation';status:'authorized'|'pending'|'rejected';number:number;type:number;date:string;saleDate:string;totalCents:number;buyer:FiscalBuyer;issuer:FiscalIssuer;lines:{name:string;quantity:string;totalCents:number}[];cae?:string;caeExpiresOn?:string;observations?:string[];message?:string};
+export type FiscalConfig={environment:'production'|'homologation';configured:boolean;enabled:boolean;cuit:string;pointOfSale:number;name:string;address:string;iibb:string;startedOn:string;missing:string[]};

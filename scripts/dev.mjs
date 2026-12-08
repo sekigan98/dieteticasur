@@ -23,7 +23,7 @@ function localStore(name){
     async set(key,bytes,options={}){return this.setJSON(key,Buffer.from(bytes).toString('base64'),options);}
   };
 }
-const stores={finance:localStore('finance'),catalog:localStore('catalog'),security:localStore('security'),images:localStore('images')};
+const stores={fiscal:localStore('fiscal'),finance:localStore('finance'),catalog:localStore('catalog'),security:localStore('security'),images:localStore('images')};
 const api=createHandler(()=>stores);
 const child=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','--hostname','127.0.0.1','--port',String(nextPort)],{stdio:'inherit',env:process.env});
 const server=http.createServer(async(req,res)=>{
