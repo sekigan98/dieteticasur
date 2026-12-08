@@ -1,4 +1,4 @@
-# Dietética Sur 2.11.0 · Activación de Factura C
+# Dietética Sur 2.11.1 · Activación de Factura C
 
 El código incluye conexión directa a WSAA/WSFEv1 de ARCA, para un emisor monotributista, Factura C (código 11), venta de bienes, pesos argentinos y autorización por CAE. El desarrollo se validó con respuestas controladas, firma CMS verificada con OpenSSL y pruebas de recuperación. **Todavía falta probarlo en homologación con las credenciales reales de Dietética Sur.** No se emitieron facturas ni se cambió el sitio publicado durante esta entrega.
 
@@ -65,7 +65,7 @@ Hacé un nuevo despliegue después de cambiar las variables.
 
 1. En el panel, abrí **Facturación ARCA**. Revisá el emisor y el cartel de homologación.
 2. Usá **Probar conexión con ARCA**. Esto verifica autenticación y que el punto de venta aparezca habilitado; no emite comprobantes.
-3. En el entorno de pruebas, registrá una venta individual de prueba. Elegí **Emitir ahora con ARCA**.
+3. En el entorno de pruebas, registrá una venta individual de prueba. Al guardar, respondé **Sí** al cartel **¿Desea facturar esta venta?**.
 4. Completá receptor, CUIT/DNI, domicilio y condición de IVA. Se requiere identificación para todas las facturas de esta versión.
 5. Confirmá la emisión. Revisá CAE, número, fecha, total y PDF. El documento de homologación lleva la leyenda **SIN VALIDEZ FISCAL**.
 6. Volvé a abrir la facturación de esa venta. Debe recuperar la misma factura, sin volver a cobrar ni emitir otro número.
@@ -78,7 +78,7 @@ Una vez validados los datos y la prueba de homologación, cargá certificado, cl
 
 ## Funcionamiento y límites de esta versión
 
-- Cada venta individual pregunta si emitir ahora o dejar pendiente. Ambas opciones registran el cobro una sola vez. Dejar la emisión pendiente no cambia las obligaciones fiscales del comercio.
+- Después de guardar cada venta individual aparece **¿Desea facturar esta venta?**, con **Sí** y **No**. Sí abre la emisión desde el panel; No finaliza conservando la venta registrada. El registro y el descuento de stock ocurren una sola vez, antes de la pregunta. La facturación puede abrirse después desde Movimientos.
 - El importe fiscal es el total bruto guardado en el servidor. Las comisiones no se descuentan del total de la factura.
 - La factura se emite con la fecha actual de Argentina. Conserva una copia de los datos del emisor, receptor y detalle utilizados al autorizarla.
 - El sistema reserva un número y consulta su estado antes de reintentar. Una caída de red mantiene la operación pendiente y bloquea cambios que puedan alterar esa venta. Reabrí **Facturación ARCA** desde esa misma venta para recuperar su resultado.

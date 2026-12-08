@@ -1,4 +1,8 @@
-# Dietética Sur 2.11.0
+# Dietética Sur 2.11.1
+
+## Cambio de esta revisión
+
+La elección fiscal se muestra en un cartel después de guardar la venta. Se elimina la selección obligatoria dentro del formulario. **Sí** abre la emisión de Factura C desde el mismo panel; **No** finaliza y conserva la venta. El panel no requiere volver a cargar la operación en el portal de ARCA una vez configurada la conexión.
 
 ## Aplicación
 
@@ -13,7 +17,7 @@
 - Varios lotes por producto/presentación, con cantidades, códigos, ingreso y vencimiento.
 - Vencimientos ordenados, filtros, aviso configurable y notificaciones opcionales con panel abierto.
 - Descuento por lote que vence primero, exclusión de vencidos y devolución al corregir/anular ventas comerciales.
-- Elección en cada venta individual: emitir Factura C ahora o dejar pendiente.
+- Al finalizar cada venta individual: cartel **¿Desea facturar esta venta?**, botones **Sí** y **No**. La elección se muestra después de guardar la venta, sin volver a registrar el cobro ni descontar stock.
 - Módulo ARCA para emisor monotributista: autenticación, Factura C, numeración, CAE, consulta y recuperación de reintentos, PDF con QR.
 - Registro fiscal separado y protección de las ventas facturadas contra cambios que invaliden su relación con el comprobante.
 
