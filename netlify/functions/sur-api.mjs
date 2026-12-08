@@ -1,3 +1,4 @@
+import {fiscalConfigApi} from '../../lib/server/fiscal-config.mjs';
 import {fiscalApi} from '../../lib/server/fiscal-api.mjs';
 import {publicProducts} from '../../lib/inventory.mjs';
 import {recoverStock} from '../../lib/server/stock-transaction.mjs';
@@ -15,6 +16,7 @@ export function createHandler(getStores = stores) {
     try {
       const path = new URL(req.url).pathname.replace(/\/$/, '');
       const method = req.method;
+      if(path==='/api/admin/fiscal-config')return await fiscalConfigApi(req,getStores());
       if(path==='/api/admin/fiscal')return await fiscalApi(req,getStores());
       if (path === '/api/admin/finance') { requireAdmin(req); return await financeApi(req,getStores().finance,getStores().catalog,getStores().fiscal); }
       if (path.startsWith('/api/image/') && method === 'GET') {
@@ -68,6 +70,7 @@ export function createHandler(getStores = stores) {
           const previous = await store.getWithMetadata('catalog', {type: 'json'});
           if ((previous?.data.version || 'initial') !== body.version) throw new HttpError(409, 'El catálogo cambió desde otro dispositivo. Exportá tu borrador, recargá y volvé a aplicar los cambios.');
           if ((previous?.data.stockVersion||'initial') !== (body.stockVersion||'initial')) throw new HttpError(409,'El stock cambió por una venta o desde otro dispositivo. Exportá tu borrador y actualizá antes de guardar.');
+          if(previous?.data.fiscalSettingsLock?.until>Date.now())throw new HttpError(409,'La configuración fiscal se está guardando. Reintentá al terminar.');
           if(previous?.data.fiscalPending)throw new HttpError(409,'Hay una factura pendiente. Resolvé la emisión antes de guardar el catálogo.');
           if(previous?.data.inventoryPending)throw new HttpError(409,'Hay una venta en proceso. Actualizá antes de guardar.');
           if (body.published === true && !products.some(p => p.active&&sellableOptions(p).length)) throw new HttpError(400, 'Agregá al menos un producto disponible antes de publicar.');
@@ -97,4 +100,4 @@ export function createHandler(getStores = stores) {
   };
 }
 export default createHandler();
-export const config = { path: ['/api/catalog', '/api/session', '/api/admin/catalog', '/api/quote', '/api/admin/image', '/api/image/:id', '/api/admin/finance','/api/admin/fiscal'] };
+export const config = { path: ['/api/catalog', '/api/session', '/api/admin/catalog', '/api/quote', '/api/admin/image', '/api/image/:id', '/api/admin/finance','/api/admin/fiscal','/api/admin/fiscal-config'] };

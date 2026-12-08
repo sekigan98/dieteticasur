@@ -1,3 +1,15 @@
+# Actualización 2.12.0 · Configuración de ARCA desde el panel
+
+En **Administración → Facturación ARCA → Configuración de ARCA** se guardan CUIT, punto de venta, razón social, domicilio, Ingresos Brutos e inicio de actividades. El certificado y la clave se cargan como archivos; no se requiere convertirlos manualmente a Base64 ni agregar las variables fiscales en Netlify.
+
+El panel también puede generar una solicitud de certificado (CSR), conservando la clave privada cifrada. Presentá la solicitud en ARCA, autorizá el servicio y cargá el certificado obtenido. Pruebas y producción tienen perfiles separados. Primero guardá, después probá la conexión y finalmente habilitá la emisión. Producción exige confirmación explícita de facturas reales.
+
+Las credenciales se cifran en el servidor y no se devuelven en las respuestas del panel. Se utiliza la protección privada del acceso ya existente. Conservá `ADMIN_SESSION_SECRET` (o la clave opcional específica que hayas configurado): cambiarla sin migrar la configuración impide abrir las credenciales guardadas.
+
+Consultá [ARCA_SETUP.md](ARCA_SETUP.md) para el flujo completo. Las mejoras anteriores de lotes y facturación automática se mantienen debajo.
+
+---
+
 # Actualización 2.11.2 · Lotes y Factura C
 
 La entrega incorpora campos privados personalizables, lotes con cantidad y vencimiento, sección de vencimientos, avisos y consumo del lote que vence primero. Después de guardar una venta individual aparece el cartel **¿Desea facturar esta venta?**, con **Sí** y **No**. Sí solicita directamente a ARCA la Factura C como consumidor final; No cierra el cartel y conserva la venta registrada. Solo se piden datos del receptor cuando su identificación es obligatoria, o cuando elegís ingresarlos antes de emitir. La conexión fiscal usa WSAA/WSFEv1 y conserva numeración, autorizaciones y reintentos en un registro privado separado.
