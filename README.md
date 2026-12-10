@@ -1,6 +1,18 @@
 # Actualización actual
 
-Leé [ACTUALIZAR_2_15_0.md](ACTUALIZAR_2_15_0.md) antes de reemplazar archivos o configurar el acceso.
+Leé [ACTUALIZAR_2_16_0.md](ACTUALIZAR_2_16_0.md) para aplicar la corrección de festividades y el panel móvil sobre la versión 2.15.0.
+
+## Dietética Sur 2.16.0 · Festividades y panel móvil
+
+Se restauró la correspondencia entre los componentes de temporada y sus estilos: nieve cayendo en Navidad, estrellas pequeñas en Año Nuevo y adornos vectoriales proporcionados alrededor del logo original. Se mantienen Halloween, Pascuas, Primavera y Fechas patrias. La vista previa de festividades vuelve a mostrar los efectos dentro de su tarjeta. El interruptor de efectos estacionales es independiente de las transiciones al recorrer la tienda; la preferencia del dispositivo de reducir movimiento sigue teniendo prioridad.
+
+**Tienda y entregas** agrupa los ajustes en secciones desplegables: Festividades y logo; Contacto, horarios y redes; Pedidos, pagos y entregas; Vista previa de la tienda; e Impresora de tickets. Cerrar una sección conserva los valores ingresados. La vista completa de la tienda se carga al abrir su sección.
+
+En móvil se mejoraron las tarjetas de productos, los indicadores, las acciones y el espacio para formularios. La barra inferior ofrece Productos, Pedidos, Ventas, Stock y Tienda; Categorías y las demás herramientas siguen en el selector superior. Los campos de lectora quedan plegados inicialmente en móvil y se pueden abrir cuando se necesiten; en escritorio comienzan abiertos. Los desplegables conservan el código escrito al cerrar y abrir.
+
+No hay cambios en los datos, las dependencias ni las variables de entorno. El parche parte del ZIP 2.15.0 adjunto y conserva la lógica de pedidos, ticketera, códigos, stock, finanzas y ARCA. Incluye archivos nuevos: no alcanza con reemplazar solo las hojas de estilo.
+
+Verificación: 144 pruebas existentes aprobadas y compilación de producción correcta. Navegador Chrome con datos ficticios: seis temas y apagado, partículas en movimiento, logo, interruptores, guardado desde el panel, conservación de campos, y secciones del panel en vistas de 320, 390 y 768 px, además de escritorio. No hubo desborde horizontal en las secciones revisadas; se inspeccionaron formularios de productos y ventas. No se probaron teléfonos físicos ni Safari/iOS, ni se cambió el sitio de producción.
 
 # Actualización 2.12.0 · Configuración de ARCA desde el panel
 

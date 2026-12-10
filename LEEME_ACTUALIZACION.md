@@ -1,3 +1,11 @@
+# Actualización vigente: 2.16.0
+
+Para esta entrega, seguí [ACTUALIZAR_2_16_0.md](ACTUALIZAR_2_16_0.md). Es un parche de archivos nuevos y modificados sobre la versión **2.15.0** del ZIP adjunto. Corrige festividades y logo, y reorganiza el panel para móvil. No modifica registros, credenciales ni dependencias.
+
+Las instrucciones siguientes se conservan como referencia de la entrega anterior.
+
+---
+
 # Dietética Sur 2.14.0 · Gestión desde el celular
 
 ## Instalar
