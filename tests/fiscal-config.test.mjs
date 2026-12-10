@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import forge from 'node-forge';
 import {createPrivateKey,X509Certificate} from 'node:crypto';
 import {FISCAL_SETTINGS_KEY,sealFiscalSettings,openFiscalSettings,loadRuntimeArcaConfig,fiscalConfigApi} from '../lib/server/fiscal-config.mjs';
-import {publicArcaConfig} from '../lib/server/arca.mjs';
+import {publicArcaConfig,createArcaClient} from '../lib/server/arca.mjs';
 import {sessionCookie} from '../lib/server/security.mjs';
 import {createHandler} from '../netlify/functions/sur-api.mjs';
 import {fiscalApi} from '../lib/server/fiscal-api.mjs';
@@ -62,6 +62,20 @@ test('cambiar datos invalida la comprobación y pausa la emisión; una prueba fa
 test('las pruebas y producción conservan sus propios certificados y su activación es explícita',async()=>{
  const services=await setup(),homo=await call(services,save()),prod=await call(services,save(homo.version,'production',{...fields,pointOfSale:21,...pair}));
  assert.equal(prod.activeEnvironment,'homologation');assert.equal((await call(services,undefined,'homologation')).config.pointOfSale,7);assert.equal((await call(services,undefined,'production')).config.pointOfSale,21);assert.equal((await loadRuntimeArcaConfig(services.fiscal,env)).pointOfSale,7);
+});
+test('el aviso de homologación se conserva sin verificar ni activar producción',async()=>{
+ const services=await setup(),saved=await call(services,save()),warning='Consulta de numeración verificada solo para pruebas.';
+ const result=await(await fiscalConfigApi(request({action:'testConnection',environment:'homologation',version:saved.version}),services,{env,clientFactory:()=>({async checkConnection(){return{connected:true,warning};}})})).json();
+ assert.equal(result.connectionWarning,warning);assert.equal(result.canActivate,true);assert.equal(result.config.enabled,false);assert.equal((await call(services)).connectionWarning,warning);
+ assert.equal((await call(services,undefined,'production')).canActivate,false);assert.equal(result.activeEnvironment,'homologation');
+ const catalog=await services.catalog.get('catalog');assert.equal(catalog.fiscalPending,undefined);assert.equal(catalog.fiscalSettingsLock,undefined);assert.equal(services.finance.values.size,0);assert.equal([...services.fiscal.values.keys()].some(key=>key.startsWith('ledger/')||key.startsWith('invoice/')),false);
+ const changed=await call(services,save(result.version,'homologation',{...fields,pointOfSale:8}));assert.equal(changed.connectionWarning,null);assert.equal(changed.canActivate,false);
+});
+test('un timeout al probar conexión devuelve la etapa y deja intactas las ventas y la activación',async()=>{
+ const services=await setup(),saved=await call(services,save('initial','production'));
+ await assert.rejects(()=>fiscalConfigApi(request({action:'testConnection',environment:'production',version:saved.version}),services,{env,clientFactory:({config,store})=>createArcaClient({config,store,fetcher:async()=>{throw new DOMException('Solo prueba de timeout','TimeoutError');}})}),e=>e.code==='ARCA_COMMUNICATION'&&e.details.service==='WSAA'&&!e.message.includes('pendiente'));
+ const current=await call(services,undefined,'production');assert.equal(current.version,saved.version);assert.equal(current.config.enabled,false);assert.equal(current.canActivate,false);assert.equal(current.lastCheckedAt,null);assert.equal(current.activeEnvironment,'homologation');
+ const catalog=await services.catalog.get('catalog');assert.equal(catalog.fiscalPending,undefined);assert.equal(catalog.fiscalSettingsLock,undefined);assert.equal(services.finance.values.size,0);
 });
 test('generar CSR conserva la clave cifrada y permite cargar únicamente el certificado devuelto por ARCA',async()=>{
  const services=await setup(),saved=await call(services,save('initial','homologation',fields));
