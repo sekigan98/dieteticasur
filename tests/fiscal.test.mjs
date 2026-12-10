@@ -8,7 +8,7 @@ import {validCUIT,validateBuyer,buildFiscalDraft,fiscalQRData,anonymousConsumerF
 import {buildFiscalPdf} from '../lib/fiscal-pdf.mjs';
 import {inventoryToday} from '../lib/inventory.mjs';
 import {emptyFinance} from '../lib/finance.mjs';
-import {arcaConfig,publicArcaConfig,readXML,signTicketRequest,createArcaClient} from '../lib/server/arca.mjs';
+import {arcaConfig,publicArcaConfig,readXML,signTicketRequest,createArcaClient,xmlEscape} from '../lib/server/arca.mjs';
 import {fiscalApi,fiscalSaleKey,guardFiscalMutation} from '../lib/server/fiscal-api.mjs';
 import {sessionCookie} from '../lib/server/security.mjs';
 import {createHandler} from '../netlify/functions/sur-api.mjs';
@@ -132,9 +132,32 @@ test('el firmador produce CMS adjunto verificable con OpenSSL y rechaza claves i
   const verified=execFileSync('openssl',['cms','-verify','-inform','DER','-in',join(directory,'cms.der'),'-noverify'],{stdio:['ignore','pipe','ignore']}).toString();assert.match(verified,/<service>wsfe<\/service>/);assert.match(verified,/<loginTicketRequest/);assert.throws(()=>signTicketRequest({...config,privateKey:'invalid'}),/certificado/);
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
+for(const environment of ['homologation','production'])test(`WSAA exige SOAPAction vacío y verifica el punto de venta en ${environment}`,async()=>{
+ const directory=mkdtempSync(join(tmpdir(),'sur-wsaa-'));try{
+  execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-keyout',join(directory,'key.pem'),'-out',join(directory,'cert.pem'),'-days','1','-subj','/CN=SoloPrueba'],{stdio:'ignore'});
+  const cfg={...config,environment,certificate:readFileSync(join(directory,'cert.pem')).toString('base64'),privateKey:readFileSync(join(directory,'key.pem')).toString('base64')},store=memory(),requests=[];
+  const wsaa=environment==='production'?'https://wsaa.afip.gov.ar/ws/services/LoginCms':'https://wsaahomo.afip.gov.ar/ws/services/LoginCms',wsfe=environment==='production'?'https://servicios1.afip.gov.ar/wsfev1/service.asmx':'https://wswhomo.afip.gov.ar/wsfev1/service.asmx';
+  const soap=(body,status=200)=>new Response(`<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body>${body}</soap:Body></soap:Envelope>`,{status,headers:{'Content-Type':'text/xml; charset=utf-8'}});
+  const fetcher=async(url,options)=>{
+   const headers=new Headers(options.headers);requests.push({url,headers});
+   if(!headers.has('SOAPAction'))return soap('<soap:Fault><faultcode>soap:Client</faultcode><faultstring>no SOAPAction header!</faultstring></soap:Fault>',500);
+   assert.equal(options.method,'POST');assert.equal(headers.get('Content-Type'),'text/xml; charset=utf-8');
+   if(url===wsaa){
+    assert.equal(headers.get('SOAPAction'),'""');assert.match(options.body,/<loginCms xmlns="http:\/\/wsaa\.view\.sua\.dvadac\.desein\.afip\.gov"><in0>/);
+    const ticket=`<loginTicketResponse><header><expirationTime>${new Date(Date.now()+3600000).toISOString()}</expirationTime></header><credentials><token>token&lt;&amp;</token><sign>sign</sign></credentials></loginTicketResponse>`;
+    return soap(`<loginCmsResponse><loginCmsReturn>${xmlEscape(ticket)}</loginCmsReturn></loginCmsResponse>`);
+   }
+   assert.equal(url,wsfe);assert.equal(headers.get('SOAPAction'),'"http://ar.gov.afip.dif.FEV1/FEParamGetPtosVenta"');assert.match(options.body,/<Token>token&lt;&amp;<\/Token>/);
+   return soap(`<FEParamGetPtosVentaResponse><FEParamGetPtosVentaResult><ResultGet><PtoVenta><Nro>${cfg.pointOfSale}</Nro><Bloqueado>N</Bloqueado></PtoVenta></ResultGet></FEParamGetPtosVentaResult></FEParamGetPtosVentaResponse>`);
+  };
+  const client=createArcaClient({config:cfg,store,fetcher});
+  for(let i=0;i<2;i++)assert.deepEqual(await client.checkConnection(),{connected:true,pointOfSale:cfg.pointOfSale,environment});
+  assert.deepEqual(requests.map(request=>request.url),[wsaa,wsfe,wsfe]);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
 test('el cliente SOAP consulta numeración, no inventa CAE y codifica Factura C sin IVA',async()=>{
  const services=await setup();const certId=Buffer.from('fixture-cert').toString('base64'),cfg={...config,certificate:certId};const cacheKey='ticket/'+(await import('node:crypto')).createHash('sha256').update(cfg.environment+cfg.cuit+cfg.certificate).digest('hex');await services.fiscal.setJSON(cacheKey,{token:'token<&',sign:'sign',expiresAt:new Date(Date.now()+3600000).toISOString()});const requests=[];
- const fetcher=async(url,options)=>{requests.push({url,body:options.body});const method=options.body.includes('<FECompUltimoAutorizado ')?'FECompUltimoAutorizado':options.body.includes('<FECompConsultar ')?'FECompConsultar':'FECAESolicitar';const result=method==='FECompUltimoAutorizado'?'<CbteNro>0</CbteNro>':method==='FECompConsultar'?'<Errors><Err><Code>602</Code><Msg>No existe</Msg></Err></Errors>':'<FeDetResp><FECAEDetResponse><Resultado>A</Resultado><CAE>70000000000001</CAE><CAEFchVto>20991231</CAEFchVto></FECAEDetResponse></FeDetResp>';return new Response(`<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><${method}Response><${method}Result>${result}</${method}Result></${method}Response></soap:Body></soap:Envelope>`,{status:200});};
+ const fetcher=async(url,options)=>{requests.push({url,body:options.body});const method=options.body.includes('<FECompUltimoAutorizado ')?'FECompUltimoAutorizado':options.body.includes('<FECompConsultar ')?'FECompConsultar':'FECAESolicitar';assert.equal(new Headers(options.headers).get('SOAPAction'),'"http://ar.gov.afip.dif.FEV1/'+method+'"');const result=method==='FECompUltimoAutorizado'?'<CbteNro>0</CbteNro>':method==='FECompConsultar'?'<Errors><Err><Code>602</Code><Msg>No existe</Msg></Err></Errors>':'<FeDetResp><FECAEDetResponse><Resultado>A</Resultado><CAE>70000000000001</CAE><CAEFchVto>20991231</CAEFchVto></FECAEDetResponse></FeDetResp>';return new Response(`<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><${method}Response><${method}Result>${result}</${method}Result></${method}Response></soap:Body></soap:Envelope>`,{status:200});};
  const client=createArcaClient({config:cfg,store:services.fiscal,fetcher});assert.equal(await client.lastNumber(),0);assert.equal(await client.consult(1),null);const result=await client.authorize(buildFiscalDraft(sale,buyer,cfg),1);assert.equal(result.cae,'70000000000001');assert.match(requests[2].body,/<CbteTipo>11<\/CbteTipo>/);assert.match(requests[2].body,/<ImpIVA>0.00<\/ImpIVA>/);assert.match(requests[2].body,/<CondicionIVAReceptorId>5<\/CondicionIVAReceptorId>/);assert.match(requests[0].body,/token&lt;&amp;/);
 });
 test('PDF de prueba tiene QR, CAE y numeración; no se genera sin autorización',async()=>{
