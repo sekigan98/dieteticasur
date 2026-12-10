@@ -9,3 +9,97 @@ test('a lost order-status write after sale creation can be recovered without rep
 test('rejecting leaves stock untouched and price changes name the affected product before confirmation',async()=>{const t=await harness(),a=t.body();await t.req('orders','POST',a);assert.equal((await t.req('admin/orders?month='+t.month,'POST',{id:a.requestId,action:'reject'},t.cookie)).status,200);assert.equal((await confirm(t,a.requestId)).status,409);const b=t.body();await t.req('orders','POST',b);const stored=await t.stores.catalog.get('catalog');stored.products[0].priceCents=150000;await t.stores.catalog.setJSON('catalog',stored);const changed=await confirm(t,b.requestId);assert.equal(changed.status,400);assert.match((await changed.json()).error,/Taza Sur/);assert.equal((await t.stores.catalog.get('catalog')).products[0].stockQuantity,10);});
 test('barcodes preserve leading zeroes, identify variants, reject duplicates and stay private with expiry dates',async()=>{const t=await harness(),[p]=validateProducts([t.product]);assert.equal(findBarcode([p],'00001234').id,p.id);assert.equal(findBarcode([p],'1234'),null);assert.throws(()=>validateProducts([p,{...p,id:'otro',name:'Otro producto'}]),/código/i);assert.equal(expiryRows([p],{today:t.today,warningDays:30})[0].productName,'Taza Sur');assert.equal(publicProducts([p])[0].expiresOn,undefined);});
 test('stock-unit conflicts return the exact product and keep the previously persisted catalog intact',async()=>{const t=await harness(),base=await(await t.req('admin/catalog','GET',undefined,t.cookie)).json();base.products[0].stockUnit='g';const r=await t.req('admin/catalog','PUT',base,t.cookie);assert.equal(r.status,400);const e=await r.json();assert.match(e.error,/Taza Sur/);assert.equal(e.details.productId,'taza');assert.equal((await t.stores.catalog.get('catalog')).products[0].stockUnit,'unit');});
+
+async function reserve(t,enabled=true){const raw=await t.stores.catalog.get('catalog');raw.settings={...raw.settings,reserveOrderStock:enabled};await t.stores.catalog.setJSON('catalog',raw);}
+async function catalog(t){return (await t.req('admin/catalog','GET',undefined,t.cookie)).json();}
+async function counterSale(t,items){const state=await(await t.req('admin/finance?year='+t.today.slice(0,4),'GET',undefined,t.cookie)).json();const products=(await catalog(t)).products;const total=items.reduce((n,i)=>{const p=products.find(p=>p.id===i.productId),v=i.variantId?p.variants.find(v=>v.id===i.variantId):p;return n+Math.round((v.inheritPrice?p.priceCents:v.priceCents)*i.quantity/(v.basis==='weight'?v.baseGrams:1));},0);return t.req('admin/finance?year='+t.today.slice(0,4),'POST',{action:'saveEntry',version:state.version,generation:state.generation,entry:{id:randomUUID(),kind:'sale',date:t.today,title:'Venta mostrador',category:'Ventas',notes:'',saleScope:'single',items,payments:[{method:'cash',grossCents:total}]}},t.cookie);}
+test('optional reservations protect stock from counter sales and are consumed once on paid confirmation',async()=>{
+ const t=await harness();await reserve(t);const body=t.body(),saved=await t.req('orders','POST',body);assert.equal(saved.status,201);assert.equal((await saved.json()).reserved,true);
+ let c=await catalog(t);assert.equal(c.products[0].stockQuantity,10);assert.equal(c.products[0].stockReservedQuantity,2);assert.equal(c.stockReservations,undefined);
+ const tooMany=await counterSale(t,[{productId:'taza',quantity:9}]);assert.equal(tooMany.status,400,await tooMany.text());
+ const pos=await counterSale(t,[{productId:'taza',quantity:8}]);assert.equal(pos.status,200,await pos.text());
+ c=await catalog(t);assert.equal(c.products[0].stockQuantity,2);assert.equal(c.products[0].stockReservedQuantity,2);
+ const done=await confirm(t,body.requestId);assert.equal(done.status,200,await done.text());assert.equal((await confirm(t,body.requestId)).status,200);
+ c=await catalog(t);assert.equal(c.products[0].stockQuantity,0);assert.equal(c.products[0].stockReservedQuantity,0);
+ assert.equal((await t.req('admin/orders?month='+t.month,'POST',{id:body.requestId,action:'reject'},t.cookie)).status,409);
+});
+test('rejection releases the original reservation even after disabling new reservations',async()=>{
+ const t=await harness();await reserve(t);const body=t.body();await t.req('orders','POST',body);await reserve(t,false);
+ assert.equal((await(await t.req('orders','POST',body)).json()).reserved,true);assert.equal((await catalog(t)).products[0].stockReservedQuantity,2);
+ for(let i=0;i<2;i++)assert.equal((await t.req('admin/orders?month='+t.month,'POST',{id:body.requestId,action:'reject'},t.cookie)).status,200);
+ const c=await catalog(t);assert.equal(c.products[0].stockQuantity,10);assert.equal(c.products[0].stockReservedQuantity,0);
+ const b=t.body();assert.equal((await(await t.req('orders','POST',b)).json()).reserved,false);
+});
+test('simultaneous orders cannot reserve more than the available stock and retries do not reserve twice',async()=>{
+ const t=await harness();await reserve(t);const a={...t.body(),items:[{id:'taza',quantity:6}]},b={...t.body(),items:[{id:'taza',quantity:6}]};
+ const results=await Promise.all([t.req('orders','POST',a),t.req('orders','POST',b)]);assert.deepEqual(results.map(r=>r.status).sort(),[201,400]);
+ const winner=results[0].status===201?a:b;assert.equal((await t.req('orders','POST',winner)).status,200);assert.equal((await catalog(t)).products[0].stockReservedQuantity,6);
+});
+test('reservations use individual eggs shared by docena and maple, not presentation counts',async()=>{
+ const t=await harness(),raw=await t.stores.catalog.get('catalog');
+ const p={...t.product,id:'huevos',name:'Huevos',stockQuantity:36,barcode:'',variants:[{id:'docena',name:'Docena',basis:'unit',baseGrams:100,min:1,step:1,inheritPrice:true,priceCents:125000,stockUnits:12,active:true,barcode:'01234567'},{id:'maple',name:'Maple',basis:'unit',baseGrams:100,min:1,step:1,inheritPrice:false,priceCents:300000,stockUnits:30,active:true,barcode:'07654321'}]};
+ raw.products=validateProducts([p]);raw.stockPools=reconcileStockPools({},raw.products);raw.settings.reserveOrderStock=true;await t.stores.catalog.setJSON('catalog',raw);
+ const body={...t.body(),items:[{id:'huevos',variantId:'docena',quantity:1}]};assert.equal((await t.req('orders','POST',body)).status,201);assert.equal((await catalog(t)).products[0].stockReservedQuantity,12);
+ assert.equal((await counterSale(t,[{productId:'huevos',variantId:'maple',quantity:1}])).status,400);
+ const pos=await counterSale(t,[{productId:'huevos',variantId:'docena',quantity:2}]);assert.equal(pos.status,200,await pos.text());
+ const r=await confirm(t,body.requestId);assert.equal(r.status,200,await r.text());assert.equal((await catalog(t)).products[0].stockQuantity,0);
+});
+test('catalog edits cannot remove reserved stock or change its conversion',async()=>{
+ const t=await harness();await reserve(t);await t.req('orders','POST',t.body());const c=await catalog(t);
+ for(const patch of [{stockQuantity:1},{stockMode:'off'},{stockUnits:2}]){const r=await t.req('admin/catalog','PUT',{...c,products:c.products.map(p=>({...p,...patch}))},t.cookie);assert.equal(r.status,400,await r.text());}
+ const r=await t.req('admin/catalog','PUT',{...c,products:[]},t.cookie);assert.equal(r.status,400);
+ assert.equal((await catalog(t)).products[0].stockReservedQuantity,2);
+});
+test('an interrupted order write is recovered with exactly one reservation',async()=>{
+ const t=await harness();await reserve(t);const body=t.body(),write=t.stores.finance.setJSON;let fail=true;
+ t.stores.finance.setJSON=async(k,...args)=>{if(fail&&k.startsWith('web-orders-'))throw Error('order write interrupted');return write(k,...args);};
+ assert.equal((await t.req('orders','POST',body)).status,503);fail=false;
+ assert.equal((await t.req('orders','POST',body)).status,200);assert.equal((await catalog(t)).products[0].stockReservedQuantity,2);
+ assert.equal((await t.stores.finance.get('web-orders-'+t.month)).orders.length,1);
+});
+test('price changes keep a failed confirmation reserved until the order is rejected',async()=>{
+ const t=await harness();await reserve(t);const body=t.body();await t.req('orders','POST',body);const raw=await t.stores.catalog.get('catalog');raw.products[0].priceCents+=100;await t.stores.catalog.setJSON('catalog',raw);
+ assert.equal((await confirm(t,body.requestId)).status,400);assert.equal((await catalog(t)).products[0].stockReservedQuantity,2);
+ assert.equal((await t.req('admin/orders?month='+t.month,'POST',{id:body.requestId,action:'reject'},t.cookie)).status,200);assert.equal((await catalog(t)).products[0].stockReservedQuantity,0);
+});
+test('a scanned product is saved alone without replacing catalog settings or current stocks',async()=>{
+ const t=await harness();await reserve(t);await t.req('orders','POST',t.body());
+ const product={...t.product,id:'nuevo',barcode:'00009999',name:'Producto nuevo',stockQuantity:20};
+ const r=await t.req('admin/catalog','POST',{action:'addScannedProduct',product,settings:{whatsapp:'123'}},t.cookie);assert.equal(r.status,201,await r.clone().text());
+ const c=await r.json();assert.equal(c.products.length,2);assert.equal(c.products[0].stockQuantity,10);assert.equal(c.products[0].stockReservedQuantity,2);assert.equal(c.settings.whatsapp,defaultSettings.whatsapp);
+ assert.equal((await t.req('admin/catalog','POST',{action:'addScannedProduct',product:{...product,id:'duplicado'}},t.cookie)).status,400);
+ assert.equal((await t.req('admin/catalog','POST',{action:'addScannedProduct',product})).status,401);
+});
+test('payment legends are validated and snapshotted from the store, not from customer input',async()=>{
+ const t=await harness(),raw=await t.stores.catalog.get('catalog'),note='Se abona en el momento de recepcionar el envío o recibir el pedido';raw.settings.paymentNotes={Efectivo:note};await t.stores.catalog.setJSON('catalog',raw);
+ const body={...t.body(),paymentNote:'Texto falsificado'},r=await t.req('orders','POST',body),result=await r.json();assert.equal(r.status,201);assert.equal(result.quote.paymentNote,note);assert.ok(decodeURIComponent(result.whatsappUrl).includes(note));
+ const c=await catalog(t);c.settings.paymentNotes.Efectivo='x'.repeat(501);assert.equal((await t.req('admin/catalog','PUT',c,t.cookie)).status,400);
+});
+test('gram reservations and separate presentations protect the correct stock pools',async()=>{
+ const t=await harness(),raw=await t.stores.catalog.get('catalog');
+ const weight={...t.product,id:'harina',name:'Harina',barcode:'',basis:'weight',baseGrams:100,min:50,step:50,stockQuantity:1000,stockUnit:'g'};
+ const separate={...t.product,id:'snack',name:'Snack',barcode:'',stockMode:'separate',variants:[{id:'a',name:'Salado',basis:'unit',baseGrams:100,min:1,step:1,inheritPrice:true,priceCents:125000,stockQuantity:3,active:true},{id:'b',name:'Dulce',basis:'unit',baseGrams:100,min:1,step:1,inheritPrice:true,priceCents:125000,stockQuantity:5,active:true}]};
+ raw.products=validateProducts([weight,separate]);raw.stockPools=reconcileStockPools({},raw.products);raw.settings.reserveOrderStock=true;await t.stores.catalog.setJSON('catalog',raw);
+ const a={...t.body(),items:[{id:'harina',quantity:600},{id:'snack',variantId:'a',quantity:3}]};assert.equal((await t.req('orders','POST',a)).status,201);
+ assert.equal((await t.req('orders','POST',{...t.body(),items:[{id:'harina',quantity:450}]})).status,400);
+ assert.equal((await counterSale(t,[{productId:'harina',quantity:400},{productId:'snack',variantId:'b',quantity:5}])).status,200);
+ assert.equal((await confirm(t,a.requestId)).status,200);const c=await catalog(t);assert.equal(c.products[0].stockQuantity,0);assert.deepEqual(c.products[1].variants.map(v=>v.stockQuantity),[0,0]);
+});
+test('expired lots cannot be reserved and counter sales preserve enough valid lots for held orders',async()=>{
+ const t=await harness(),raw=await t.stores.catalog.get('catalog');
+ raw.products=validateProducts([{...t.product,expiresOn:'',lotTracking:true,lots:[{id:'old',code:'Vencido',variantId:'',quantity:4,expiresOn:'2020-01-01',receivedOn:'',customFields:[]},{id:'new',code:'Vigente',variantId:'',quantity:6,expiresOn:'',receivedOn:'',customFields:[]}]}]);raw.stockPools=reconcileStockPools({},raw.products);raw.settings.reserveOrderStock=true;await t.stores.catalog.setJSON('catalog',raw);
+ const body={...t.body(),items:[{id:'taza',quantity:4}]};assert.equal((await t.req('orders','POST',body)).status,201);
+ assert.equal((await counterSale(t,[{productId:'taza',quantity:3}])).status,400);assert.equal((await counterSale(t,[{productId:'taza',quantity:2}])).status,200);
+ const r=await confirm(t,body.requestId);assert.equal(r.status,200,await r.text());const p=(await catalog(t)).products[0];assert.equal(p.stockQuantity,4);assert.equal(p.stockSellableQuantity,0);assert.equal(p.lots.find(l=>l.id==='old').quantity,4);
+});
+test('a monthly-order conflict rolls reservation state back before a safe retry',async()=>{
+ const t=await harness();await reserve(t);const write=t.stores.finance.setJSON;let conflict=true;
+ t.stores.finance.setJSON=async(k,data,options)=>{if(conflict&&k.startsWith('web-orders-')){conflict=false;await write(k,{orders:[],version:randomUUID()});return {modified:false};}return write(k,data,options);};
+ const body=t.body(),r=await t.req('orders','POST',body);assert.equal(r.status,201,await r.text());assert.equal((await catalog(t)).products[0].stockReservedQuantity,2);
+ assert.equal((await t.stores.catalog.get('catalog')).inventoryPending,undefined);
+});
+test('concurrent confirmations of a reserved order release its hold and consume physical stock once',async()=>{
+ const t=await harness();await reserve(t);const body=t.body();await t.req('orders','POST',body);
+ const responses=await Promise.all([confirm(t,body.requestId),confirm(t,body.requestId)]);assert.ok(responses.some(r=>r.status===200));for(const r of responses)assert.ok([200,409].includes(r.status),await r.text());
+ assert.equal((await confirm(t,body.requestId)).status,200);const c=await catalog(t);assert.equal(c.products[0].stockQuantity,8);assert.equal(c.products[0].stockReservedQuantity,0);
+});
