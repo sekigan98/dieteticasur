@@ -1,3 +1,7 @@
+# Actualización actual
+
+Leé [ACTUALIZAR_2_15_0.md](ACTUALIZAR_2_15_0.md) antes de reemplazar archivos o configurar el acceso.
+
 # Actualización 2.12.0 · Configuración de ARCA desde el panel
 
 En **Administración → Facturación ARCA → Configuración de ARCA** se guardan CUIT, punto de venta, razón social, domicilio, Ingresos Brutos e inicio de actividades. El certificado y la clave se cargan como archivos; no se requiere convertirlos manualmente a Base64 ni agregar las variables fiscales en Netlify.

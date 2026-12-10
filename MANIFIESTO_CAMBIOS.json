@@ -1,0 +1,246 @@
+{
+  "project": "dietetica-sur",
+  "version": "2.15.0",
+  "baseForModifiedFiles": "2.14.0",
+  "date": "2026-12-10",
+  "instruction": "La carpeta dietetica-sur contiene la raíz del proyecto. Usar SOLO_Modificados únicamente sobre 2.14.0. Conservar variables privadas y respaldar los datos antes de desplegar. No hay archivos para borrar. Leer la guía de actualización incluida.",
+  "removedFiles": [],
+  "modifiedFiles": [
+    {
+      "path": ".inspection/Admin.txt",
+      "sha256": "1ad2fb9c6daf8ba6d1a509e27a0a2452be10471c778fdb2cbe9fca0a55dfc3f8"
+    },
+    {
+      "path": ".inspection/CategoriesPanel.txt",
+      "sha256": "13b35437ad8e8bd3c940da96201deb05a0ab22167af66a500efccc32aa174d74"
+    },
+    {
+      "path": ".inspection/ExpiryPanel.txt",
+      "sha256": "f1da5d9d21a43bf75a5a942910a03d6bf0ba6934f75aad7c2c37242d8018c181"
+    },
+    {
+      "path": ".inspection/FinancePanel.txt",
+      "sha256": "d80e8700a2ae291bc329cb825908018aaafa114789d1e0b86e6ff7e632801d59"
+    },
+    {
+      "path": ".inspection/FiscalPanel.txt",
+      "sha256": "7a4086c7427e8fa320beb7f20431c4e90aa263c11fc55483e571065a4bd88594"
+    },
+    {
+      "path": ".inspection/ProductInventoryEditor.txt",
+      "sha256": "6ffdab5b3c0a82393454ae558169e47aab3733694d2ed659d4efb83f629da333"
+    },
+    {
+      "path": ".inspection/ProductOptionsEditor.txt",
+      "sha256": "62667851a72fa08497dd67e51fe6afa652533f63ac9af9fff0034d6daece0c0c"
+    },
+    {
+      "path": ".inspection/ReceiptDialog.txt",
+      "sha256": "9eb6bef707c64b74e2310b07ee98e601a66bc94aa30c07c2da31267dcfe7d6ba"
+    },
+    {
+      "path": ".inspection/SaleItemsEditor.txt",
+      "sha256": "3793c4c90508ad610c9420cf8d83ec605c4e757f179657eaa8799e09c3a1fdf2"
+    },
+    {
+      "path": ".inspection/styles.txt",
+      "sha256": "12e3326f6797599b005fe2da1e21bba1a7857e0df15cc8c76e86df3e8aa9ee17"
+    },
+    {
+      "path": "ACTUALIZAR_2_15_0.md",
+      "sha256": "e215b24e964aba301c17abb380646ee57df5bc258ce14c02b59033de3884924a"
+    },
+    {
+      "path": "AGENTS.md",
+      "sha256": "a88ee6ff03e0224bf7fbd2c8047bddea8500b0f4bc8cd367bf7ba2378308cc75"
+    },
+    {
+      "path": "README.md",
+      "sha256": "f314b56f0be93639fbab46a77706593fa730eae7e6c8244bd1e2d1f415f40cfa"
+    },
+    {
+      "path": "VERIFICACION_2_15_0.md",
+      "sha256": "aa450403f108b3204cd008da6a6a9196be0d7ced5b1bfe59eec84bead98d959f"
+    },
+    {
+      "path": "app/experience.css",
+      "sha256": "362e258edd81c720e136b3a46774fcc85eb04418c435677c58df540cc853a5a0"
+    },
+    {
+      "path": "app/layout.tsx",
+      "sha256": "543ef73e3dd9ff81d97c2f12256615656f1849c3009c49d9bb76ac22dfc601f0"
+    },
+    {
+      "path": "app/privacidad/page.tsx",
+      "sha256": "eff36600395eef6daf7fbbe205ccd3ce7960c881b69200581d0e42b3d4a456e9"
+    },
+    {
+      "path": "app/vista-previa/page.tsx",
+      "sha256": "7b33bbde722e0d69728709c353bb3ecb76c1d23f15b52e4f12d8e85729bcad51"
+    },
+    {
+      "path": "components/Admin.tsx",
+      "sha256": "fc51e7454285f9efb105bee69a6a8f20ae9c2363b2c7c6d747c1b2703ffb795a"
+    },
+    {
+      "path": "components/ArcaGuide.tsx",
+      "sha256": "42007f9861d4c1b8b7f76faafc915aead246459f1b36a466a0a528c5490e5c98"
+    },
+    {
+      "path": "components/CheckoutSettingsEditor.tsx",
+      "sha256": "31d1dea6e98da096791262443b3abb7548bd8fe072e14d41602ce434adab9d08"
+    },
+    {
+      "path": "components/DevicePreview.tsx",
+      "sha256": "e97d849455161c9cfd2aaeb93acd3fa4ba9dffde02b30920287d0ed4b9367c4d"
+    },
+    {
+      "path": "components/ExpiryPanel.tsx",
+      "sha256": "b99916f63131907c6c84a3d21b09b7ad7820eb0c8d8fde22ce4ceb894d6f5b7f"
+    },
+    {
+      "path": "components/FinancePanel.tsx",
+      "sha256": "fb51e59b717474e109df8a094a3035a087f63b933d06823f177667cc5731f487"
+    },
+    {
+      "path": "components/FiscalPanel.tsx",
+      "sha256": "055fb9eef4ba5717454e7a4c4d4775ef101f7eeb9eab3a8656f36983fd952345"
+    },
+    {
+      "path": "components/FiscalSettingsEditor.tsx",
+      "sha256": "0227a78867c2e2664b110cfa33a032fe06d8ecb023c0bfc11c29a1156ddfb40f"
+    },
+    {
+      "path": "components/MotionScope.tsx",
+      "sha256": "a8ab74970c1b862b2fc406e083944058b68412a79af2b75c051af7e87e6be425"
+    },
+    {
+      "path": "components/PreviewCanvas.tsx",
+      "sha256": "e63b1d1212bb15c7e9931ae24e712bc8ec66587ab5121611ef022f919271fe28"
+    },
+    {
+      "path": "components/PrinterSettings.tsx",
+      "sha256": "0a947e1a3ad10f9ec6ce7f60eaee8d3e2f91ca5255c1ad7d3d7c32b67405158a"
+    },
+    {
+      "path": "components/ProductInventoryEditor.tsx",
+      "sha256": "88f901fffe53077355e635a7498a47c496dd5753be1dd07d6cba00cc5ac2b8c3"
+    },
+    {
+      "path": "components/ProductOptionsEditor.tsx",
+      "sha256": "d8ed60173df434f4a75ebf7ae30602a8ae74803081335a70f8ebd14088dc11f3"
+    },
+    {
+      "path": "components/ReceiptDialog.tsx",
+      "sha256": "1ef2bb5b74f956ffcb2d5ea4d5c28afe277e04d1fe536dae58fac29684d73b9e"
+    },
+    {
+      "path": "components/SaleItemsEditor.tsx",
+      "sha256": "af28ec60275c8b439afa811d5e94a87a2c27db10a3345405d32ca89d6f5e99db"
+    },
+    {
+      "path": "components/Storefront.tsx",
+      "sha256": "6abed234975ed648ae4b6f7096876c35abf01781fb74873a64ba1a2d2e82efcb"
+    },
+    {
+      "path": "components/ThermalInvoice.tsx",
+      "sha256": "0715951be9c7b3758b1c3e1c22133c1f0d973c54be355a8d9b4a5e3fc1668e30"
+    },
+    {
+      "path": "components/WebOrdersPanel.tsx",
+      "sha256": "1c3be3e397ea1722ff75ff484a7f519374de1a280de5acc84350badfda319330"
+    },
+    {
+      "path": "components/useDialog.ts",
+      "sha256": "aeb09e7d8ac76ae0987ef99ee813221ff00513d99b762b9842919bcac8339fc6"
+    },
+    {
+      "path": "eslint.config.mjs",
+      "sha256": "f04ce5209bd845504cc17a19bf8ba0713771204bfc36f1ffe3a49c140e7b26bf"
+    },
+    {
+      "path": "lib/api.ts",
+      "sha256": "a0d9f52c998621546f3f365f0135e3cf8e9f3baa9b5abe10236d3ba277a81d76"
+    },
+    {
+      "path": "lib/barcodes.mjs",
+      "sha256": "1cff584eaaa8515a7d5cdbe7f0038b030922808fba8a0a6119f90edb70957d53"
+    },
+    {
+      "path": "lib/catalog.mjs",
+      "sha256": "29ef2fad043101cb79d2976992b07d9c06dd1ada7d82f6d30d59a2c736fc6cde"
+    },
+    {
+      "path": "lib/finance-import.mjs",
+      "sha256": "18e9588ee70cf2806ac2d3241909a2e6d9c206b1a80fcb7e2c542063b4461b2b"
+    },
+    {
+      "path": "lib/inventory.mjs",
+      "sha256": "911a72f70442a0bd6d2a0a110d6e59797ee3ec64463614e3969074de70f10f0b"
+    },
+    {
+      "path": "lib/order-settings.mjs",
+      "sha256": "efe7822f0fc19c0908611675607387fbf1fcf4b45e2e7e65f4a3c15eccf75172"
+    },
+    {
+      "path": "lib/preview.mjs",
+      "sha256": "f42db22148da738c12b7ed70a33d94b1097470ef09b95b69ab60a5e3290fa7cf"
+    },
+    {
+      "path": "lib/printing.mjs",
+      "sha256": "d4d2bbb74ef2110d9454e6628be7f1351ad55620a19e52adffd3510e50868530"
+    },
+    {
+      "path": "lib/product-options.mjs",
+      "sha256": "73d0d953285f1ab3b34167ed3b16677b80e09a7e3f848e34619c78255380aeb0"
+    },
+    {
+      "path": "lib/server/orders.mjs",
+      "sha256": "4d5de25810611cfff3ce57531167e49db88c48b34a0e97d823b538350ef8efd3"
+    },
+    {
+      "path": "lib/server/security.mjs",
+      "sha256": "d67c7dd145e9450f857affea6fe0ab1e5ee2a8029eeeb8222fb4537cdc917531"
+    },
+    {
+      "path": "lib/socials.mjs",
+      "sha256": "a205ec8549ecbccdf1b1633b89901081e76f28cc73f49638f0e859f91e0ce3f6"
+    },
+    {
+      "path": "lib/stock.mjs",
+      "sha256": "e996c81157159dc7a0359895b5a250d3bfc063e09bbd21276bcfda00d08ea37e"
+    },
+    {
+      "path": "lib/types.ts",
+      "sha256": "5a8a81793f5524a83d500eb0542b8e51c5e2fdecf6e6ef0213c671d29931b0c5"
+    },
+    {
+      "path": "netlify.toml",
+      "sha256": "3399dbfcfc0fe89231923c33c8ec6554a94a8ca99f0d9c7a9ace71387f6333c1"
+    },
+    {
+      "path": "netlify/functions/sur-api.mjs",
+      "sha256": "c54a3e8113c51ce8733f0005bc8f725e4f220a53028762f9326cf2688f4ffe17"
+    },
+    {
+      "path": "next.config.ts",
+      "sha256": "2a6ee843c2e65a24fc0a937b3ba4de2aabbe8607bfab5239736e0d1aba357596"
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "bca88d329c7dd431c9cbeadf2be53d92d9b124e51a76aec491f5d2757f73d7a3"
+    },
+    {
+      "path": "package.json",
+      "sha256": "b460166387a9ca3a189ecbb2456efea67f1a7037411b9d84100a8bdce9a78196"
+    },
+    {
+      "path": "tests/catalog.test.mjs",
+      "sha256": "4374d0921587776f2971ade6b2aa36e1ba8e0d01fb70354f8977ab87433e8e80"
+    },
+    {
+      "path": "tests/web-orders.test.mjs",
+      "sha256": "07e98db8b6ec160df6bd8751571086480d87087b5fd248dbd396962a96e65983"
+    }
+  ]
+}

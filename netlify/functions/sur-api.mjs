@@ -1,3 +1,4 @@
+import {createWebOrder,webOrdersApi} from '../../lib/server/orders.mjs';
 import {fiscalConfigApi} from '../../lib/server/fiscal-config.mjs';
 import {fiscalApi} from '../../lib/server/fiscal-api.mjs';
 import {publicProducts} from '../../lib/inventory.mjs';
@@ -16,6 +17,8 @@ export function createHandler(getStores = stores) {
     try {
       const path = new URL(req.url).pathname.replace(/\/$/, '');
       const method = req.method;
+      if(path==='/api/orders'&&method==='POST')return await createWebOrder(req,getStores(),context.ip||'unknown');
+      if(path==='/api/admin/orders')return await webOrdersApi(req,getStores());
       if(path==='/api/admin/fiscal-config')return await fiscalConfigApi(req,getStores());
       if(path==='/api/admin/fiscal')return await fiscalApi(req,getStores());
       if (path === '/api/admin/finance') { requireAdmin(req); return await financeApi(req,getStores().finance,getStores().catalog,getStores().fiscal); }
@@ -74,7 +77,7 @@ export function createHandler(getStores = stores) {
           if(previous?.data.fiscalPending)throw new HttpError(409,'Hay una factura pendiente. Resolvé la emisión antes de guardar el catálogo.');
           if(previous?.data.inventoryPending)throw new HttpError(409,'Hay una venta en proceso. Actualizá antes de guardar.');
           if (body.published === true && !products.some(p => p.active&&sellableOptions(p).length)) throw new HttpError(400, 'Agregá al menos un producto disponible antes de publicar.');
-          let stockPools;try{stockPools=reconcileStockPools(previous?.data.stockPools,products);}catch(e){throw new HttpError(400,e.message);}
+          let stockPools;try{stockPools=reconcileStockPools(previous?.data.stockPools,products);}catch(e){throw new HttpError(400,e.message,'PRODUCT_STOCK_UNIT',e.details);}
           const next = {products, categories, settings,stockVersion:randomUUID(),stockPools, published: body.published === true, version: randomUUID(), updatedAt: new Date().toISOString()};
           const result = await store.setJSON('catalog', next, previous ? {onlyIfMatch: previous.etag} : {onlyIfNew: true});
           if (!result.modified) throw new HttpError(409, 'Otra persona guardó cambios al mismo tiempo. Recargá el catálogo.');
@@ -100,4 +103,4 @@ export function createHandler(getStores = stores) {
   };
 }
 export default createHandler();
-export const config = { path: ['/api/catalog', '/api/session', '/api/admin/catalog', '/api/quote', '/api/admin/image', '/api/image/:id', '/api/admin/finance','/api/admin/fiscal','/api/admin/fiscal-config'] };
+export const config = { path: ['/api/catalog', '/api/session', '/api/admin/catalog', '/api/quote', '/api/admin/image', '/api/image/:id', '/api/admin/finance','/api/admin/fiscal','/api/admin/fiscal-config','/api/orders','/api/admin/orders'] };
