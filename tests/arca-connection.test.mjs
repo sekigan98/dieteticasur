@@ -15,10 +15,10 @@ const errors=(...codes)=>'<Errors>'+codes.map(code=>`<Err><Code>${code}</Code><M
 const point=(extra='')=>`<ResultGet><PtoVenta><Nro>2</Nro><EmisionTipo>CAE</EmisionTipo><Bloqueado>N</Bloqueado>${extra}</PtoVenta></ResultGet>`;
 function ticket(){return {token:'token-privado-de-prueba',sign:'firma-privada-de-prueba',expiresAt:new Date(Date.now()+3600000).toISOString()};}
 function login(){const ta=ticket(),xml=`<loginTicketResponse><header><expirationTime>${ta.expiresAt}</expirationTime></header><credentials><token>${ta.token}</token><sign>${ta.sign}</sign></credentials></loginTicketResponse>`;return new Response(`<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><loginCmsResponse><loginCmsReturn>${xmlEscape(xml)}</loginCmsReturn></loginCmsResponse></soap:Body></soap:Envelope>`);}
-function setup(fetcher,{environment='production',cached=true}={}){
+function setup(fetcher,{environment='production',cached=true,fallbackFetcher}={}){
  const cfg={...config,environment},values=new Map(),store={async get(key){return structuredClone(values.get(key)||null);},async setJSON(key,value){values.set(key,structuredClone(value));}};
  if(cached)values.set('ticket/'+createHash('sha256').update(cfg.environment+cfg.cuit+cfg.certificate).digest('hex'),ticket());
- return {client:createArcaClient({config:cfg,store,fetcher}),values};
+ return {client:createArcaClient({config:cfg,store,fetcher,fallbackFetcher}),values};
 }
 test('una autenticación de 16 segundos no se corta al antiguo límite de 12 segundos',async t=>{
  let clock=Date.now();const limits=new Map(),calls=[];t.mock.method(Date,'now',()=>clock);
@@ -86,4 +86,43 @@ test('un error de autorización mezclado con 602 no se oculta con la alternativa
 });
 for(const result of [errors(600),'<CbteNro></CbteNro>','<CbteNro>incorrecto</CbteNro>'])test(`la alternativa de homologación requiere una consulta válida de numeración: ${result}`,async()=>{
  const {client}=setup(async(url,options)=>options.body.includes('<FEParamGetPtosVenta ')?soap('FEParamGetPtosVenta',errors(602)):soap('FECompUltimoAutorizado',result),{environment:'homologation'});await assert.rejects(()=>client.checkConnection());
+});
+for(const method of ['checkConnection','lastNumber','consult'])test(`una consulta ${method} puede recuperarse una vez con HTTPS nuevo`,async()=>{
+ let initial=0,fallback=0;
+ const {client,values}=setup(async(url,options)=>{
+  initial++;assert.ok(!url.includes('LoginCms'));assert.equal(options.headers['Accept-Encoding'],'identity');assert.equal(options.headers.Connection,'close');assert.equal(Number(options.headers['Content-Length']),Buffer.byteLength(options.body,'utf8'));throw new TypeError('fetch failed');
+ },{fallbackFetcher:async(url,options)=>{
+  fallback++;assert.match(url,/^https:\/\/servicios1\.afip\.gov\.ar\/wsfev1\/service\.asmx$/);
+  assert.ok(!options.body.includes('FECAESolicitar'));
+  return method==='checkConnection'?soap('FEParamGetPtosVenta',point()):method==='lastNumber'?soap('FECompUltimoAutorizado','<CbteNro>0</CbteNro>'):soap('FECompConsultar',errors(602));
+ }});
+ const result=await client[method](1);assert.equal(method==='checkConnection'?result.connected:result,method==='checkConnection'?true:method==='lastNumber'?0:null);assert.equal(initial,1);assert.equal(fallback,1);assert.equal(values.size,1);
+});
+test('la alternativa HTTPS no repite login ni la emisión de una factura',async()=>{
+ for(const cached of [false,true]){
+  let calls=0,fallback=0;const {client}=setup(async()=>{calls++;throw new TypeError('fetch failed');},{cached,fallbackFetcher:async()=>{fallback++;throw new Error('Nunca debería llamarse');}});
+  await assert.rejects(()=>cached?client.authorize({totalCents:100,date:'2026-12-10',buyer:{documentType:99,document:'0',vatCondition:5}},1):client.checkConnection(),e=>e.code==='ARCA_COMMUNICATION');assert.equal(calls,1);assert.equal(fallback,0);
+ }
+});
+test('un rechazo funcional de ARCA no se convierte en un reintento de transporte',async()=>{
+ let fallback=0;const {client}=setup(async()=>soap('FEParamGetPtosVenta',errors(600)),{fallbackFetcher:async()=>{fallback++;throw new Error('No corresponde repetir');}});
+ await assert.rejects(()=>client.checkConnection(),/600/);assert.equal(fallback,0);
+});
+test('un fallo TLS específico se muestra y conserva la verificación del certificado del servidor',async()=>{
+ let fallback=0;const code='ERR_SSL_UNSAFE_LEGACY_RENEGOTIATION_DISABLED',failure=Object.assign(new Error('SECRET-TLS'),{code});
+ const {client}=setup(async()=>{throw new TypeError('fetch failed',{cause:failure});},{fallbackFetcher:async()=>{fallback++;throw new Error('No corresponde omitir TLS');}});
+ await assert.rejects(()=>client.checkConnection(),e=>e.details.reason==='tls'&&e.details.transportCode===code&&e.message.includes(code)&&!e.message.includes('SECRET'));assert.equal(fallback,0);
+});
+test('si ambos transportes fallan se informa el código HTTPS sin crear otra consulta ni exponer tokens',async()=>{
+ let fallback=0;const {client}=setup(async()=>{throw new TypeError('SECRET-FETCH');},{fallbackFetcher:async()=>{fallback++;throw Object.assign(new Error('SECRET-TOKEN'),{code:'ENOTFOUND'});}});
+ await assert.rejects(()=>client.checkConnection(),e=>e.details.transport==='https'&&e.details.phase==='request'&&e.details.transportCode==='ENOTFOUND'&&/https/.test(e.message)&&!e.message.includes('SECRET'));assert.equal(fallback,1);
+});
+test('la alternativa HTTPS respeta el presupuesto restante de la misma comprobación',async t=>{
+ let clock=Date.now(),fallback=0;const limits=new Map();t.mock.method(Date,'now',()=>clock);t.mock.method(AbortSignal,'timeout',ms=>{const signal=new AbortController().signal;limits.set(signal,ms);return signal;});
+ const {client}=setup(async()=>{clock+=30000;throw new TypeError('fetch failed');},{fallbackFetcher:async(url,options)=>{fallback++;assert.equal(limits.get(options.signal),15000);return soap('FEParamGetPtosVenta',point());}});
+ assert.equal((await client.checkConnection()).connected,true);assert.equal(fallback,1);
+});
+test('un fallo al leer el cuerpo se identifica por fase y tipo sin publicar el mensaje interno',async()=>{
+ const {client}=setup(async()=>({status:200,headers:new Headers(),body:{getReader(){throw new TypeError('SECRET-BODY');}}}));
+ await assert.rejects(()=>client.checkConnection(),e=>e.details.phase==='read_body'&&e.details.transportCode==='TYPE_ERROR'&&e.message.includes('read_body')&&!e.message.includes('SECRET'));
 });
