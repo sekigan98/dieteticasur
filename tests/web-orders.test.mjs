@@ -103,3 +103,66 @@ test('concurrent confirmations of a reserved order release its hold and consume 
  const responses=await Promise.all([confirm(t,body.requestId),confirm(t,body.requestId)]);assert.ok(responses.some(r=>r.status===200));for(const r of responses)assert.ok([200,409].includes(r.status),await r.text());
  assert.equal((await confirm(t,body.requestId)).status,200);const c=await catalog(t);assert.equal(c.products[0].stockQuantity,8);assert.equal(c.products[0].stockReservedQuantity,0);
 });
+
+async function storedOrder(t,id){return (await t.stores.finance.get('web-orders-'+t.month)).orders.find(o=>o.id===id);}
+const revision=o=>o.revision||o.fingerprint||o.createdAt;
+async function editBody(t,row,items,patch={}){return {id:row.id,action:'edit',editId:randomUUID(),revision:revision(row),catalogVersion:(await catalog(t)).version,reviewed:true,items,...patch};}
+async function updateOrder(t,body){return t.req('admin/orders?month='+t.month,'POST',body,t.cookie);}
+async function confirmUpdated(t,row){return t.req('admin/orders?month='+t.month,'POST',{id:row.id,action:'confirm',revision:revision(row),paid:true,method:'cash',date:t.today},t.cookie);}
+test('editing a weighted order supports exact grams, adds products and updates one reservation before the sale',async()=>{
+ const t=await harness(),raw=await t.stores.catalog.get('catalog');raw.products=validateProducts([{...t.product,id:'harina',name:'Harina',barcode:'',basis:'weight',baseGrams:100,min:50,step:50,priceCents:100000,stockQuantity:1000,stockUnit:'g'},{...t.product,id:'sal',name:'Sal',barcode:'',priceCents:25000,stockQuantity:5}]);raw.stockPools=reconcileStockPools({},raw.products);raw.settings.reserveOrderStock=true;await t.stores.catalog.setJSON('catalog',raw);
+ const original={...t.body(),items:[{id:'harina',quantity:200}]};assert.equal((await t.req('orders','POST',original)).status,201);const old=await storedOrder(t,original.requestId);
+ const body=await editBody(t,old,[{productId:'harina',quantity:237},{productId:'sal',quantity:1}],{notes:'Peso real de preparación'}),r=await updateOrder(t,body);assert.equal(r.status,200,await r.clone().text());const row=(await r.json()).order;
+ assert.equal(row.reference,old.reference);assert.equal(row.quote.totalCents,262000);assert.equal(row.quote.lines[0].quantityText,'237 g');assert.equal(row.history[0].quote.lines[0].quantity,200);assert.equal(row.revisionNumber,1);
+ const c=await catalog(t);assert.equal(c.products[0].stockQuantity,1000);assert.equal(c.products[0].stockReservedQuantity,237);assert.equal(c.products[1].stockReservedQuantity,1);
+ const state=await(await t.req('admin/finance?year='+t.today.slice(0,4),'GET',undefined,t.cookie)).json();assert.equal(state.entries.length,0);
+ const retry=await(await t.req('orders','POST',original)).json();assert.equal(retry.quote.totalCents,262000);assert.ok(decodeURIComponent(retry.whatsappUrl).includes('237 g'));
+ assert.equal((await confirm(t,row.id)).status,409);const done=await confirmUpdated(t,row);assert.equal(done.status,200,await done.clone().text());const sale=(await done.json()).sale;assert.equal(sale.amountCents,262000);assert.equal(sale.items[0].quantity,237);
+ assert.equal((await catalog(t)).products[0].stockQuantity,763);assert.equal((await catalog(t)).products[0].stockReservedQuantity,0);
+ assert.equal((await updateOrder(t,{...body,editId:randomUUID(),revision:revision(row)})).status,409);assert.equal((await updateOrder(t,body)).status,409);
+ const receipt=await t.req('admin/orders?month='+t.month,'POST',{id:row.id,action:'receipt'},t.cookie);assert.equal(receipt.status,200);assert.equal((await receipt.json()).sale.amountCents,262000);
+});
+test('editing can remove a sold-out or deleted item and replace it without creating another order',async()=>{
+ const t=await harness(),original=t.body();await t.req('orders','POST',original);const old=await storedOrder(t,original.requestId),raw=await t.stores.catalog.get('catalog');raw.products=validateProducts([{...t.product,id:'reemplazo',name:'Otro producto',barcode:'',stockQuantity:3}]);raw.stockPools=reconcileStockPools({},raw.products);await t.stores.catalog.setJSON('catalog',raw);
+ const r=await updateOrder(t,await editBody(t,old,[{productId:'reemplazo',quantity:1}]));assert.equal(r.status,200,await r.clone().text());const row=(await r.json()).order;assert.equal(row.quote.lines.length,1);assert.equal(row.quote.lines[0].id,'reemplazo');assert.equal(row.quote.customer,old.quote.customer);assert.equal(row.quote.delivery.name,old.quote.delivery.name);
+ assert.equal((await confirmUpdated(t,row)).status,200);assert.equal((await t.stores.finance.get('web-orders-'+t.month)).orders.length,1);
+});
+test('reservation edits reuse their own hold, release reductions and preserve other orders',async()=>{
+ const t=await harness();await reserve(t);const a=t.body(),b=t.body();await t.req('orders','POST',a);await t.req('orders','POST',b);const old=await storedOrder(t,a.requestId);
+ const fail=await updateOrder(t,await editBody(t,old,[{productId:'taza',quantity:9}]));assert.equal(fail.status,400);assert.equal((await catalog(t)).products[0].stockReservedQuantity,4);
+ const r=await updateOrder(t,await editBody(t,old,[{productId:'taza',quantity:1}]));assert.equal(r.status,200);assert.equal((await catalog(t)).products[0].stockReservedQuantity,3);assert.equal((await catalog(t)).products[0].stockQuantity,10);
+});
+test('the server ignores client prices, requires reviewed totals and refuses invalid or empty edits',async()=>{
+ const t=await harness(),initial=t.body();await t.req('orders','POST',initial);const old=await storedOrder(t,initial.requestId);
+ for(const items of [[],[{productId:'taza',quantity:0}],[{productId:'taza',quantity:1.5}],[{productId:'taza',quantity:1},{productId:'taza',quantity:1}],[{productId:'taza',quantity:1,manual:true}]])assert.equal((await updateOrder(t,await editBody(t,old,items))).status,400);
+ assert.equal((await updateOrder(t,await editBody(t,old,[{productId:'taza',quantity:1}],{reviewed:false}))).status,400);
+ const r=await updateOrder(t,await editBody(t,old,[{productId:'taza',quantity:1,priceCents:1,totalCents:1}]));assert.equal(r.status,200);assert.equal((await r.json()).order.quote.totalCents,125000);
+});
+test('stale editors and old confirmation screens cannot overwrite or confirm a revised order',async()=>{
+ const t=await harness(),initial=t.body();await t.req('orders','POST',initial);const old=await storedOrder(t,initial.requestId),body=await editBody(t,old,[{productId:'taza',quantity:3}]);const r=await updateOrder(t,body);assert.equal(r.status,200);const row=(await r.json()).order;
+ assert.equal((await updateOrder(t,{...body,editId:randomUUID(),items:[{productId:'taza',quantity:4}]})).status,409);
+ assert.equal((await confirmUpdated(t,old)).status,409);assert.equal((await confirmUpdated(t,row)).status,200);
+});
+test('concurrent edits save one revision with matching stock and do not silently overwrite each other',async()=>{
+ const t=await harness();await reserve(t);const initial=t.body();await t.req('orders','POST',initial);const old=await storedOrder(t,initial.requestId),a=await editBody(t,old,[{productId:'taza',quantity:3}]),b=await editBody(t,old,[{productId:'taza',quantity:4}]);
+ const results=await Promise.all([updateOrder(t,a),updateOrder(t,b)]);assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);const row=await storedOrder(t,old.id);assert.equal(row.history.length,1);assert.equal((await catalog(t)).products[0].stockReservedQuantity,row.quote.lines[0].quantity);assert.equal((await catalog(t)).products[0].stockQuantity,10);
+});
+test('an edit racing confirmation cannot change the quote after the sale starts',async()=>{
+ const t=await harness();await reserve(t);const initial=t.body();await t.req('orders','POST',initial);const old=await storedOrder(t,initial.requestId),body=await editBody(t,old,[{productId:'taza',quantity:3}]);
+ const responses=await Promise.all([updateOrder(t,body),confirmUpdated(t,old)]);for(const r of responses)assert.ok([200,409].includes(r.status),await r.text());let row=await storedOrder(t,old.id);if(row.status!=='confirmed')assert.equal((await confirmUpdated(t,row)).status,200);row=await storedOrder(t,old.id);
+ const state=await(await t.req('admin/finance?year='+t.today.slice(0,4),'GET',undefined,t.cookie)).json();assert.equal(state.entries.length,1);assert.equal(state.entries[0].amountCents,row.quote.totalCents);assert.equal((await catalog(t)).products[0].stockQuantity,10-row.quote.lines[0].quantity);
+});
+test('lost edit writes recover idempotently without duplicating holds or revision history',async()=>{
+ const t=await harness();await reserve(t);const initial=t.body();await t.req('orders','POST',initial);const old=await storedOrder(t,initial.requestId),body=await editBody(t,old,[{productId:'taza',quantity:4}]),write=t.stores.finance.setJSON;let fail=true;
+ t.stores.finance.setJSON=async(k,data,...rest)=>{if(fail&&k.startsWith('web-orders-')&&data.orders?.some(o=>o.lastEdit))throw Error('edit write interrupted');return write(k,data,...rest);};assert.equal((await updateOrder(t,body)).status,503);fail=false;
+ for(let i=0;i<2;i++)assert.equal((await updateOrder(t,body)).status,200);const row=await storedOrder(t,old.id);assert.equal(row.history.length,1);assert.equal(row.revisionNumber,1);assert.equal((await catalog(t)).products[0].stockReservedQuantity,4);assert.equal((await catalog(t)).products[0].stockQuantity,10);
+ assert.equal((await updateOrder(t,{...body,items:[{productId:'taza',quantity:5}]})).status,409);
+});
+test('catalog changes require a price refresh and a rejected order cannot be edited',async()=>{
+ const t=await harness(),initial=t.body();await t.req('orders','POST',initial);const old=await storedOrder(t,initial.requestId),body=await editBody(t,old,[{productId:'taza',quantity:3}]);const raw=await t.stores.catalog.get('catalog');raw.products[0].priceCents=150000;raw.version='new-prices';await t.stores.catalog.setJSON('catalog',raw);
+ assert.equal((await updateOrder(t,body)).status,409);const r=await updateOrder(t,{...body,catalogVersion:'new-prices'});assert.equal(r.status,200);assert.equal((await r.json()).order.quote.totalCents,450000);
+ await t.req('admin/orders?month='+t.month,'POST',{id:old.id,action:'reject'},t.cookie);assert.equal((await updateOrder(t,{...body,editId:randomUUID(),catalogVersion:'new-prices'})).status,409);
+});
+test('edit endpoints remain private and unavailable before an order exists',async()=>{
+ const t=await harness(),initial=t.body();await t.req('orders','POST',initial);const old=await storedOrder(t,initial.requestId),body=await editBody(t,old,[{productId:'taza',quantity:1}]);assert.equal((await t.req('admin/orders?month='+t.month,'POST',body)).status,401);assert.equal((await updateOrder(t,{...body,id:randomUUID()})).status,404);
+});

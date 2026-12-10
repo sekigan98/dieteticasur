@@ -1,153 +1,89 @@
 {
   "project": "dietetica-sur",
-  "baseVersion": "2.16.0",
-  "version": "2.17.0",
+  "baseVersion": "2.17.0",
+  "version": "2.18.0",
   "createdDate": "2026-12-10",
   "onlyChangedFiles": true,
   "delete": [],
   "verification": {
-    "testsPassed": 159,
+    "testsPassed": 171,
     "productionBuild": "passed",
     "browserWidths": [
       320,
       390
-    ]
+    ],
+    "pdf": "generated, text extracted, visually checked"
   },
   "files": [
     {
-      "path": "ACTUALIZAR_2_17_0.md",
+      "path": "ACTUALIZAR_2_18_0.md",
       "status": "new",
-      "sha256": "b36ad2b6bddaf33a6459f774b1788fbe013edb3fd54839762223a09b63a9657a"
+      "sha256": "b59717b11b689f0ed3f5d6560b5255cfbed3a8382e299df8c7a6e04d676ea0bd"
     },
     {
       "path": "app/experience.css",
       "status": "modified",
-      "sha256": "e344cd139b1b54c4fba752aaaf61c88202c12f50ea5588dbd5cec1ea7c5d7496"
+      "sha256": "d028fd77fcc94cf7ede95d7abd1de28d5bac06ac9232e3c9ee8eb64c84a6f982"
     },
     {
-      "path": "components/Admin.tsx",
+      "path": "app/privacidad/page.tsx",
       "status": "modified",
-      "sha256": "89998be923c0d55952139780bc68f3549753dbd02145439168426221b1ab69d7"
+      "sha256": "61713ef9d5a7ed2eb53f7dc2a0fca0aec0c13e3e3708918ab8f19df6c3b08975"
     },
     {
-      "path": "components/CheckoutSettingsEditor.tsx",
-      "status": "modified",
-      "sha256": "7e4b6f7a6386cb4f5181093d826b055e647363b3a721e1d51012968b4e35ce2f"
+      "path": "components/OrderEditDialog.tsx",
+      "status": "new",
+      "sha256": "cdbd65e1f963dd222f81856d05eb6c7f16e3637aae29178de1fc956ab0a12844"
     },
     {
-      "path": "components/FinancePanel.tsx",
+      "path": "components/ReceiptDialog.tsx",
       "status": "modified",
-      "sha256": "3b91fe9570ab61b8679aa2639dc50505be30dde1beb9ff681cab26ed132fbde3"
+      "sha256": "280996e1f9af052d8ba9b2ef59eb7145bde93ac38592c1c0aa59f53be0599161"
     },
     {
       "path": "components/SaleItemsEditor.tsx",
       "status": "modified",
-      "sha256": "8b4f115ff0bb983508f20df3cb4003acc30e9cf334462c2d395beaf6b1c6eaba"
-    },
-    {
-      "path": "components/StockPanel.tsx",
-      "status": "modified",
-      "sha256": "f6fc4bb3104903b1fdce7396d612400cd0ac9f56f81ae081b6a62e278f8f5f85"
-    },
-    {
-      "path": "components/Storefront.tsx",
-      "status": "modified",
-      "sha256": "c170c94e271910662172e7521d366f869c5d251ff8c5fd83c36cc5c596e45956"
+      "sha256": "42a8afb2669322c6b07a20286440df874dd55afdd7b422a283392ecd02514de1"
     },
     {
       "path": "components/WebOrdersPanel.tsx",
       "status": "modified",
-      "sha256": "9d67611b3cbcea2e32e7adb7a55b8294a86340db26023690202db911d9ff30cc"
+      "sha256": "1ed687e26d925efa78be211dc22800b98e759a5e868719e77ecd0b9d2e6421a4"
     },
     {
-      "path": "components/useBarcodeScanner.ts",
+      "path": "lib/order-edit.mjs",
       "status": "new",
-      "sha256": "42677426f7668e341225635713b855a13cba18d8f97755249344da62bde81209"
+      "sha256": "91cbe7f679b823706f13045e66428ce88aa947192e339b36b797ed1cade6b9db"
     },
     {
-      "path": "lib/barcodes.mjs",
+      "path": "lib/receipt.mjs",
       "status": "modified",
-      "sha256": "20a18679c95ae3e2fc2984360c37eea4534fe9cd8fff4f3d3902ffe648fe184c"
-    },
-    {
-      "path": "lib/catalog.mjs",
-      "status": "modified",
-      "sha256": "2a24241c99224c954fb3f78f20db3236754dbc0b344e39a62366245629e58004"
-    },
-    {
-      "path": "lib/order-settings.mjs",
-      "status": "modified",
-      "sha256": "9189a374505821eeec7d40da21fdd354e9ae8e7f7a4e7073c8074ba96c3013bc"
-    },
-    {
-      "path": "lib/reservations.mjs",
-      "status": "new",
-      "sha256": "72dbcb19713e3b8a82aafd9945c0b4581e6667985ce8816885880a5d2272babf"
-    },
-    {
-      "path": "lib/sale-scanner.mjs",
-      "status": "new",
-      "sha256": "2d4828df2ecb85517c6478d6de97504139b1cea5009378565a8952abee67f092"
-    },
-    {
-      "path": "lib/scanner.mjs",
-      "status": "new",
-      "sha256": "9fc098980d3f948de46fee78313b5d007fc695085e979f0ae7024af81d69bfd6"
-    },
-    {
-      "path": "lib/server/finance-api.mjs",
-      "status": "modified",
-      "sha256": "be8a4edeaeb7a45ade48dcd3880ec95992233fa1a4b6e279a4a109ffa53ccc49"
+      "sha256": "42b35ea9bcba3903853e7ccf972d727a971bf77d3633ef45a7bc9e62c77f293f"
     },
     {
       "path": "lib/server/orders.mjs",
       "status": "modified",
-      "sha256": "046b943dd029224bd95e4acaea2cc8bbae3141b042a530db933dd48adb61fe20"
-    },
-    {
-      "path": "lib/server/stock-transaction.mjs",
-      "status": "modified",
-      "sha256": "7eaa8358b921c88da789fda6d404b70634d818764a619642e188313248122419"
-    },
-    {
-      "path": "lib/server/store.mjs",
-      "status": "modified",
-      "sha256": "7a819d219d11e9ef0fc42b0e49812dcfcfcaf1ac0a97ff756e8512525d40fc70"
-    },
-    {
-      "path": "lib/stock.mjs",
-      "status": "modified",
-      "sha256": "98cf304afa02aef5d8d66a054445565d0a27071342b3241d4e32726fe53231fa"
-    },
-    {
-      "path": "lib/types.ts",
-      "status": "modified",
-      "sha256": "24a78b90a9f8b488db7c1ca83fa2387d6f4a643688c989782aac736efa070242"
-    },
-    {
-      "path": "netlify/functions/sur-api.mjs",
-      "status": "modified",
-      "sha256": "a5f5976ce691d0495f67e320727c60f4ee17d19a34f6fb2ec691bc5fe22c2708"
+      "sha256": "226766a4b6cd01641fe647952c88100605451cda95d940d039ff3aa938bd81fb"
     },
     {
       "path": "package-lock.json",
       "status": "modified",
-      "sha256": "12bec9513848105bdd5a0fcca23371a9d34b46a2ab9f900014517448813f7c4e"
+      "sha256": "dbc0b91e600d9cab109c90293512109a5ee268c882220c945c00380b56a481c0"
     },
     {
       "path": "package.json",
       "status": "modified",
-      "sha256": "634b7d4836659411bd99eb09d84f3dae6f67cbaa27d2cc2e6205cd3d9c29592e"
+      "sha256": "2f2048ea7004790a49d2a0b4eb7e388381706639c286ed74a220f8868ed73355"
     },
     {
-      "path": "tests/scanner.test.mjs",
+      "path": "tests/order-documents.test.mjs",
       "status": "new",
-      "sha256": "f466d64c1b01cc7573f63b395a4d20cd46feb0cca49c9d918e5fdbec707807a5"
+      "sha256": "e324ea16ce59a67e66bef0d824def1ed0153c541fb6a8c2e3990f932ed792264"
     },
     {
       "path": "tests/web-orders.test.mjs",
       "status": "modified",
-      "sha256": "a0bf5ebce634b661939f29faf29ba2be87e80ddaa0ee414431360433baf8aeda"
+      "sha256": "1145b14a31333426a0b8c80ae5883aa8cb7edee81b1ebb7e85a51da7827fcdfa"
     }
   ]
 }
