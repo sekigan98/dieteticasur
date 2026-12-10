@@ -10,8 +10,8 @@ function withLots(product:Product,lots:ProductLot[]):Product {
 export default function ProductInventoryEditor({product,savedLotIds=[],onChange}:{product:Product;savedLotIds?:string[];onChange:(product:Product)=>void}) {
   const lots=product.lots||[],separate=product.stockMode==='separate';
   function enable(){
-    const next={...product,lotTracking:true,stockMode:product.stockMode&&product.stockMode!=='off'?product.stockMode:'shared' as const,stockUnit:product.stockUnit||(product.basis==='weight'?'g':'unit') as 'g'|'unit'};
-    const initial:ProductLot[]=next.stockMode==='separate'?(next.variants||[]).map(v=>({id:crypto.randomUUID(),code:'Stock inicial',variantId:v.id,quantity:v.stockQuantity||0,expiresOn:'',receivedOn:'',customFields:[]})):[{id:crypto.randomUUID(),code:'Stock inicial',variantId:'',quantity:next.stockQuantity||0,expiresOn:'',receivedOn:'',customFields:[]}];
+    const next={...product,expiresOn:'',lotTracking:true,stockMode:product.stockMode&&product.stockMode!=='off'?product.stockMode:'shared' as const,stockUnit:product.stockUnit||(product.basis==='weight'?'g':'unit') as 'g'|'unit'};
+    const initial:ProductLot[]=next.stockMode==='separate'?(next.variants||[]).map(v=>({id:crypto.randomUUID(),code:'Stock inicial',variantId:v.id,quantity:v.stockQuantity||0,expiresOn:product.expiresOn||'',receivedOn:'',customFields:[]})):[{id:crypto.randomUUID(),code:'Stock inicial',variantId:'',quantity:next.stockQuantity||0,expiresOn:product.expiresOn||'',receivedOn:'',customFields:[]}];
     onChange(withLots(next,initial));
   }
   const patch=(id:string,data:Partial<ProductLot>)=>onChange(withLots(product,lots.map(l=>l.id===id?{...l,...data}:l)));
