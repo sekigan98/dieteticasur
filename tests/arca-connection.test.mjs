@@ -162,3 +162,20 @@ for(const [response,reason,expected] of [
   assert.doesNotMatch(JSON.stringify(error.details),/token-privado|firma-privada|PRIVATE KEY/);return true;
  });assert.equal(calls,1);
 });
+
+for(const type of ['CAE - MONOTRIBUTO',' cae  -  monotributo '])test(`el punto Web Services de monotributo admite su descripción CAE: ${type}`,async()=>{
+ let calls=0;const {client}=setup(async(url,options)=>{
+  calls++;assert.ok(options.body.includes('<FEParamGetPtosVenta '));assert.ok(!options.body.includes('FECAESolicitar'));
+  return soap('FEParamGetPtosVenta',point().replace('<EmisionTipo>CAE</EmisionTipo>',`<EmisionTipo>${type}</EmisionTipo>`));
+ });
+ assert.deepEqual(await client.checkConnection(),{connected:true,pointOfSale:2,environment:'production'});assert.equal(calls,1);
+});
+for(const type of ['CAEA','CAEA - MONOTRIBUTO','CAE - DESCONOCIDO','CAE - MONOTRIBUTO CAEA','CAE - MONOTRIBUTO EXTRA'])test(`no se habilita una modalidad distinta por compartir el prefijo CAE: ${type}`,async()=>{
+ const {client}=setup(async()=>soap('FEParamGetPtosVenta',point().replace('<EmisionTipo>CAE</EmisionTipo>',`<EmisionTipo>${type}</EmisionTipo>`)));
+ await assert.rejects(()=>client.checkConnection(),error=>error.code==='ARCA_POINT_OF_SALE'&&error.details.reason==='emission_type');
+});
+for(const [extra,blocked,reason] of [['','S','blocked'],['<FchBaja>20261214</FchBaja>','N','deactivated']])test(`el rótulo CAE de monotributo no omite la comprobación de ${reason}`,async()=>{
+ const response=point(extra).replace('<EmisionTipo>CAE</EmisionTipo>','<EmisionTipo>CAE - MONOTRIBUTO</EmisionTipo>').replace('<Bloqueado>N</Bloqueado>',`<Bloqueado>${blocked}</Bloqueado>`);
+ const {client}=setup(async()=>soap('FEParamGetPtosVenta',response));
+ await assert.rejects(()=>client.checkConnection(),error=>error.code==='ARCA_POINT_OF_SALE'&&error.details.reason===reason);
+});

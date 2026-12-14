@@ -576,3 +576,47 @@ body:has(.admin-shell .modal-overlay) { overflow: hidden; }
 .finance-movement-filter>.small-note{margin:0;flex:1 1 220px}
 .finance-movement-filter>.small-note span{display:block;margin-top:3px}
 @media(max-width:640px){.finance-movement-filter{display:block}.finance-movement-types{width:100%;min-width:0;box-sizing:border-box;margin-bottom:9px}.finance-movement-types button{padding-inline:8px}}
+
+/* Venta: productos y cobro en paralelo en computadora. */
+.sale-entry-workspace{min-width:0}
+.sale-entry-products,.sale-entry-checkout{min-width:0}
+.sale-entry-checkout{margin-top:22px}
+.admin-shell .sale-entry-checkout>.sale-payment-title{margin-top:0}
+.sale-payment-help{margin:12px 0;color:var(--muted);font-size:12px}
+.sale-payment-help summary{cursor:pointer;min-height:32px;display:flex;align-items:center;gap:8px}
+.sale-payment-help summary::before{content:'+';font-size:16px}
+.sale-payment-help[open] summary::before{content:'−'}
+.admin-shell .finance-sale-editor .sale-payment-fields:not(.is-expanded)>label[data-filled=false][data-default=false]{display:none}
+.admin-shell .sale-entry-checkout>.button{min-height:48px}
+.admin-shell .sale-entry-checkout>.cancel-edit{display:block;width:100%;min-height:44px}
+.admin-shell .finance-sale-editor .payment-fields-toggle{display:inline-flex;min-height:44px;align-items:center;text-align:left}
+.admin-shell .finance-sale-editor .mobile-details.desktop-collapsible>summary{display:flex;cursor:pointer}
+.admin-shell .finance-sale-editor .mobile-details.desktop-collapsible>summary .disclosure-action{display:inline-flex}
+.admin-shell .finance-sale-editor .mobile-details.desktop-collapsible{border:1px solid var(--line);border-radius:10px;background:#fff;margin:0 0 18px}
+.admin-shell .finance-sale-editor .mobile-details.desktop-collapsible>summary{align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;min-height:48px;font-size:13px;color:var(--green);list-style:none}
+.admin-shell .finance-sale-editor .mobile-details.desktop-collapsible>summary::-webkit-details-marker{display:none}
+.admin-shell .finance-sale-editor .mobile-details.desktop-collapsible>summary::after{content:'+';font-size:20px;flex-shrink:0}
+.admin-shell .finance-sale-editor .mobile-details.desktop-collapsible[open]>summary::after{content:'−'}
+.admin-shell .finance-sale-editor .mobile-details.desktop-collapsible>.mobile-details-content{padding:8px 14px 14px}
+@media(min-width:960px){
+  .admin-shell .modal-overlay>.finance-sale-editor{width:1180px;max-width:calc(100vw - 48px)}
+  .sale-entry-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,350px);align-items:start;gap:24px}
+  .sale-entry-checkout{position:sticky;top:92px;margin-top:0;padding:20px;border:1px solid var(--line);border-radius:12px;background:#f1f4eb;max-height:calc(100dvh - 156px);overflow:auto;overscroll-behavior:contain;scroll-padding-block:12px}
+  .admin-shell .finance-sale-editor .sale-metadata .mobile-details-content{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}
+  .admin-shell .finance-sale-editor .sale-metadata .settings-grid{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .admin-shell .finance-sale-editor .sale-entry-checkout .form-label{margin-bottom:14px}
+  .admin-shell .finance-sale-editor .sale-entry-checkout .sale-payment-fields{margin-block:12px;grid-template-columns:minmax(0,1fr)}
+  .admin-shell .finance-sale-editor .sale-entry-checkout .sale-payment-fields.is-expanded{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sale-entry-checkout .sale-payment-shortcuts{margin-top:12px;gap:6px}
+  .sale-entry-checkout .sale-payment-shortcuts .text-link{padding:6px 10px;border:1px solid #d6dfcf;border-radius:7px;background:white;font-size:12px}
+  .sale-entry-products .sale-product-results{max-height:180px}
+  .sale-entry-products .sale-lines{max-height:340px;overflow:auto;overscroll-behavior:contain;scroll-padding-block:8px}
+  .sale-scanner-tools .barcode-sale-scanner{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px}
+  .sale-scanner-tools .barcode-sale-scanner .form-label{margin:0}
+  .sale-scanner-tools .barcode-sale-scanner small{grid-column:1/-1}
+}
+@media(max-width:760px){
+  .sale-scanner-tools,.admin-shell .scanner-status{display:none}
+  .sale-entry-checkout{padding-top:18px;border-top:1px solid var(--line)}
+  .admin-shell .sale-entry-checkout .button{width:100%;min-height:48px}
+}
