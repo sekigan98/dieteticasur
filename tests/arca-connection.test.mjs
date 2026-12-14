@@ -15,10 +15,10 @@ const errors=(...codes)=>'<Errors>'+codes.map(code=>`<Err><Code>${code}</Code><M
 const point=(extra='')=>`<ResultGet><PtoVenta><Nro>2</Nro><EmisionTipo>CAE</EmisionTipo><Bloqueado>N</Bloqueado>${extra}</PtoVenta></ResultGet>`;
 function ticket(){return {token:'token-privado-de-prueba',sign:'firma-privada-de-prueba',expiresAt:new Date(Date.now()+3600000).toISOString()};}
 function login(){const ta=ticket(),xml=`<loginTicketResponse><header><expirationTime>${ta.expiresAt}</expirationTime></header><credentials><token>${ta.token}</token><sign>${ta.sign}</sign></credentials></loginTicketResponse>`;return new Response(`<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><loginCmsResponse><loginCmsReturn>${xmlEscape(xml)}</loginCmsReturn></loginCmsResponse></soap:Body></soap:Envelope>`);}
-function setup(fetcher,{environment='production',cached=true,fallbackFetcher}={}){
+function setup(fetcher,{environment='production',cached=true,fallbackFetcher,wsfeFetcher}={}){
  const cfg={...config,environment},values=new Map(),store={async get(key){return structuredClone(values.get(key)||null);},async setJSON(key,value){values.set(key,structuredClone(value));}};
  if(cached)values.set('ticket/'+createHash('sha256').update(cfg.environment+cfg.cuit+cfg.certificate).digest('hex'),ticket());
- return {client:createArcaClient({config:cfg,store,fetcher,fallbackFetcher}),values};
+ return {client:createArcaClient({config:cfg,store,fetcher,fallbackFetcher,wsfeFetcher}),values};
 }
 test('una autenticación de 16 segundos no se corta al antiguo límite de 12 segundos',async t=>{
  let clock=Date.now();const limits=new Map(),calls=[];t.mock.method(Date,'now',()=>clock);
@@ -125,4 +125,20 @@ test('la alternativa HTTPS respeta el presupuesto restante de la misma comprobac
 test('un fallo al leer el cuerpo se identifica por fase y tipo sin publicar el mensaje interno',async()=>{
  const {client}=setup(async()=>({status:200,headers:new Headers(),body:{getReader(){throw new TypeError('SECRET-BODY');}}}));
  await assert.rejects(()=>client.checkConnection(),e=>e.details.phase==='read_body'&&e.details.transportCode==='TYPE_ERROR'&&e.message.includes('read_body')&&!e.message.includes('SECRET'));
+});
+test('WSAA usa su transporte y todas las operaciones WSFE pasan por el transporte TLS configurado',async()=>{
+ let logins=0;const methods=[];
+ const {client}=setup(async url=>{logins++;assert.ok(url.includes('/LoginCms'));return login();},{cached:false,wsfeFetcher:async(url,options)=>{
+  assert.ok(url.includes('/wsfev1/service.asmx'));const method=new Headers(options.headers).get('SOAPAction').replaceAll('"','').split('/').pop();methods.push(method);
+  return method==='FEParamGetPtosVenta'?soap(method,point()):method==='FECompUltimoAutorizado'?soap(method,'<CbteNro>0</CbteNro>'):method==='FECompConsultar'?soap(method,errors(602)):soap(method,'<FeDetResp><FECAEDetResponse><Resultado>A</Resultado><CAE>70000000000001</CAE><CAEFchVto>20991231</CAEFchVto></FECAEDetResponse></FeDetResp>');
+ }});
+ assert.equal((await client.checkConnection()).connected,true);assert.equal(await client.lastNumber(),0);assert.equal(await client.consult(1),null);assert.equal((await client.authorize({totalCents:100,date:'2026-12-10',buyer:{documentType:99,document:'0',vatCondition:5}},1)).cae,'70000000000001');assert.equal(logins,1);assert.deepEqual(methods,['FEParamGetPtosVenta','FECompUltimoAutorizado','FECompConsultar','FECAESolicitar']);
+});
+test('un fallo de la emisión en el transporte WSFE no vuelve a enviar FECAESolicitar',async()=>{
+ let sends=0,fallback=0;const {client}=setup(async()=>{throw new Error('No debe usarse el transporte anterior');},{wsfeFetcher:async()=>{sends++;throw Object.assign(new Error('Corte simulado'),{code:'ECONNRESET'});},fallbackFetcher:async()=>{fallback++;return soap('FECAESolicitar','');}});
+ await assert.rejects(()=>client.authorize({totalCents:100,date:'2026-12-10',buyer:{documentType:99,document:'0',vatCondition:5}},1),e=>e.code==='ARCA_COMMUNICATION');assert.equal(sends,1);assert.equal(fallback,0);
+});
+test('el error DH pequeño de HTTPS conserva el diagnóstico aunque Node lo envuelva como EPROTO',async()=>{
+ const {client}=setup(async()=>{throw Object.assign(new Error('write EPROTO: SSL routines: dh key too small SECRET-INTERNO'),{code:'EPROTO'});});
+ await assert.rejects(()=>client.checkConnection(),e=>e.details.reason==='tls'&&e.details.transportCode==='ERR_SSL_DH_KEY_TOO_SMALL'&&!e.message.includes('SECRET'));
 });

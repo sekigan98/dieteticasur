@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
 import {PassThrough} from 'node:stream';
+import {DEFAULT_CIPHERS} from 'node:tls';
+import {execFileSync} from 'node:child_process';
 import {createArcaHttpsFetch} from '../lib/server/arca-https.mjs';
 
 const endpoint='https://servicios1.afip.gov.ar/wsfev1/service.asmx',method='FEParamGetPtosVenta',action='"http://ar.gov.afip.dif.FEV1/'+method+'"';
@@ -25,12 +27,18 @@ test('HTTPS usa una conexión nueva, valida TLS y envía una longitud UTF-8 exac
  const sent=fake.calls[0];assert.equal(sent.options.agent,false);assert.equal(sent.options.family,4);assert.equal(sent.options.minVersion,'TLSv1.2');assert.equal(sent.options.rejectUnauthorized,true);assert.equal(sent.options.servername,'servicios1.afip.gov.ar');assert.deepEqual(sent.options.ALPNProtocols,['http/1.1']);assert.equal(sent.options.signal,signal);
  assert.equal(sent.options.headers['Content-Length'],String(Buffer.byteLength(payload,'utf8')));assert.equal(sent.bytes.toString(),payload);assert.equal(sent.options.headers.SOAPAction,action);assert.equal(sent.options.headers['Accept-Encoding'],'identity');assert.equal(sent.options.headers.Connection,'close');
  assert.equal(sent.options.secureOptions,undefined);assert.equal(sent.options.checkServerIdentity,undefined);assert.equal(sent.options.ca,undefined);
+ assert.equal(DEFAULT_CIPHERS,sent.options.ciphers.slice(0,-':!kDHE'.length));assert.doesNotMatch(sent.options.ciphers,/@SECLEVEL/);
+ const negotiated=execFileSync('openssl',['ciphers','-v',sent.options.ciphers],{encoding:'utf8'});assert.doesNotMatch(negotiated,/Kx=DH\s/);assert.match(negotiated,/ECDHE-RSA/);assert.match(negotiated,/TLS_AES_128_GCM_SHA256/);
 });
 for(const url of ['https://otro.test/wsfev1/service.asmx','http://servicios1.afip.gov.ar/wsfev1/service.asmx',endpoint+'?redirect=otro',endpoint+'#otro','https://usuario:clave@servicios1.afip.gov.ar/wsfev1/service.asmx'])test(`HTTPS rechaza destinos no autorizados antes de enviar credenciales: ${url}`,async()=>{
  const fake=fakeRequest();await assert.rejects(()=>createArcaHttpsFetch(fake.request)(url,options),e=>e.code==='ARCA_HTTPS_NOT_ALLOWED');assert.equal(fake.calls.length,0);
 });
-for(const operation of ['loginCms','FECAESolicitar','FECAEASolicitar'])test(`HTTPS no permite repetir ${operation}`,async()=>{
+for(const operation of ['loginCms','FECAEASolicitar'])test(`HTTPS no permite operaciones ajenas al sistema: ${operation}`,async()=>{
  const fake=fakeRequest();await assert.rejects(()=>createArcaHttpsFetch(fake.request)(endpoint,{...options,body:payload.replaceAll(method,operation),headers:{SOAPAction:'"http://ar.gov.afip.dif.FEV1/'+operation+'"'}}),e=>e.code==='ARCA_HTTPS_NOT_ALLOWED');assert.equal(fake.calls.length,0);
+});
+test('HTTPS permite enviar FECAESolicitar una vez como transporte principal sin reintentos internos',async()=>{
+ const fake=fakeRequest({error:Object.assign(new Error('Respuesta perdida de prueba'),{code:'ECONNRESET'})});
+ await assert.rejects(()=>createArcaHttpsFetch(fake.request)(endpoint,{...options,body:payload.replaceAll(method,'FECAESolicitar'),headers:{SOAPAction:'"http://ar.gov.afip.dif.FEV1/FECAESolicitar"'}}),e=>e.code==='ECONNRESET');assert.equal(fake.calls.length,1);
 });
 test('HTTPS devuelve el rechazo SOAP y el estado HTTP originales sin ocultarlos',async()=>{
  const body='<soap:Fault>Rechazo</soap:Fault>',fake=fakeRequest({status:500,body}),response=await createArcaHttpsFetch(fake.request)(endpoint,options);assert.equal(response.status,500);assert.equal(await response.text(),body);
