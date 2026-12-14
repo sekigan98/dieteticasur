@@ -142,3 +142,23 @@ test('el error DH pequeño de HTTPS conserva el diagnóstico aunque Node lo envu
  const {client}=setup(async()=>{throw Object.assign(new Error('write EPROTO: SSL routines: dh key too small SECRET-INTERNO'),{code:'EPROTO'});});
  await assert.rejects(()=>client.checkConnection(),e=>e.details.reason==='tls'&&e.details.transportCode==='ERR_SSL_DH_KEY_TOO_SMALL'&&!e.message.includes('SECRET'));
 });
+
+for(const date of ['','<FchBaja> NULL </FchBaja>','<FchBaja>00000000</FchBaja>','<FchBaja>0000-00-00</FchBaja>'])test(`un punto CAE activo admite espacios y una fecha de baja ausente: ${date}`,async()=>{
+ const response=point(date).replace('<Nro>2</Nro>','<Nro>00002</Nro>').replace('<EmisionTipo>CAE</EmisionTipo>','<EmisionTipo> CAE </EmisionTipo>').replace('<Bloqueado>N</Bloqueado>','<Bloqueado> N </Bloqueado>');
+ const {client}=setup(async()=>soap('FEParamGetPtosVenta',response));
+ assert.deepEqual(await client.checkConnection(),{connected:true,pointOfSale:2,environment:'production'});
+});
+for(const [response,reason,expected] of [
+ [point().replace('<Nro>2</Nro>','<Nro>3</Nro>'),'not_listed',/00003 \(CAE\)/],
+ [point().replace('<Bloqueado>N</Bloqueado>','<Bloqueado> S </Bloqueado>'),'blocked',/bloqueado/],
+ [point().replace('<Bloqueado>N</Bloqueado>','<Bloqueado></Bloqueado>'),'unknown_status',/estado de bloqueo/],
+ [point('<FchBaja>20261210</FchBaja>'),'deactivated',/20261210/],
+ [point().replace('<EmisionTipo>CAE</EmisionTipo>','<EmisionTipo> CAEA </EmisionTipo>'),'emission_type',/tipo de emisión CAEA/]
+])test(`la consulta explica por qué no habilita el punto: ${reason}`,async()=>{
+ let calls=0;const {client}=setup(async()=>{calls++;return soap('FEParamGetPtosVenta',response);});
+ await assert.rejects(()=>client.checkConnection(),error=>{
+  assert.equal(error.code,'ARCA_POINT_OF_SALE');assert.equal(error.details.reason,reason);assert.equal(error.details.pointOfSale,2);
+  assert.match(error.message,expected);assert.match(error.message,/00002.*Producción/);
+  assert.doesNotMatch(JSON.stringify(error.details),/token-privado|firma-privada|PRIVATE KEY/);return true;
+ });assert.equal(calls,1);
+});

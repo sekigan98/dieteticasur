@@ -566,3 +566,13 @@ body:has(.admin-shell .modal-overlay) { overflow: hidden; }
   .admin-shell .sale-items-editor .admin-settings-content { padding: 12px; }
   .admin-shell .sale-items-editor .admin-settings-group > summary strong { font-size: 14px; }
 }
+
+/* El tipo de movimiento se combina con el día, mes o año elegido. */
+.finance-movement-filter{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;margin:4px 0 18px}
+.finance-movement-types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;min-width:285px;padding:4px;background:#f0f2e9;border:1px solid var(--line);border-radius:12px}
+.finance-movement-types button{min-height:44px;padding:8px 18px;border:0;border-radius:8px;background:transparent;color:var(--navy);font:500 13px/1.4 var(--font-geist),sans-serif;cursor:pointer}
+.finance-movement-types button[aria-pressed="true"]{background:var(--green);color:white;box-shadow:0 2px 7px #203c2420}
+.finance-movement-types button:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.finance-movement-filter>.small-note{margin:0;flex:1 1 220px}
+.finance-movement-filter>.small-note span{display:block;margin-top:3px}
+@media(max-width:640px){.finance-movement-filter{display:block}.finance-movement-types{width:100%;min-width:0;box-sizing:border-box;margin-bottom:9px}.finance-movement-types button{padding-inline:8px}}

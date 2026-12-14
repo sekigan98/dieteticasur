@@ -15,6 +15,7 @@ import ProductDetail, {type AddToCart,type ProductDetailSelection} from './Produ
 import FestiveDecor,{LogoAccessory} from './FestiveDecor';
 import {productImages,variantLabel} from '../lib/product-media.mjs';
 import {checkStock} from '../lib/stock.mjs';
+import {announceProductAdded} from '../lib/product-feedback.mjs';
 const initial: Catalog = { ...(seed as Catalog), published: false };
 
 function defaultQuantity(p:Product){return p.basis==='weight'?p.min+Math.max(0,Math.ceil((p.baseGrams-p.min)/p.step))*p.step:p.min;}
@@ -70,7 +71,7 @@ export default function Storefront({previewCatalog}:{previewCatalog?:Catalog}) {
     if(!validQuantity(product,nextQuantity))return fail('Alcanzaste el máximo por presentación. Podés consultarnos por WhatsApp.');
     if(!existing&&cart.length>=80)return fail('El pedido admite hasta 80 presentaciones.');
     const next=existing?cart.map(i=>optionKey(i.id,i.variantId)===key?{...i,quantity:nextQuantity}:i):[...cart,{id:product.id,variantId,quantity}];
-    try{checkStock(next,products);setCart(next);setNotice(`${product.name}: ${quantityLabel(product,quantity)} agregados a tu pedido.`);return null;}catch(e){return fail((e as Error).message);}
+    try{checkStock(next,products);setCart(next);announceProductAdded(product.name);setNotice(`${product.name}: ${quantityLabel(product,quantity)} agregados a tu pedido.`);return null;}catch(e){return fail((e as Error).message);}
   }
   function update(id:string,variantId:string|undefined,quantity:number){if(busy||uncertain||savedOrder)return;setCart(old=>old.map(i=>optionKey(i.id,i.variantId)===optionKey(id,variantId)?{...i,quantity}:i));}
   function emptyCart(){if(busy||uncertain||savedOrder)return;

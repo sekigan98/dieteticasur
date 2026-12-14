@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import ProductAddedNotice from "../components/ProductAddedNotice";
 import "./globals.css";
 import "./experience.css";
 
@@ -52,7 +53,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es">
-      <body className={geist.variable}>{children}</body>
+      <body className={geist.variable}>{children}<ProductAddedNotice/></body>
     </html>
   );
 }
