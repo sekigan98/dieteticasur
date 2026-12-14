@@ -1,4 +1,7 @@
-export class ApiError extends Error { constructor(message:string,public code?:string,public details?:{productId?:string;productName?:string;field?:string;previousUnit?:string},public status?:number){super(message);this.name='ApiError';} }
+import type {SaleItem} from './finance-types';
+import type {Catalog} from './types';
+import type {FinanceEntry} from './finance-types';
+export class ApiError extends Error { constructor(message:string,public code?:string,public details?:{productId?:string;productName?:string;field?:string;previousUnit?:string;items?:SaleItem[];totalCents?:number;currentCatalog?:Catalog;currentEntry?:FinanceEntry},public status?:number){super(message);this.name='ApiError';} }
 export async function api(path: string, options: RequestInit = {}) {
   const response = await fetch(`/api/${path}`, { ...options, headers: { 'Content-Type': 'application/json', ...options.headers }, cache: 'no-store' });
   let data;

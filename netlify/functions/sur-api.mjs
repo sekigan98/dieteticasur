@@ -1,15 +1,15 @@
+import {saveCatalog} from '../../lib/server/catalog-save.mjs';
 import {createWebOrder,webOrdersApi} from '../../lib/server/orders.mjs';
 import {fiscalConfigApi} from '../../lib/server/fiscal-config.mjs';
 import {fiscalApi} from '../../lib/server/fiscal-api.mjs';
 import {publicProducts} from '../../lib/inventory.mjs';
 import {recoverStock} from '../../lib/server/stock-transaction.mjs';
-import {guardReservations} from '../../lib/reservations.mjs';
 import {reconcileStockPools} from '../../lib/stock.mjs';
-import { catalogCategories,sellableOptions } from '../../lib/product-options.mjs';
+import { catalogCategories } from '../../lib/product-options.mjs';
 import { prepareProductImage } from '../../lib/server/images.mjs';
 import { financeApi } from '../../lib/server/finance-api.mjs';
 import { randomUUID } from 'node:crypto';
-import { validateProducts, validateSettings, buildQuote, buildMessage } from '../../lib/catalog.mjs';
+import { validateProducts, buildQuote, buildMessage } from '../../lib/catalog.mjs';
 import { stores, readCatalog, emptyCatalog } from '../../lib/server/store.mjs';
 import { HttpError, json, configured, authenticated, passwordMatches, sessionCookie, requireAdmin, bodyJSON, rateLimit, errorResponse } from '../../lib/server/security.mjs';
 
@@ -70,6 +70,7 @@ export function createHandler(getStores = stores) {
         if(method==='POST'){
           const body=await bodyJSON(req);
           if(body.action!=='addScannedProduct')throw new HttpError(400,'Acción de catálogo inválida.');
+          for(let attempt=0;attempt<8;attempt++){
           const previous=await store.getWithMetadata('catalog',{type:'json'}),raw=previous?.data||emptyCatalog();
           if(raw.inventoryPending||raw.fiscalPending||raw.fiscalSettingsLock?.until>Date.now())throw new HttpError(409,'Hay una actualización en curso. Reintentá al terminar; el producto sigue abierto.');
           let product,stockPools;
@@ -82,26 +83,11 @@ export function createHandler(getStores = stores) {
           }catch(e){throw new HttpError(400,e.message);}
           const products=[...(raw.products||[]),product],next={...raw,products,categories:catalogCategories({...raw,products}),stockPools,stockVersion:randomUUID(),version:randomUUID(),updatedAt:new Date().toISOString()};
           const result=await store.setJSON('catalog',next,previous?{onlyIfMatch:previous.etag}:{onlyIfNew:true});
-          if(!result.modified)throw new HttpError(409,'El catálogo cambió al mismo tiempo. Reintentá guardar el producto.');
-          return json(await readCatalog(store),201);
+          if(result.modified)return json(await readCatalog(store),201);
+          }
+          throw new HttpError(409,'El catálogo sigue recibiendo cambios. Volvé a guardar el producto; la venta sigue abierta.','CATALOG_BUSY');
         }
-        if (method === 'PUT') {
-          const body = await bodyJSON(req);
-          let products, settings, categories;
-          try { products = validateProducts(body.products); settings = validateSettings(body.settings);categories=catalogCategories({products,categories:body.categories}); } catch(e) { throw new HttpError(400, e.message); }
-          const previous = await store.getWithMetadata('catalog', {type: 'json'});
-          if ((previous?.data.version || 'initial') !== body.version) throw new HttpError(409, 'El catálogo cambió desde otro dispositivo. Exportá tu borrador, recargá y volvé a aplicar los cambios.');
-          if ((previous?.data.stockVersion||'initial') !== (body.stockVersion||'initial')) throw new HttpError(409,'El stock cambió por una venta o desde otro dispositivo. Exportá tu borrador y actualizá antes de guardar.');
-          if(previous?.data.fiscalSettingsLock?.until>Date.now())throw new HttpError(409,'La configuración fiscal se está guardando. Reintentá al terminar.');
-          if(previous?.data.fiscalPending)throw new HttpError(409,'Hay una factura pendiente. Resolvé la emisión antes de guardar el catálogo.');
-          if(previous?.data.inventoryPending)throw new HttpError(409,'Hay una venta en proceso. Actualizá antes de guardar.');
-          if (body.published === true && !products.some(p => p.active&&sellableOptions(p).length)) throw new HttpError(400, 'Agregá al menos un producto disponible antes de publicar.');
-          let stockPools;try{stockPools=reconcileStockPools(previous?.data.stockPools,products);guardReservations(previous?.data.stockReservations,products,stockPools,previous?.data.stockPools);}catch(e){throw new HttpError(400,e.message,'PRODUCT_STOCK_UNIT',e.details);}
-          const next = {stockReservations:previous?.data.stockReservations||{},products, categories, settings,stockVersion:randomUUID(),stockPools, published: body.published === true, version: randomUUID(), updatedAt: new Date().toISOString()};
-          const result = await store.setJSON('catalog', next, previous ? {onlyIfMatch: previous.etag} : {onlyIfNew: true});
-          if (!result.modified) throw new HttpError(409, 'Otra persona guardó cambios al mismo tiempo. Recargá el catálogo.');
-          return json(await readCatalog(store));
-        }
+        if(method==='PUT')return await saveCatalog(await bodyJSON(req,2500000),services);
       }
       if (path === '/api/quote' && method === 'POST') {
         const body = await bodyJSON(req, 20000);
