@@ -647,3 +647,52 @@ body:has(.admin-shell .modal-overlay) { overflow: hidden; }
 .admin-shell .modal-overlay>.catalog-conflict-modal{width:900px;max-width:100%}
 .sale-conflict-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;font-size:12px}
 @media(max-width:760px){.sale-conflict-comparison{grid-template-columns:1fr}.conflict-review-content{padding:18px 16px}}
+
+/* Cupones del comercio. */
+.coupon-enable-form,.coupon-editor{padding:20px;border:1px solid var(--line);border-radius:12px;background:#fff;margin:20px 0}
+.coupon-enable-form{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.coupon-editor h3{font:25px Georgia,serif;margin:0 0 18px}
+.coupon-editor fieldset{border:0;margin:0;padding:0;min-width:0}
+.coupons-panel .check-label{min-height:44px}
+.sale-flow-nav,.sale-mobile-footer,.sale-draft-picker{display:none}
+.sale-desktop-actions>.button{min-height:48px;margin-bottom:10px}
+.sale-desktop-actions>.cancel-edit{display:block;min-height:44px}
+.sale-desktop-actions>.cancel-sale{width:100%;min-height:44px;border:1px solid #c9998f;border-radius:7px;color:#943d32;background:transparent;margin-top:8px}
+@media(max-width:760px){
+ .admin-barcode-tools{display:none}
+ .admin-shell .modal-overlay>.finance-sale-editor{height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));display:flex;flex-direction:column;overflow:hidden}
+ .admin-shell .finance-sale-editor>.drawer-head{flex-shrink:0;padding:12px 16px}
+ .admin-shell .finance-sale-editor>.drawer-head h2{font-size:24px}
+ .admin-shell .finance-sale-editor>form{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 16px 24px;scroll-padding-block:16px}
+ .finance-sale-editor .sale-desktop-actions{display:none}
+ .finance-sale-editor .sale-draft-tabs{flex-shrink:0;overflow:hidden;padding:8px 16px;gap:10px;align-items:end}
+ .finance-sale-editor .sale-draft-tabs>button[aria-pressed]{display:none}
+ .sale-draft-picker{display:grid;gap:3px;min-width:0;flex:1;font-size:11px;color:var(--muted)}
+ .sale-draft-picker select{min-width:0;width:100%;height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--navy);font-size:14px}
+ .finance-sale-editor .sale-draft-tabs>button{min-height:40px;font-size:12px;padding:6px 10px}
+ .sale-flow-nav{display:grid;grid-template-columns:1fr 1fr;gap:5px;flex-shrink:0;padding:8px 16px 10px;background:#fafbf6;border-bottom:1px solid var(--line)}
+ .sale-flow-nav button{min-height:42px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:14px;font-weight:500}
+ .sale-flow-nav button[aria-pressed=true]{background:#e6eddc;color:var(--green)}
+ .sale-flow-nav span{display:inline-grid;place-items:center;min-width:21px;height:21px;margin-left:5px;border-radius:50%;background:#345c3d;color:white;font-size:11px}
+ .finance-sale-editor[data-sale-step=products] .sale-entry-checkout,.finance-sale-editor[data-sale-step=checkout] .sale-entry-products{display:none}
+ .admin-shell .finance-sale-editor .sale-items-editor{padding:0;border:0;background:transparent}
+ .admin-shell .finance-sale-editor .sale-items-editor>h3{font-size:22px;margin-top:16px}
+ .finance-sale-editor .sale-items-editor>p.small-note{display:none}
+ .admin-shell .finance-sale-editor .sale-product-filters{grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr);gap:10px}
+ .admin-shell .finance-sale-editor .sale-product-filters .form-label{margin-bottom:10px;font-size:12px}
+ .finance-sale-editor .sale-product-results{max-height:230px}
+ .admin-shell .finance-sale-editor .sale-entry-checkout{border:0;margin:0;padding:0}
+ .finance-sale-editor .sale-mobile-footer{display:grid;flex-shrink:0;gap:8px;padding:10px 16px max(10px,env(safe-area-inset-bottom));border-top:1px solid #d6dfcc;background:#fff;box-shadow:0 -5px 20px #1733260a}
+ .sale-mobile-total{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;color:var(--muted)}
+ .sale-mobile-total strong{font-size:21px;color:var(--navy)}
+ .sale-mobile-footer>.button{min-height:48px;margin:0;font-size:14px}
+ .sale-receipt-choice{display:flex;gap:8px;align-items:center;min-height:30px;font-size:12px;color:var(--muted)}
+ .sale-mobile-secondary{display:flex;align-items:center;gap:10px;min-height:40px}
+ .sale-mobile-secondary>.text-link{flex:1;min-height:40px;text-decoration:none;font-size:13px;text-align:center}
+ .sale-more-actions{position:relative;margin-left:auto;font-size:13px}
+ .sale-more-actions>summary{cursor:pointer;list-style:none;min-height:40px;display:flex;align-items:center;padding:6px 12px;color:var(--muted)}
+ .sale-more-actions>summary::-webkit-details-marker{display:none}
+ .sale-more-actions>div{position:absolute;right:0;bottom:calc(100% + 8px);width:190px;padding:8px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 5px 25px #183b2329}
+ .sale-more-actions button{width:100%;min-height:44px;border:0;border-radius:6px;background:#fff4f1;color:#903d30;text-align:left;padding:10px}
+ .coupon-editor,.coupon-enable-form{padding:16px}.coupon-enable-form .button{width:100%}
+}

@@ -1,3 +1,4 @@
+import {couponsApi,previewCoupon} from '../../lib/server/coupons-api.mjs';
 import {saveCatalog} from '../../lib/server/catalog-save.mjs';
 import {createWebOrder,webOrdersApi} from '../../lib/server/orders.mjs';
 import {fiscalConfigApi} from '../../lib/server/fiscal-config.mjs';
@@ -18,6 +19,8 @@ export function createHandler(getStores = stores) {
     try {
       const path = new URL(req.url).pathname.replace(/\/$/, '');
       const method = req.method;
+      if(path==='/api/admin/coupons')return await couponsApi(req,getStores());
+      if(path==='/api/coupon-preview')return await previewCoupon(req,getStores(),context.ip||'unknown');
       if(path==='/api/orders'&&method==='POST')return await createWebOrder(req,getStores(),context.ip||'unknown');
       if(path==='/api/admin/orders')return await webOrdersApi(req,getStores());
       if(path==='/api/admin/fiscal-config')return await fiscalConfigApi(req,getStores());
@@ -108,4 +111,4 @@ export function createHandler(getStores = stores) {
   };
 }
 export default createHandler();
-export const config = { path: ['/api/catalog', '/api/session', '/api/admin/catalog', '/api/quote', '/api/admin/image', '/api/image/:id', '/api/admin/finance','/api/admin/fiscal','/api/admin/fiscal-config','/api/orders','/api/admin/orders'] };
+export const config = { path: ['/api/catalog', '/api/session', '/api/admin/catalog', '/api/quote', '/api/admin/image', '/api/image/:id', '/api/admin/finance','/api/admin/fiscal','/api/admin/fiscal-config','/api/orders','/api/admin/orders','/api/admin/coupons','/api/coupon-preview'] };
