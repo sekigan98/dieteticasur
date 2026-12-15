@@ -658,6 +658,60 @@ body:has(.admin-shell .modal-overlay) { overflow: hidden; }
 .sale-desktop-actions>.button{min-height:48px;margin-bottom:10px}
 .sale-desktop-actions>.cancel-edit{display:block;min-height:44px}
 .sale-desktop-actions>.cancel-sale{width:100%;min-height:44px;border:1px solid #c9998f;border-radius:7px;color:#943d32;background:transparent;margin-top:8px}
+.finance-week-picker,.finance-range-picker{display:flex;align-items:end;gap:12px;flex:1;min-width:0}
+.finance-week-picker>label,.finance-range-picker>label{min-width:0;flex:1}
+.finance-week-arrows{display:flex;gap:6px}.finance-week-arrows .button{min-width:44px;padding:10px}
+.range-view-movements{margin-top:20px}
+
+/* Emisión breve e historial fiscal con acceso directo a los comprobantes. */
+.fiscal-connection-status{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;margin:16px 0;font-size:13px}
+.fiscal-connection-status>span{padding:8px 12px;border-radius:8px;background:#fff0d9;color:#77521a}
+.fiscal-connection-status>span.connected{background:#e9f0e1;color:var(--green)}
+.fiscal-tabs{margin-bottom:24px}
+.modal-overlay.receipt-overlay{z-index:160}
+.fiscal-history h3{font:28px Georgia,serif;margin:0 0 10px}
+.fiscal-history-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:end;margin:20px 0}
+.fiscal-history-search{grid-column:1/-1}
+.fiscal-history-table td{vertical-align:top}.fiscal-history-table small{display:block;font-size:11px;margin-top:6px}
+.fiscal-environment-tag{display:block;font-size:10px;margin-top:6px;color:var(--green)}
+.fiscal-environment-tag.homologation{color:#925718}
+.fiscal-history-actions,.fiscal-pdf-actions>div{display:flex;gap:8px;align-items:start;flex-wrap:wrap}
+.fiscal-history-actions .button,.fiscal-pdf-actions.compact .button{min-height:40px;font-size:12px;padding:8px 12px}
+.fiscal-history-actions>.button{white-space:nowrap}
+.fiscal-pdf-actions .field-error{max-width:280px}
+.fiscal-modal .fiscal-sale-total{margin:22px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px;background:#edf2e7;border:1px solid #d7e2cb;border-radius:12px}
+.fiscal-sale-total span{font-size:13px}.fiscal-sale-total strong{font-size:27px}
+.fiscal-sale-dialog>form{padding:0 24px 24px}.fiscal-sale-dialog .fiscal-confirm-actions{margin-top:22px;display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+.fiscal-confirm-actions .button{min-height:50px}.fiscal-optional-buyer{display:block;min-height:44px;margin:16px auto 0;font-size:12px}
+.fiscal-buyer-fields{min-width:0;margin:0;padding:16px;border:1px solid var(--line);border-radius:10px}
+.fiscal-buyer-fields legend{font-size:14px;padding:0 6px}.fiscal-buyer-extra{margin:14px 0}.fiscal-buyer-extra summary{min-height:40px;font-size:13px;cursor:pointer}
+.fiscal-document-summary{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:18px 0}
+.fiscal-document-summary>div{flex:1;min-width:0}.fiscal-document-summary>div>strong{font-size:18px}.fiscal-document-summary p{font-size:12px;color:var(--muted);margin:5px 0}
+.fiscal-document-summary>strong{font-size:25px}.fiscal-authorized-icon{display:grid;place-items:center;width:40px;height:40px;flex-shrink:0;background:var(--green);color:#fff;border-radius:50%;font-size:22px}
+.fiscal-document>.fiscal-pdf-actions>div{display:grid;grid-template-columns:1fr 1fr;margin:12px 0}.fiscal-document-details{margin:20px 0;font-size:12px;overflow-wrap:anywhere}.fiscal-document-details summary{cursor:pointer;min-height:40px}
+.fiscal-progress{padding:32px 24px 40px;text-align:center}.fiscal-progress strong{display:block;margin:16px 0 8px}.fiscal-progress p{font-size:13px;color:var(--muted)}
+.fiscal-spinner{display:block;width:32px;height:32px;border:3px solid #dbe5d4;border-top-color:var(--green);border-radius:50%;margin:auto;animation:fiscal-spin .8s linear infinite}
+@keyframes fiscal-spin{to{transform:rotate(360deg)}}
+.fiscal-success-toast{position:fixed;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2400;display:flex;align-items:center;gap:12px;width:min(460px,calc(100% - 24px));padding:16px;background:#f4faef;border:1px solid #cadcc1;border-radius:14px;box-shadow:0 8px 35px #183b2330;color:#20492b}
+.fiscal-success-toast>span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--green);color:#fff;font-size:20px;flex-shrink:0}
+.fiscal-success-toast>div{flex:1}.fiscal-success-toast strong{display:block;font-size:14px}.fiscal-success-toast small{display:block;font-size:11px;margin-top:4px}.fiscal-success-toast button{background:transparent;font-size:22px;width:32px;height:40px}
+@media(max-width:760px){
+ .finance-week-picker,.finance-range-picker{grid-column:1/-1;width:100%}
+ .admin-shell .finance-controls:has(.finance-week-picker)>label:last-of-type,.admin-shell .finance-controls:has(.finance-range-picker)>label:last-of-type{grid-column:auto}
+ .finance-week-picker input,.finance-range-picker input{width:100%;min-width:0}
+ .fiscal-history-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.fiscal-history-filters .form-label{margin:0}.fiscal-history-filters .fiscal-history-search{grid-column:1/-1}
+ .fiscal-history-filters .form-label:has(select[aria-label="Ambiente del historial de facturas"]){grid-column:1/-1}
+ .fiscal-history-table td[data-label="Ver e imprimir"]{display:block}.fiscal-history-table td[data-label="Ver e imprimir"]:before{margin-bottom:8px;display:block}
+ .fiscal-history-actions{display:grid;grid-template-columns:1fr 1.8fr;width:100%;align-items:start}.fiscal-history-actions>.button{width:100%}
+ .fiscal-pdf-actions.compact>div{display:grid;grid-template-columns:1fr 1fr}.fiscal-history-actions .button{min-height:44px;padding:9px 8px}
+ .admin-shell .modal-overlay>.fiscal-modal{width:100%;max-width:100%;max-height:calc(100dvh - 20px);border-radius:14px}
+ .fiscal-modal>.drawer-head{padding:16px}.fiscal-modal>.drawer-head h2{font-size:24px}
+ .fiscal-modal .fiscal-sale-total{margin:18px 16px;padding:16px;gap:10px;flex-wrap:wrap}.fiscal-sale-total strong{font-size:25px}
+ .fiscal-sale-dialog>form{padding:0 16px 20px}.fiscal-sale-dialog .fiscal-confirm-actions{grid-template-columns:1fr 1.5fr;gap:8px}
+ .fiscal-confirm-actions .button{font-size:13px;padding:10px}.fiscal-document>.fiscal-pdf-actions>div{grid-template-columns:1fr}
+ .fiscal-document-summary{gap:10px}.fiscal-document-summary>strong{width:100%;padding-left:50px}
+}
+@media(prefers-reduced-motion:reduce){.fiscal-spinner{animation:none}}
 @media(max-width:760px){
  .admin-barcode-tools{display:none}
  .admin-shell .modal-overlay>.finance-sale-editor{height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));display:flex;flex-direction:column;overflow:hidden}

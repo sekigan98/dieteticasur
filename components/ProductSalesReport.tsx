@@ -5,7 +5,7 @@ import {productSalesReport,soldQuantity} from '../lib/sales.mjs';
 import {productCategories} from '../lib/product-options.mjs';
 import {money} from '../lib/catalog.mjs';
 import type {FinanceState} from '../lib/finance-types';
-export default function ProductSalesReport({state,period,label}:{state:FinanceState;period:string;label:string}){
+export default function ProductSalesReport({state,period,label}:{state:FinanceState|FinanceState[];period:string|{from:string;to:string};label:string}){
   const [category,setCategory]=useState(''),[sort,setSort]=useState('frequency');
   const report=productSalesReport(state,period) as {rows:{key:string;productId:string;name:string;category:string;categories?:string[];basis:'weight'|'unit';quantity:number;revenueCents:number;saleCount:number}[];detailedSales:number;undetailedSales:number;referenceSales:number;summaryMonths:number;revenueCents:number},categories=[...new Set(report.rows.flatMap(productCategories))].sort((a,b)=>String(a).localeCompare(String(b),'es'));
   const rows=report.rows.filter(r=>!category||productCategories(r).includes(category)).sort((a,b)=>sort==='revenue'?b.revenueCents-a.revenueCents||b.saleCount-a.saleCount:b.saleCount-a.saleCount||b.revenueCents-a.revenueCents);
