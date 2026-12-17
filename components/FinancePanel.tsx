@@ -20,7 +20,8 @@ import ProductSalesReport from './ProductSalesReport';
 import ReceiptDialog from './ReceiptDialog';
 import {usePrinter} from './PrinterSettings';
 import {FiscalSaleDialog,AutomaticFiscalDialog} from './FiscalPanel';
-import type {FiscalInvoice} from '../lib/fiscal-types';
+import {FiscalPdfActions} from './FiscalDocument';
+import type {FiscalInvoice,FiscalMovementStatus,FiscalMovementStatuses} from '../lib/fiscal-types';
 import PaymentMethodsEditor from './PaymentMethodsEditor';
 import {filterFinanceMovements} from '../lib/finance-view.mjs';
 import {dateRange,weekRange,rangeYears,shiftDate} from '../lib/date-period.mjs';
@@ -35,12 +36,13 @@ const monthNames=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agos
 const display=(cents:number|null)=>cents===null?'Sin desglose':money(cents);
 function fresh(kind:FinanceEntry['kind']):FinanceEntry{return{id:crypto.randomUUID(),date:arToday(),precision:'day',kind,saleScope:'single',title:kind==='sale'?'Venta confirmada':'',category:kind==='sale'?'Ventas':kind==='income'?'Otros ingresos':'Mercadería',notes:'',amountCents:0,payments:[]};}
 export type SaleScannerHandle={scan:(code:string,products?:Catalog["products"])=>void};
-export default function FinancePanel({initialState,catalog=seed as Catalog,onCatalogUpdated,scannerRef,onCreateProduct,suspended=false}:{initialState?:FinanceState;catalog?:Catalog;onCatalogUpdated?:()=>Promise<void>;scannerRef?:React.Ref<SaleScannerHandle>;onCreateProduct?:(code:string)=>void;suspended?:boolean}={}){
+export default function FinancePanel({initialState,catalog=seed as Catalog,onCatalogUpdated,scannerRef,onCreateProduct,suspended=false,active=true}:{initialState?:FinanceState;catalog?:Catalog;onCatalogUpdated?:()=>Promise<void>;scannerRef?:React.Ref<SaleScannerHandle>;onCreateProduct?:(code:string)=>void;suspended?:boolean;active?:boolean}={}){
   const [year,setYear]=useState(Number(arToday().slice(0,4))),[month,setMonth]=useState(arToday().slice(5,7)),[state,setState]=useState<FinanceState>(initialState||(emptyFinance(year) as FinanceState)),[view,setView]=useState('summary'),[loaded,setLoaded]=useState(!!initialState),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[filter,setFilter]=useState(''),[showVoided,setShowVoided]=useState(false);
   const financeBase=useRef(state);
   const printer=usePrinter('dietetica-sur');
   const [billingPrompt,setBillingPrompt]=useState<{entry:FinanceEntry;showReceipt:boolean}|null>(null),[fiscalEntry,setFiscalEntry]=useState<FinanceEntry|null>(null);
-  const [automaticFiscal,setAutomaticFiscal]=useState<{entry:FinanceEntry;invoice:FiscalInvoice|null;error:string}|null>(null),[issuing,setIssuing]=useState(false);
+  const [automaticFiscal,setAutomaticFiscal]=useState<{entry:FinanceEntry;invoice:FiscalInvoice|null;error:string;alreadyAuthorized?:boolean}|null>(null),[issuing,setIssuing]=useState(false);
+  const [fiscalLookup,setFiscalLookup]=useState<{key:string;data?:FiscalMovementStatuses;error?:string}|null>(null);
   const issuingRef=useRef(false);
   const [saleStep,setSaleStep]=useState<'products'|'checkout'>('products'),[receiptAfterSave,setReceiptAfterSave]=useState(false);
   const [remoteEntry,setRemoteEntry]=useState<FinanceEntry|null>(null);
@@ -76,11 +78,11 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
   const draftRef=useRef(editing);draftRef.current=editing;
   const paymentsRef=useRef(payments);paymentsRef.current=payments;
   const [unknownCode,setUnknownCode]=useState<string|null>(null);
-  useDialog(unknownCode?'unknown-code':editing&&!suspended?'finance-entry':false);
+  useDialog(unknownCode?'unknown-code':editing&&!suspended?'finance-entry':billingPrompt?'billing-prompt':false);
   function scanCode(code:string,products=catalog.products){
     try{
       if(!loaded)throw Error('Esperá a que se carguen los datos de ventas.');
-      if(busy||issuing||billingPrompt||receipt||resetOpen)throw Error('Terminá la operación abierta antes de escanear otra venta.');
+      if(busy||issuing||billingPrompt||fiscalEntry||automaticFiscal||receipt||resetOpen)throw Error('Terminá la operación abierta antes de escanear otra venta.');
       const old=draftRef.current;
       if(old&&(old.kind!=='sale'||old.createdAt||old.source||old.saleScope==='daily'||saleMode==='amount'))throw Error('Terminá o cerrá el movimiento abierto antes de iniciar una venta con la lectora.');
       const entry=old||fresh('sale');
@@ -100,7 +102,7 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
   }
   useImperativeHandle(scannerRef,()=>({scan:scanCode}));
   async function load(targetYear=year){setBusy(true);setError('');try{const data=await api(`admin/finance?year=${targetYear}`) as FinanceState;financeBase.current=data;setState(data);setLoaded(true);setRangeReload(value=>value+1);}catch(e){setError((e as Error).message);setLoaded(false);}finally{setBusy(false);}}
-  useEffect(()=>{if(!initialState)void load(year);},[year,initialState]);
+  useEffect(()=>{if(!initialState&&(active||!loaded))void load(year);},[year,initialState,active]);
   useEffect(()=>{const before=(e:BeforeUnloadEvent)=>{if(issuing||busy||editing&&(editing.kind!=='sale'||!!editing.createdAt||!!editing.source||!!draftError)){e.preventDefault();}};window.addEventListener('beforeunload',before);return()=>window.removeEventListener('beforeunload',before);},[editing,issuing,busy,draftError]);
   async function command(data:Record<string,unknown>,message:string){setBusy(true);setError('');setNotice('');try{
     const target=String((data.entry as FinanceEntry|undefined)?.id||data.id||''),targeted=['saveEntry','voidEntry','restoreEntry'].includes(String(data.action));
@@ -175,7 +177,7 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
     try{
       const result=await api(`admin/fiscal?year=${entry.date.slice(0,4)}`,{method:'POST',body:JSON.stringify({action:'issue',saleId:entry.id,generation:state.generation||'legacy',automatic:true})});
       if(result.invoice?.status!=='authorized')throw Error('ARCA todavía no confirmó la autorización de esta factura.');
-      setAutomaticFiscal({entry,invoice:result.invoice,error:''});
+      setAutomaticFiscal({entry,invoice:result.invoice,error:'',alreadyAuthorized:result.alreadyAuthorized});
     }catch(e){setAutomaticFiscal({entry,invoice:null,error:(e as Error).message});}
     finally{issuingRef.current=false;setIssuing(false);}
   }
@@ -187,6 +189,25 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
   const newEntryDate=isDaily?dayDate:isRange?arToday():year===Number(arToday().slice(0,4))?arToday():`${year}-01-01`;
   const resetPhrase=resetScope==='all'?'BORRAR TODA LA GESTION':`BORRAR ${year}`;
   const entries:FinanceEntry[]=filterFinanceMovements(isRange?reportStates:state,{period:isRange&&selectedRange?selectedRange:isDaily?dayDate:month,kind:movementKind,query:filter,showVoided});
+  const fiscalYears=isRange&&selectedRange?rangeYears(selectedRange):[year];
+  const generation=state.generation||'legacy';
+  const invoiceScope=active&&loaded&&view==='entries'&&rangeReady&&!rangeError&&entries.some(entry=>entry.kind==='sale')
+    ?`admin/fiscal?scope=movements&year=${fiscalYears[0]}&through=${fiscalYears.at(-1)}&generation=${encodeURIComponent(generation)}`:'';
+  const lookupKey=`${invoiceScope}/${state.version}/${rangeReload}`;
+  useEffect(()=>{
+    if(!invoiceScope)return;
+    const controller=new AbortController();
+    api(invoiceScope,{signal:controller.signal})
+      .then(data=>{if(!controller.signal.aborted)setFiscalLookup({key:lookupKey,data});})
+      .catch(error=>{if(!controller.signal.aborted)setFiscalLookup({key:lookupKey,error:error.message});});
+    return()=>controller.abort();
+  },[invoiceScope,lookupKey]);
+  const fiscalResult=invoiceScope&&fiscalLookup?.key===lookupKey?fiscalLookup:null;
+  const fiscalBySale=new Map<string,FiscalMovementStatus[]>();
+  for(const record of fiscalResult?.data?.records||[]){
+    const key=`${record.year}/${record.saleId}`;
+    fiscalBySale.set(key,[...(fiscalBySale.get(key)||[]),record]);
+  }
   const discrepancies=annual.months.filter(m=>m.reference&&m.source==='daily'&&m.daily.grossCents>0&&Math.abs(m.referenceDifferenceCents||0)>1);
   const selected=isDaily||isRange||month==='all'?null:monthReport(state,Number(month));
   const periodLabel=isRange?(selectedRange?`${periodMode==='week'?'Semana · ':''}${selectedRange.from.split('-').reverse().join('/')} al ${selectedRange.to.split('-').reverse().join('/')}`:'Elegí las fechas'):isDaily?dayDate.split('-').reverse().join('/'):month==='all'?String(year):`${monthNames[Number(month)-1]} ${year}`;
@@ -206,7 +227,73 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
     {!isRange&&discrepancies.length>0&&<div className="warning-box"><strong>Hay diferencias con el presupuesto importado.</strong><p>El total utiliza el registro diario. Revisá la conciliación de cada mes:</p>{discrepancies.map(m=><button key={m.month} className="text-link" onClick={()=>{setPeriodMode('period');setMonth(m.month.slice(5,7))}}>{monthNames[Number(m.month.slice(5,7))-1]} · diferencia {money(m.referenceDifferenceCents||0)}</button>)}</div>}{isRange&&<button type="button" className="button outline range-view-movements" onClick={()=>setView('entries')}>Ver movimientos de este período</button>}{!isRange&&<div className="finance-annual"><h3>Resumen de {year}</h3><ReportTable label="Resumen anual de ventas y gastos"><table><thead><tr><th>Mes</th><th>Fuente de ventas</th><th>Ingresos netos</th><th>Gastos</th><th>Diferencia</th><th>Presupuesto de gastos</th></tr></thead><tbody>{annual.months.map(m=><tr key={m.month}><td><button className="text-link" onClick={()=>{setPeriodMode('period');setMonth(m.month.slice(5,7))}}>{monthNames[Number(m.month.slice(5,7))-1]}</button></td><td>{m.source==='summary'?'Histórico mensual':'Registro diario'}</td><td>{display(m.netCents)}</td><td>{money(m.expenseCents||0)}</td><td>{display(m.balanceCents)}</td><td>{m.budgetCents?`${money(m.budgetCents)} · ${m.expenseCents>m.budgetCents?'Excedido':'Dentro del previsto'}`:'Sin definir'}</td></tr>)}</tbody><tfoot><tr><th>Total</th><td></td><td>{display(annual.netCents)}</td><td>{display(annual.expenseCents)}</td><td>{display(annual.balanceCents)}</td><td>{display(annual.budgetCents)}</td></tr></tfoot></table></ReportTable><p className="small-note">Saldo inicial del año: {money(state.settings.openingCents)}. Saldo acumulado según registros: {annual.balanceCents===null?'pendiente de completar comisiones':money(state.settings.openingCents+annual.balanceCents)}. Los cobros con tarjeta o QR reflejan el neto calculado; no verifican la acreditación bancaria.</p></div>}
     {!isRange&&!state.entries.length&&!Object.keys(state.monthlySales).length&&<div className="empty-state"><Icon name="leaf" size={30}/><h3>El registro empieza acá.</h3><p>Importá tus dos planillas desde la pestaña Importar Excel o cargá el primer movimiento.</p><button className="button outline" onClick={()=>setView('import')}>Importar las planillas</button></div>}</>}
     {view==='products'&&<ProductSalesReport state={isRange?reportStates:state} period={isRange&&selectedRange?selectedRange:isDaily?dayDate:month} label={periodLabel}/>}
-    {view==='entries'&&<><div className="finance-movement-filter"><div className="finance-movement-types" role="group" aria-label="Tipo de movimiento">{[['all','Todos'],['income','Ingresos'],['expense','Gastos']].map(([value,label])=><button type="button" key={value} aria-pressed={movementKind===value} onClick={()=>setMovementKind(value)}>{label}</button>)}</div><p className="small-note">Ingresos incluye ventas y otros ingresos. <span>{entries.length} {entries.length===1?'movimiento':'movimientos'} · {periodLabel}</span></p></div><div className="finance-entry-tools"><div className="search-box"><Icon name="search"/><input aria-label="Buscar movimientos" placeholder="Descripción, categoría o fecha…" value={filter} onChange={e=>setFilter(e.target.value)}/></div><button className="button outline" disabled={busy} onClick={()=>void beginEntry('income')}>Otro ingreso</button><label className="check-label"><input type="checkbox" checked={showVoided} onChange={e=>setShowVoided(e.target.checked)}/>Ver anulados</label></div><div className="finance-entry-list">{entries.slice(0,300).map(e=>{const t=entryTotals(e);return <article className={`finance-entry ${e.voided?'voided':''}`} key={e.id}><div className="entry-date"><strong>{e.precision==='month'?monthNames[Number(e.date.slice(5,7))-1]:e.date.split('-').reverse().join('/')}</strong><small>{e.precision==='month'?'Importe mensual':e.kind==='sale'&&e.saleScope==='daily'?'Total diario':'Fecha del movimiento'}</small></div><div className="entry-info"><h4>{e.title} {e.voided&&<span>Anulado</span>}</h4><small>{e.category} · {e.kind==='sale'?'Venta confirmada':e.kind==='expense'?'Gasto':'Otro ingreso'}</small>{!!e.items?.length&&<ul className="entry-product-lines">{e.items.map(i=><li key={optionKey(i.productId,i.variantId)}>{[i.name,soldQuantity(i),money(i.totalCents)].filter(Boolean).join(' · ')}</li>)}</ul>}{!!e.stockEffects?.some(effect=>effect.lotAllocations?.length)&&<details><summary>Lotes descontados</summary>{e.stockEffects.map((effect,i)=>effect.lotAllocations?.map(lot=><p key={i+lot.lotId}>{effect.name} · {lot.code} · {lot.quantity} {effect.unit==='g'?'g':'unidades'}{lot.expiresOn?` · vence ${lot.expiresOn.split('-').reverse().join('/')}`:' · sin fecha'}</p>))}</details>}{e.customer&&<p>Cliente: {e.customer}</p>}{e.kind==='sale'&&<p>{e.payments.map(p=>`${paymentLabel(p,state.settings)}: ${money(p.grossCents)}`).join(' · ')}<br/>Comisiones: {money(t.feeCents)} · Neto: {money(t.netCents)}</p>}{e.source&&<small className="entry-source">{e.source}</small>}{e.notes&&<p>{e.notes}</p>}{!!e.history?.length&&<details><summary>Historial ({e.history.length})</summary>{e.history.slice().reverse().map((h,i)=><p key={i}>{new Date(h.at).toLocaleString('es-AR')} · Antes: {h.previous.title}, {money(h.previous.amountCents)}{h.previous.voided?' (anulado)':''}</p>)}</details>}</div><strong className={e.kind==='expense'?'amount-out':'amount-in'}>{e.kind==='expense'?'−':'+'}{money(e.kind==='sale'?t.netCents:e.amountCents)}</strong><div className="entry-buttons">{e.kind==='sale'&&!e.voided&&e.saleScope!=='daily'&&<button className="text-link" disabled={busy} onClick={()=>setReceipt(e)}>Comprobante no fiscal</button>}{e.kind==='sale'&&e.amountCents>0&&!e.voided&&e.saleScope!=='daily'&&<button className="text-link" disabled={busy} onClick={()=>{selectEntrySource(e);setBuyerRequested(false);setFiscalEntry(e);}}>Facturar ARCA</button>}{!e.voided&&<button className="icon-button" disabled={busy} aria-label={`Editar movimiento ${e.title}`} onClick={()=>edit(e,selectEntrySource(e))}><Icon name="edit" size={18}/><span className="mobile-action-label">Editar</span></button>}<button className="text-link" disabled={busy} onClick={()=>{selectEntrySource(e);setPending({id:e.id,restore:!!e.voided});}}>{e.voided?'Restaurar':'Anular'}</button></div></article>;})}</div>{entries.length>300&&<p className="small-note">Se muestran los primeros 300 movimientos. Acotá las fechas o descargá el CSV del año para verlos todos.</p>}{!entries.length&&<div className="empty-state">No hay movimientos para este filtro. Los resúmenes mensuales históricos se muestran en Resumen.</div>}<div className="backup-row"><button className="text-link" onClick={()=>downloadFile(`dietetica-sur-movimientos-${year}.csv`,csvFinance(state),'text/csv;charset=utf-8')}>Exportar movimientos del año CSV</button><button className="text-link" onClick={()=>downloadFile(`dietetica-sur-gestion-${year}.json`,JSON.stringify(state,null,2))}>Descargar respaldo del año</button></div></>}
+    {view==='entries'&&<>
+      <div className="finance-movement-filter">
+        <div className="finance-movement-types" role="group" aria-label="Tipo de movimiento">
+          {[['all','Todos'],['income','Ingresos'],['expense','Gastos']].map(([value,label])=><button type="button" key={value} aria-pressed={movementKind===value} onClick={()=>setMovementKind(value)}>{label}</button>)}
+        </div>
+        <p className="small-note">Ingresos incluye ventas y otros ingresos. <span>{entries.length} {entries.length===1?'movimiento':'movimientos'} · {periodLabel}</span></p>
+      </div>
+      <div className="finance-entry-tools">
+        <div className="search-box"><Icon name="search"/><input aria-label="Buscar movimientos" placeholder="Descripción, categoría o fecha…" value={filter} onChange={e=>setFilter(e.target.value)}/></div>
+        <button className="button outline" disabled={busy} onClick={()=>void beginEntry('income')}>Otro ingreso</button>
+        <label className="check-label"><input type="checkbox" checked={showVoided} onChange={e=>setShowVoided(e.target.checked)}/>Ver anulados</label>
+      </div>
+      {invoiceScope&&!fiscalResult&&<p className="small-note" role="status">Comprobando el estado de las facturas…</p>}
+      {fiscalResult?.error&&<div className="warning-box" role="alert">No se pudo comprobar el estado de las facturas. <button type="button" className="text-link" onClick={()=>setRangeReload(value=>value+1)}>Reintentar consulta</button></div>}
+      <div className="finance-entry-list">{entries.slice(0,300).map(e=>{
+        const totals=entryTotals(e),saleYear=Number(e.date.slice(0,4));
+        const statuses=fiscalBySale.get(`${saleYear}/${e.id}`)||[];
+        const production=statuses.find(record=>record.environment==='production'&&record.status==='authorized');
+        const trial=statuses.find(record=>record.environment==='homologation'&&record.status==='authorized');
+        const invoice=production||trial;
+        const activeRecord=statuses.find(record=>record.environment===fiscalResult?.data?.environment);
+        const pendingInvoice=activeRecord?.status==='pending';
+        const fiscalLocked=statuses.length>0;
+        const eligible=e.kind==='sale'&&e.amountCents>0&&!e.voided&&e.saleScope!=='daily'&&e.precision!=='month';
+        let fiscalAction:string|null=null;
+        if(pendingInvoice)fiscalAction='Consultar factura pendiente';
+        else if(production?.needsRecovery||activeRecord?.needsRecovery)fiscalAction='Completar registro fiscal';
+        else if(eligible&&fiscalResult?.data&&!production&&!activeRecord)fiscalAction='Facturar ARCA';
+        const openFiscal=()=>{setBuyerRequested(false);setFiscalEntry(e);};
+        return <article className={`finance-entry ${e.voided?'voided':''}`} key={`${saleYear}/${e.id}`}>
+          <div className="entry-date">
+            <strong>{e.precision==='month'?monthNames[Number(e.date.slice(5,7))-1]:e.date.split('-').reverse().join('/')}</strong>
+            <small>{e.precision==='month'?'Importe mensual':e.kind==='sale'&&e.saleScope==='daily'?'Total diario':'Fecha del movimiento'}</small>
+          </div>
+          <div className="entry-info">
+            <h4>{e.title} {e.voided&&<span>Anulado</span>}</h4>
+            <small>{e.category} · {e.kind==='sale'?'Venta confirmada':e.kind==='expense'?'Gasto':'Otro ingreso'}</small>
+            {invoice&&<div className="entry-fiscal-tags"><span className={`entry-fiscal-tag ${invoice.environment}`}>
+              {production?'Facturada':'Factura de prueba'} · C {invoice.label}
+            </span></div>}
+            {pendingInvoice&&<div className="entry-fiscal-tags"><span className="entry-fiscal-tag pending">Factura pendiente</span></div>}
+            {!!e.items?.length&&<ul className="entry-product-lines">{e.items.map(i=><li key={optionKey(i.productId,i.variantId)}>{[i.name,soldQuantity(i),money(i.totalCents)].filter(Boolean).join(' · ')}</li>)}</ul>}
+            {!!e.stockEffects?.some(effect=>effect.lotAllocations?.length)&&<details><summary>Lotes descontados</summary>{e.stockEffects.map((effect,i)=>effect.lotAllocations?.map(lot=><p key={i+lot.lotId}>{effect.name} · {lot.code} · {lot.quantity} {effect.unit==='g'?'g':'unidades'}{lot.expiresOn?` · vence ${lot.expiresOn.split('-').reverse().join('/')}`:' · sin fecha'}</p>))}</details>}
+            {e.customer&&<p>Cliente: {e.customer}</p>}
+            {e.kind==='sale'&&<p>{e.payments.map(p=>`${paymentLabel(p,state.settings)}: ${money(p.grossCents)}`).join(' · ')}<br/>Comisiones: {money(totals.feeCents)} · Neto: {money(totals.netCents)}</p>}
+            {e.source&&<small className="entry-source">{e.source}</small>}{e.notes&&<p>{e.notes}</p>}
+            {!!e.history?.length&&<details><summary>Historial ({e.history.length})</summary>{e.history.slice().reverse().map((h,i)=><p key={i}>{new Date(h.at).toLocaleString('es-AR')} · Antes: {h.previous.title}, {money(h.previous.amountCents)}{h.previous.voided?' (anulado)':''}</p>)}</details>}
+          </div>
+          <strong className={e.kind==='expense'?'amount-out':'amount-in'}>{e.kind==='expense'?'−':'+'}{money(e.kind==='sale'?totals.netCents:e.amountCents)}</strong>
+          <div className="entry-buttons">
+            {invoice&&<FiscalPdfActions key={`${invoice.environment}/${invoice.label}`} downloadOnly label={production?'Descargar factura PDF':'Descargar PDF de prueba'} loadInvoice={async()=>{
+              const data=await api(`admin/fiscal?year=${saleYear}&saleId=${encodeURIComponent(e.id)}&generation=${encodeURIComponent(generation)}&environment=${invoice.environment}`);
+              return data.invoice;
+            }}/>}
+            {fiscalAction&&<button type="button" className="text-link" disabled={busy} onClick={openFiscal}>{fiscalAction}</button>}
+            {e.kind==='sale'&&!e.voided&&e.saleScope!=='daily'&&<button type="button" className="text-link" disabled={busy} onClick={()=>setReceipt(e)}>Comprobante no fiscal</button>}
+            {!fiscalLocked&&<>
+              {!e.voided&&<button type="button" className="icon-button" disabled={busy} aria-label={`Editar movimiento ${e.title}`} onClick={()=>edit(e,selectEntrySource(e))}><Icon name="edit" size={18}/><span className="mobile-action-label">Editar</span></button>}
+              <button type="button" className="text-link" disabled={busy} onClick={()=>{selectEntrySource(e);setPending({id:e.id,restore:!!e.voided});}}>{e.voided?'Restaurar':'Anular'}</button>
+            </>}
+          </div>
+        </article>;
+      })}</div>
+      {entries.length>300&&<p className="small-note">Se muestran los primeros 300 movimientos. Acotá las fechas o descargá el CSV del año para verlos todos.</p>}
+      {!entries.length&&<div className="empty-state">No hay movimientos para este filtro. Los resúmenes mensuales históricos se muestran en Resumen.</div>}
+      <div className="backup-row"><button className="text-link" onClick={()=>downloadFile(`dietetica-sur-movimientos-${year}.csv`,csvFinance(state),'text/csv;charset=utf-8')}>Exportar movimientos del año CSV</button><button className="text-link" onClick={()=>downloadFile(`dietetica-sur-gestion-${year}.json`,JSON.stringify(state,null,2))}>Descargar respaldo del año</button></div>
+    </>}
     {view==='import'&&<section className="finance-import"><h3>Traé tus registros de Excel.</h3><p>Se leen en tu dispositivo y se muestra una revisión antes de guardar los movimientos en el panel privado. No se publica el archivo original.</p><div className="settings-grid"><label className="form-label">Año real de los importes<input type="number" min={2020} max={2100} value={importYear} onChange={e=>{setImportYear(Number(e.target.value));setImported(null);setConfirmed(false)}}/></label><label className="form-label">Los ingresos del presupuesto representan<select value={basis} onChange={e=>{setBasis(e.target.value);setImported(null);setConfirmed(false)}}><option value="net">Neto recibido (formato de tu archivo)</option><option value="gross">Bruto, sin descontar comisiones</option></select></label></div><label className="upload-zone"><Icon name="upload" size={30}/><strong>{busy?'Leyendo archivo…':'Seleccionar planilla XLSX'}</strong><span>Registro diario de ventas o Presupuesto mensual/anual · hasta 5 MB</span><input type="file" accept=".xlsx" disabled={busy} onChange={e=>{if(e.target.files?.[0])void importFile(e.target.files[0]);e.target.value='';}}/></label>
     {imported&&<div className="import-review"><strong>{imported.source}</strong><p>{imported.payload.entries.filter(e=>e.kind==='sale').length} registros diarios · {imported.payload.entries.filter(e=>e.kind==='expense').length} gastos · {Object.keys(imported.payload.monthlySales).length} resúmenes mensuales.</p><p>{imported.payload.entries.filter(e=>e.sourceKey&&state.entries.some(old=>old.sourceKey===e.sourceKey)).length} filas ya existentes se omitirán. La reimportación no reemplaza ediciones ni restaura anulaciones.</p><ReportTable label="Vista previa de importación de movimientos"><table><thead><tr><th>Referencia / mes</th><th>Tipo</th><th>Importe</th></tr></thead><tbody>{imported.payload.entries.slice(0,12).map(e=><tr key={e.id}><td>{e.precision==='month'?e.date.slice(0,7):e.date} · {e.title}</td><td>{e.kind==='sale'?'Bruto diario':'Gasto mensual'}</td><td>{money(e.amountCents)}</td></tr>)}{Object.entries(imported.payload.monthlySales).map(([m,s])=><tr key={m}><td>{m}</td><td>Resumen {s.basis==='net'?'neto':'bruto'}</td><td>{money(s.amountCents)}</td></tr>)}</tbody></table></ReportTable>{imported.payload.entries.length>12&&<small>Vista de las primeras 12 filas. El total de filas de arriba corresponde al archivo completo.</small>}{imported.warnings.length>0&&<div className="warning-box"><ul>{imported.warnings.slice(0,20).map((w,i)=><li key={i}>{w}</li>)}</ul></div>}{imported.kind==='sales'&&<><p className="small-note">Las comisiones de estas filas se conservan según el archivo y no cambian los medios de pago activos.</p><label className="check-label"><input type="checkbox" checked={preferDaily} onChange={e=>setPreferDaily(e.target.checked)}/>Usar el registro diario en los meses coincidentes; conservar el resumen mensual solo como referencia.</label></>}<label className="check-label"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>Revisé el año, los importes, la interpretación de ingresos y las filas que se van a incorporar.</label><button className="button primary" disabled={busy||!confirmed} onClick={async()=>{if(await command({action:'import',payload:imported.payload,applyRates:false,preferDaily:imported.kind==='sales'&&preferDaily},'Importación guardada. Revisá las diferencias entre el diario y los resúmenes.')){setImported(null);setConfirmed(false);setView('summary');setMonth('all')}}}>Importar al registro privado <Icon name="check"/></button></div>}
     <details><summary>Restaurar un respaldo JSON del año</summary><p>Reemplaza el registro del año seleccionado. Descargá antes un respaldo actual. El stock físico no se restaura ni recalcula con este archivo: revisalo en Stock después de restaurar.</p><button className="text-link" onClick={()=>downloadFile(`dietetica-sur-gestion-${year}.json`,JSON.stringify(state,null,2))}>Descargar respaldo actual</button><label className="form-label">Seleccionar respaldo<input type="file" accept=".json" onChange={async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;try{if(file.size>2500000)throw new Error('El respaldo debe pesar menos de 2,5 MB.');const data=JSON.parse(await file.text());if(data.year!==year)throw new Error('Elegí el año del respaldo en el panel.');setRestoreData(data);}catch(e){setError((e as Error).message);}}}/></label>{restoreData&&<div className="warning-box"><p>Vas a reemplazar {state.entries.length} movimientos por {restoreData.entries?.length||0} del respaldo de {year}.</p><button className="button outline" disabled={busy} onClick={async()=>{if(await command({action:'restore',data:restoreData},'Respaldo restaurado.'))setRestoreData(null)}}>Confirmar reemplazo del año</button><button className="text-link" onClick={()=>setRestoreData(null)}>Cancelar</button></div>}</details></section>}
@@ -223,7 +310,7 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
 </section></div>)}
     {summaryEditing&&<div className="modal-overlay"><section className="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="summary-title"><h2 id="summary-title">Corregir resumen histórico</h2><p>{summaryEditing.month}. El importe se usará en los totales únicamente si ese mes tiene seleccionada la fuente Resumen histórico.</p><form onSubmit={async e=>{e.preventDefault();try{if(await command({action:'summary',summary:{month:summaryEditing.month,amountCents:amountCents(summaryEditing.value),basis:summaryEditing.basis}},'Resumen histórico corregido.'))setSummaryEditing(null);}catch(e){setError((e as Error).message)}}}>{error&&<div className="error-box" role="alert">{error}</div>}<label className="form-label">Importe mensual ($)<input required inputMode="decimal" value={summaryEditing.value} onChange={e=>setSummaryEditing({...summaryEditing,value:e.target.value})}/></label><label className="form-label">Interpretación<select value={summaryEditing.basis} onChange={e=>setSummaryEditing({...summaryEditing,basis:e.target.value})}><option value="net">Neto recibido</option><option value="gross">Bruto, comisiones pendientes</option></select></label><div className="modal-actions"><button type="button" className="button outline" disabled={busy} onClick={()=>setSummaryEditing(null)}>Cancelar</button><button className="button primary" disabled={busy}>Guardar corrección</button></div></form></section></div>}
     {billingPrompt&&<div className="modal-overlay fiscal-overlay"><section className="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="billing-prompt-title"><h2 id="billing-prompt-title">¿Facturar esta venta con ARCA?</h2><p>Venta guardada por <strong>{money(billingPrompt.entry.amountCents)}</strong>.</p><div className="modal-actions"><button type="button" className="button primary" disabled={issuing} onClick={()=>void issueAutomatically(billingPrompt.entry)}>Sí, facturar</button><button type="button" className="button outline" onClick={()=>{if(billingPrompt.showReceipt||printer.settings.enabled&&printer.settings.askAfterSale)setReceipt(billingPrompt.entry);setBillingPrompt(null);}}>No</button></div><button type="button" className="text-link" onClick={()=>{setBuyerRequested(true);setFiscalEntry(billingPrompt.entry);setBillingPrompt(null);}}>Ingresar CUIT/DNI del cliente antes de facturar</button></section></div>}
-    {automaticFiscal&&<AutomaticFiscalDialog entry={automaticFiscal.entry} invoice={automaticFiscal.invoice} busy={issuing} error={automaticFiscal.error} onRetry={()=>void issueAutomatically(automaticFiscal.entry)} onManual={()=>{setBuyerRequested(true);setFiscalEntry(automaticFiscal.entry);setAutomaticFiscal(null);}} onClose={()=>{setAutomaticFiscal(null);void load();}}/>}
+    {automaticFiscal&&<AutomaticFiscalDialog entry={automaticFiscal.entry} invoice={automaticFiscal.invoice} busy={issuing} alreadyAuthorized={automaticFiscal.alreadyAuthorized} error={automaticFiscal.error} onRetry={()=>void issueAutomatically(automaticFiscal.entry)} onManual={()=>{setBuyerRequested(true);setFiscalEntry(automaticFiscal.entry);setAutomaticFiscal(null);}} onClose={()=>{setAutomaticFiscal(null);void load();}}/>}
     {fiscalEntry&&<FiscalSaleDialog initialBuyer={buyerRequested} entry={fiscalEntry} year={Number(fiscalEntry.date.slice(0,4))} generation={state.generation||'legacy'} onClose={()=>{setFiscalEntry(null);void load();}}/>}
     {receipt&&<ReceiptDialog afterSale entry={receipt} settings={catalog.settings} onClose={()=>setReceipt(null)}/>}
     {pending&&<div className="modal-overlay"><section className="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="void-title"><h2 id="void-title">{pending.restore?'¿Restaurar movimiento?':'¿Anular movimiento?'}</h2><p>{pending.restore?'Volverá a incluirse en los totales y se descontará nuevamente el stock que corresponda.':'Se conservará el historial, dejará de incluirse en los totales y se devolverá el stock que haya descontado. Podés restaurarlo después.'}</p><div className="modal-actions"><button className="button outline" disabled={busy} onClick={()=>setPending(null)}>Cancelar</button><button className="button primary" disabled={busy} onClick={async()=>{if(await command({action:pending.restore?'restoreEntry':'voidEntry',id:pending.id},pending.restore?'Movimiento restaurado.':'Movimiento anulado.'))setPending(null)}}>{pending.restore?'Restaurar':'Anular movimiento'}</button></div></section></div>}

@@ -750,3 +750,44 @@ body:has(.admin-shell .modal-overlay) { overflow: hidden; }
  .sale-more-actions button{width:100%;min-height:44px;border:0;border-radius:6px;background:#fff4f1;color:#903d30;text-align:left;padding:10px}
  .coupon-editor,.coupon-enable-form{padding:16px}.coupon-enable-form .button{width:100%}
 }
+
+.entry-fiscal-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.entry-fiscal-tag {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: #e8f2e6;
+  color: #214c31;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.entry-fiscal-tag.homologation, .entry-fiscal-tag.pending { background: #f9efdc; color: #714a16; }
+.entry-buttons .fiscal-pdf-actions { min-width: 0; max-width: 100%; }
+.admin-shell .entry-buttons .fiscal-pdf-actions .button { min-height: 44px; padding: 8px 12px; font-size: 13px; }
+
+@media (max-width: 760px) {
+  html:has(.admin-shell .modal-overlay) { overflow: hidden; }
+  .admin-shell { -webkit-text-size-adjust: 100%; }
+  .admin-shell .modal-overlay:not(.admin-editor-overlay) {
+    inset: var(--dialog-viewport-top, 0px) 0 auto;
+    height: 100vh;
+    height: var(--dialog-viewport-height, 100dvh);
+  }
+  .admin-shell .modal-overlay:not(.admin-editor-overlay) > :is(.product-editor, .confirm-modal, .price-adjustment-modal, .receipt-modal) {
+    max-height: 100%;
+    min-inline-size: 0;
+  }
+  .admin-shell :is(.finance-controls, .web-orders-panel, .modal-overlay) :is(input, select, textarea):not([type=checkbox], [type=radio], [type=file]) {
+    font-size: 16px;
+    min-inline-size: 0;
+  }
+  .admin-shell :is(input[type=date], input[type=month]) { display: block; inline-size: 100%; min-inline-size: 0; }
+  .admin-shell :is(input[type=date], input[type=month])::-webkit-date-and-time-value { text-align: start; min-height: 1.4em; }
+  .admin-shell .fiscal-modal > .drawer-head { gap: 12px; align-items: flex-start; }
+  .admin-shell .fiscal-modal > .drawer-head > .button { flex-shrink: 0; }
+  .admin-shell .entry-buttons .fiscal-pdf-actions { grid-column: 1 / -1; }
+  .admin-shell .entry-buttons .fiscal-pdf-actions .button { width: 100%; }
+}

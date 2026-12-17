@@ -23,3 +23,27 @@ test('consultar facturas requiere sesión y rechaza filtros inválidos sin emiti
  for(const query of ['environment=otro','from=2026-12-20&to=2026-12-01','from=2026-02-30&to=2026-03-01'])await assert.rejects(()=>fiscalApi(request(query),services,{config}),e=>e.status===400);
  assert.equal(services.catalog.rows.size,0);
 });
+
+test('Movimientos cruza año de venta, ambiente y gestión, y muestra una emisión pendiente',async()=>{
+ const services={fiscal:memory(),catalog:memory()};
+ const production={...record('production','2026-01-02',51),saleId:'sale-old',year:2025,generation:'current'};
+ const trial={...record('trial','2025-12-31',19,'homologation'),saleId:'sale-old',year:2025,generation:'current'};
+ const stale={...production,key:'stale',saleId:'stale',generation:'archived'};
+ const otherYear={...production,key:'other-year',saleId:'recent',year:2026};
+ const pending={key:'pending',saleId:'waiting',year:2025,generation:'current',environment:'production'};
+ await services.fiscal.setJSON('ledger/production/2026',{records:[production,stale,otherYear]});
+ await services.fiscal.setJSON('ledger/homologation/2025',{records:[trial]});
+ await services.catalog.setJSON('catalog',{fiscalPending:pending});
+ const route=new Request('https://sur.test/api/admin/fiscal?year=2025&scope=movements&generation=current');
+ const req=new Request(route,{headers:{cookie:sessionCookie(route).split(';')[0]}});
+ const data=await(await fiscalApi(req,services,{config})).json();
+ assert.deepEqual(data.records,[
+  {saleId:'sale-old',year:2025,environment:'homologation',status:'authorized',label:'00002-00000019',needsRecovery:false},
+  {saleId:'sale-old',year:2025,environment:'production',status:'authorized',label:'00002-00000051',needsRecovery:false},
+  {saleId:'waiting',year:2025,environment:'production',status:'pending',label:null,needsRecovery:true},
+ ]);
+ await services.fiscal.setJSON(pending.key,{...production,...pending});
+ const recovered=(await(await fiscalApi(req,services,{config})).json()).records.find(row=>row.saleId==='waiting');
+ assert.equal(recovered.status,'authorized');
+ assert.equal(recovered.needsRecovery,true);
+});

@@ -31,6 +31,25 @@ test('emisión automática usa consumidor final y los datos guardados sin pedir 
  assert.equal(invoice.status,'authorized');assert.equal(invoice.totalCents,sale.amountCents);assert.deepEqual(invoice.buyer,anonymousConsumerFinal());assert.equal(client.calls,1);
  await fiscalApi(request(automatic),services,{config,client});assert.equal(client.calls,1);
 });
+test('una prueba permite emitir la factura real y la autorización real cierra nuevas emisiones',async()=>{
+ const services=await setup(),trial=clientMock(),production=clientMock();
+ const productionConfig={...config,environment:'production',pointOfSale:2};
+ const trialInvoice=(await(await fiscalApi(request(issue),services,{config,client:trial})).json()).invoice;
+ const realInvoice=(await(await fiscalApi(request(issue),services,{config:productionConfig,client:production})).json()).invoice;
+ const repeat=(await(await fiscalApi(request(issue),services,{config:productionConfig,client:production})).json());
+ assert.equal(repeat.alreadyAuthorized,true);
+ assert.deepEqual(repeat.invoice,realInvoice);
+ const switched=(await(await fiscalApi(request(issue),services,{config:{...config,pointOfSale:20},client:trial})).json());
+ assert.equal(switched.alreadyAuthorized,true);
+ assert.deepEqual(switched.invoice,realInvoice);
+ assert.equal(trial.calls,1);
+ assert.equal(production.calls,1);
+ const route=`https://sur.test/api/admin/fiscal?year=${year}&saleId=${sale.id}`;
+ const normal=(await(await fiscalApi(request(null,route),services,{config})).json()).invoice;
+ const trialPdf=(await(await fiscalApi(request(null,route+'&environment=homologation'),services,{config:productionConfig})).json()).invoice;
+ assert.deepEqual(normal,realInvoice);
+ assert.deepEqual(trialPdf,trialInvoice);
+});
 test('el umbral de identificación se comprueba en el servidor antes de reservar numeración',async()=>{
  const services=await setup(),client=clientMock();let numberCalls=0;client.lastNumber=async()=>{numberCalls++;return 0;};
  await services.finance.setJSON(`year-${year}`,{...emptyFinance(year),version:'v',entries:[{...sale,amountCents:consumerFinalIdentificationThresholdCents}]});
