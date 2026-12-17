@@ -281,11 +281,11 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
               const data=await api(`admin/fiscal?year=${saleYear}&saleId=${encodeURIComponent(e.id)}&generation=${encodeURIComponent(generation)}&environment=${invoice.environment}`);
               return data.invoice;
             }}/>}
-            {fiscalAction&&<button type="button" className="text-link" disabled={busy} onClick={openFiscal}>{fiscalAction}</button>}
-            {e.kind==='sale'&&!e.voided&&e.saleScope!=='daily'&&<button type="button" className="text-link" disabled={busy} onClick={()=>setReceipt(e)}>Comprobante no fiscal</button>}
+            {fiscalAction&&<button type="button" className="button outline entry-document-action" disabled={busy} onClick={openFiscal}>{fiscalAction}</button>}
+            {e.kind==='sale'&&!e.voided&&e.saleScope!=='daily'&&<button type="button" className="button outline entry-document-action" disabled={busy} onClick={()=>setReceipt(e)}>Comprobante no fiscal</button>}
             {!fiscalLocked&&<>
-              {!e.voided&&<button type="button" className="icon-button" disabled={busy} aria-label={`Editar movimiento ${e.title}`} onClick={()=>edit(e,selectEntrySource(e))}><Icon name="edit" size={18}/><span className="mobile-action-label">Editar</span></button>}
-              <button type="button" className="text-link" disabled={busy} onClick={()=>{selectEntrySource(e);setPending({id:e.id,restore:!!e.voided});}}>{e.voided?'Restaurar':'Anular'}</button>
+              {!e.voided&&<button type="button" className="button outline" disabled={busy} aria-label={`Editar movimiento ${e.title}`} onClick={()=>edit(e,selectEntrySource(e))}><Icon name="edit" size={16}/>Editar</button>}
+              <button type="button" className="button outline" disabled={busy} onClick={()=>{selectEntrySource(e);setPending({id:e.id,restore:!!e.voided});}}>{e.voided?'Restaurar':'Anular'}</button>
             </>}
           </div>
         </article>;

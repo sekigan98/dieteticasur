@@ -56,8 +56,6 @@
 .admin-shell .finance-controls { flex-wrap: wrap; }
 .admin-shell .finance-controls > label { min-width: 0; }
 .admin-shell .finance-actions { flex-wrap: wrap; }
-.admin-shell .finance-entry .entry-buttons { min-width: 0; }
-.admin-shell .finance-entry .entry-buttons .text-link { white-space: normal; }
 .admin-shell .finance-table-scroll { overscroll-behavior-x: contain; }
 .admin-shell .finance-table-scroll table { font-size: 12px; }
 .admin-shell .finance-table-scroll th { font-size: 11px; }
@@ -243,8 +241,6 @@ body:has(.admin-shell .modal-overlay) { overflow: hidden; }
   .admin-shell .finance-entry { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .admin-shell .finance-entry > * { grid-column: 1; min-width: 0; }
   .admin-shell .finance-entry .entry-date { flex-wrap: wrap; gap: 4px 12px; }
-  .admin-shell .finance-entry .entry-buttons { justify-content: flex-start; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
-  .admin-shell .finance-entry .entry-buttons .text-link { padding: 6px 10px; font-size: 12px; border: 1px solid var(--line); border-radius: 6px; }
   .admin-shell .finance-entry-tools { display: flex; flex-wrap: wrap; }
   .admin-shell .finance-entry-tools > .button { flex: 1 1 120px; }
   .admin-shell .table-scroll-hint { display: block; margin: 8px 0; font-size: 12px; color: var(--muted); }
@@ -434,8 +430,6 @@ body:has(.admin-shell .modal-overlay) { overflow: hidden; }
   .admin-shell .sale-product-results small { font-size: 12px; }
   .admin-shell .sale-items-editor h3 { font-size: 23px; }
   .admin-shell .finance-entry { background: white; border-radius: 10px; padding: 16px; }
-  .admin-shell .finance-entry > .entry-buttons { display: grid; grid-template-columns: minmax(0, 1fr); max-width: none; grid-column: 1 / -1; gap: 8px; }
-  .admin-shell .entry-buttons .text-link { border: 1px solid var(--line); border-radius: 6px; padding: 10px; font-size: 13px; text-align: center; }
 }
 
 @media screen and (max-width: 760px) {
@@ -448,8 +442,6 @@ body:has(.admin-shell .modal-overlay) { overflow: hidden; }
   .admin-shell .stock-scope-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .admin-shell .category-create { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
   .admin-shell .category-create > .button { width: auto; max-width: 126px; padding: 10px 12px; font-size: 13px; min-height: 49px; }
-  .admin-shell .finance-entry > .entry-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .admin-shell .entry-buttons .icon-button { width: 100%; height: 100%; min-height: 44px; display: flex; gap: 8px; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; }
 }
 /* Settings are grouped without discarding edits when a section is collapsed. */
 .admin-shell .settings-intro { margin-bottom: 24px; max-width: 720px; }
@@ -765,8 +757,31 @@ body:has(.admin-shell .modal-overlay) { overflow: hidden; }
   overflow-wrap: anywhere;
 }
 .entry-fiscal-tag.homologation, .entry-fiscal-tag.pending { background: #f9efdc; color: #714a16; }
+.admin-shell .finance-entry > .entry-buttons {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  max-width: none;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
 .entry-buttons .fiscal-pdf-actions { min-width: 0; max-width: 100%; }
-.admin-shell .entry-buttons .fiscal-pdf-actions .button { min-height: 44px; padding: 8px 12px; font-size: 13px; }
+.admin-shell .entry-buttons .button {
+  min-height: 44px;
+  padding: 8px 12px;
+  max-width: 100%;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 761px) {
+  .admin-shell .finance-entry { grid-template-columns: 105px minmax(0, 1fr) auto; }
+}
 
 @media (max-width: 760px) {
   html:has(.admin-shell .modal-overlay) { overflow: hidden; }
@@ -788,6 +803,11 @@ body:has(.admin-shell .modal-overlay) { overflow: hidden; }
   .admin-shell :is(input[type=date], input[type=month])::-webkit-date-and-time-value { text-align: start; min-height: 1.4em; }
   .admin-shell .fiscal-modal > .drawer-head { gap: 12px; align-items: flex-start; }
   .admin-shell .fiscal-modal > .drawer-head > .button { flex-shrink: 0; }
-  .admin-shell .entry-buttons .fiscal-pdf-actions { grid-column: 1 / -1; }
-  .admin-shell .entry-buttons .fiscal-pdf-actions .button { width: 100%; }
+  .admin-shell .finance-entry > .entry-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  .admin-shell .entry-buttons > :is(.fiscal-pdf-actions, .entry-document-action, :only-child) { grid-column: 1 / -1; }
+  .admin-shell .entry-buttons .button { width: 100%; }
 }
