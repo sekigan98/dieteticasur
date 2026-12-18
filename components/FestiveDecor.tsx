@@ -1,5 +1,5 @@
 'use client';
-import {useId} from 'react';
+import {useEffect,useId,useRef,useState} from 'react';
 import type {CSSProperties} from 'react';
 import type {Settings} from '../lib/types';
 
@@ -37,14 +37,69 @@ function ParticleShape({kind,index}:{kind:ParticleKind;index:number}){
   return <svg viewBox="0 0 16 22" fill="currentColor" aria-hidden="true"><path d="M8 1C-5 8 2 21 10 21 17 15 17 7 8 1Z"/><path d="M8 5q-3 7 1 12" stroke="#fff8ed" strokeWidth=".6" opacity=".7"/></svg>;
 }
 
-export default function FestiveDecor({settings,contained=false}:{settings:Settings;contained?:boolean}){
-  const f=settings.festivity;if(!f||f.theme==='off'||!f.animations)return null;
+const bandHeight=900;
+type ParticleBand={index:number;phase:number};
+
+function particles(theme:string,contained:boolean,band?:ParticleBand){
   const count=contained?22:32;
-  return <div className={`festive-decoration festive-${f.theme} is-animated ${contained?'is-contained':''}`} aria-hidden="true">{Array.from({length:count},(_,i)=>{
-    const kind:ParticleKind=f.theme==='christmas'?'snow':f.theme==='newyear'?'star':f.theme==='halloween'?(i%5===0?'bat':'star'):f.theme==='national'?'confetti':'petal';
+  const index=band?.index??0;
+  return Array.from({length:count},(_,i)=>{
+    const kind:ParticleKind=theme==='christmas'?'snow':theme==='newyear'?'star':theme==='halloween'?(i%5===0?'bat':'star'):theme==='national'?'confetti':'petal';
     const size=kind==='snow'?(i%4===0?3.8+i%3*.4:7.5+i%5*1.15):kind==='star'?2.2+i%5*.45:kind==='bat'?11+i%3:kind==='confetti'?3+i%3*.4:4+i%4*.6;
     const duration=(contained?12:20)+i%7*2.1;
-    const style={left:`${(i*17.39+3)%98}%`,width:`${size}px`,height:`${kind==='confetti'?size*1.6:size}px`,animationDuration:`${duration}s`,animationDelay:`${-(i*2.31+1)%duration}s`,'--drift':`${(i%2?1:-1)*(8+i%4*5)}px`,'--particle-opacity':`${kind==='snow' ? .45+i%5*.075 : .32+i%5*.065}`,'--sway-duration':`${3+i%4*.8}s`,'--twinkle-duration':`${3.8+i%4*.9}s`} as CSSProperties;
+    const phase=((band?.phase??0)+index*7.13+i*2.31+1)%duration;
+    const style={left:`${(i*17.39+index*12.83+3)%98}%`,width:`${size}px`,height:`${kind==='confetti'?size*1.6:size}px`,animationDuration:`${duration}s`,animationDelay:`${-phase}s`,'--drift':`${(i%2?1:-1)*(8+i%4*5)}px`,'--particle-opacity':`${kind==='snow' ? .45+i%5*.075 : .32+i%5*.065}`,'--sway-duration':`${3+i%4*.8}s`,'--twinkle-duration':`${3.8+i%4*.9}s`} as CSSProperties;
     return <span className={`festive-particle particle-${kind} particle-tone-${i%3}`} key={i} style={style}><span className="festive-particle-drift"><ParticleShape kind={kind} index={i}/></span></span>;
-  })}</div>;
+  });
+}
+
+export default function FestiveDecor({settings,contained=false}:{settings:Settings;contained?:boolean}){
+  const theme=settings.festivity?.theme;
+  const active=!!theme&&theme!=='off'&&settings.festivity?.animations===true;
+  const layer=useRef<HTMLDivElement>(null);
+  const [bands,setBands]=useState<ParticleBand[]>([]);
+
+  useEffect(()=>{
+    const node=layer.current;
+    if(!node||!active||contained)return;
+    let first=-1,last=-1,frame=0;
+
+    function updateBands(){
+      frame=0;
+      if(!node)return;
+      const {top,height}=node.getBoundingClientRect();
+      const start=Math.max(0,Math.floor(-top/bandHeight)-1);
+      const end=Math.min(Math.ceil(height/bandHeight)-1,Math.floor((window.innerHeight-top)/bandHeight)+1);
+      if(start===first&&end===last)return;
+      first=start;
+      last=end;
+      // Conservá la fase de las bandas existentes e iniciá las nuevas en el tiempo actual.
+      const phase=performance.now()/1000;
+      setBands(current=>Array.from({length:Math.max(0,end-start+1)},(_,offset)=>{
+        const index=start+offset;
+        return current.find(band=>band.index===index)??{index,phase};
+      }));
+    }
+
+    function schedule(){
+      if(!frame)frame=requestAnimationFrame(updateBands);
+    }
+
+    updateBands();
+    const resize=typeof ResizeObserver==='undefined'?null:new ResizeObserver(schedule);
+    resize?.observe(node);
+    window.addEventListener('scroll',schedule,{passive:true});
+    window.addEventListener('resize',schedule);
+    return()=>{
+      resize?.disconnect();
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll',schedule);
+      window.removeEventListener('resize',schedule);
+    };
+  },[active,contained]);
+
+  if(!active||!theme)return null;
+  return <div ref={layer} className={`festive-decoration festive-${theme} is-animated ${contained?'is-contained':''}`} aria-hidden="true" style={contained?undefined:{'--fall-distance':`${bandHeight}px`} as CSSProperties}>
+    {contained?particles(theme,true):bands.map(band=><div className="festive-band" key={band.index} style={{top:band.index*bandHeight,height:bandHeight}}>{particles(theme,false,band)}</div>)}
+  </div>;
 }

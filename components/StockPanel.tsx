@@ -4,12 +4,13 @@ import type {Catalog,Product} from '../lib/types';
 import {filterAdminProducts} from '../lib/sales.mjs';
 import {productCategories} from '../lib/product-options.mjs';
 import {stockInfo,stockSummary} from '../lib/stock.mjs';
+import QuantityInput from './QuantityInput';
 
 function StockQuantity({value,label,accessibleLabel=label,onApply}:{value:number;label:string;accessibleLabel?:string;onApply:(quantity:number)=>void}){
-  const [draft,setDraft]=useState(String(value));
-  return <form className="stock-quantity-form" onSubmit={e=>{e.preventDefault();onApply(Number(draft));}}>
-    <label className="form-label">{label}<input aria-label={accessibleLabel} type="number" inputMode="numeric" required min={0} max={1000000000} step={1} value={draft} onChange={e=>setDraft(e.target.value)}/></label>
-    <button className="button outline" type="submit" disabled={draft!==''&&Number(draft)===value}>Aplicar cantidad</button>
+  const [draft,setDraft]=useState(value);
+  return <form className="stock-quantity-form" onSubmit={e=>{e.preventDefault();onApply(draft);}}>
+    <label className="form-label">{label}<QuantityInput aria-label={accessibleLabel} required min={0} max={1000000000} step={1} value={draft} onQuantityChange={setDraft}/></label>
+    <button className="button outline" type="submit" disabled={draft===value}>Aplicar cantidad</button>
   </form>;
 }
 function stockState(p:Product){

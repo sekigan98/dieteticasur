@@ -14,7 +14,21 @@ type SaleLineInput={productId:string;variantId?:string;quantity:number;manual?:b
 function SaleQuantityInput({item,onChange}:{item:SaleItem;onChange:(quantity:number)=>string|null}){
  const [value,setValue]=useState(String(item.quantity));const input=useRef<HTMLInputElement>(null);
  useEffect(()=>{setValue(String(item.quantity));input.current?.setCustomValidity('');},[item.quantity]);
- return <input ref={input} className={item.basis==='weight'?'sale-weight-quantity':''} aria-label={`Cantidad vendida de ${item.name}`} type="number" inputMode="numeric" enterKeyHint="done" required min={1} max={item.basis==='weight'?100000:10000} step={1} value={value} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur();}}} onChange={e=>{const field=e.currentTarget;setValue(field.value);field.setCustomValidity('');if(field.value!==''&&field.validity.valid)field.setCustomValidity(onChange(field.valueAsNumber)||'');}}/>;
+ return <input ref={input} className={item.basis==='weight'?'sale-weight-quantity':''} aria-label={`Cantidad vendida de ${item.name}`} type="number" inputMode="numeric" enterKeyHint="done" required min={1} max={item.basis==='weight'?100000:10000} step={1} value={value}
+  onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();event.currentTarget.blur();}}}
+  onChange={event=>{
+   const field=event.currentTarget;
+   setValue(field.value);
+   field.setCustomValidity('');
+   if(field.value!==''&&field.validity.valid)field.setCustomValidity(onChange(field.valueAsNumber)||'');
+  }}
+  onBlur={event=>{
+   const field=event.currentTarget;
+   if(field.value===''||field.valueAsNumber===0){
+    setValue('1');
+    field.setCustomValidity(onChange(1)||'');
+   }
+  }}/>;
 }
 function ManualSaleLine({item,onChange,onRemove}:{item:SaleItem;onChange:(item:SaleItem)=>string|null;onRemove:()=>void}){
  const [name,setName]=useState(item.name),[amount,setAmount]=useState(centsInput(item.priceCents));const nameInput=useRef<HTMLInputElement>(null),amountInput=useRef<HTMLInputElement>(null);
