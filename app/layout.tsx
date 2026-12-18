@@ -1,23 +1,59 @@
-import type {Metadata,Viewport} from 'next';
-import './globals.css';
-import './responsive.css';
-import './commercial.css';
-import './orders.css';
-import './experience.css';
-import './directory.css';
-import './operations.css';
-import './storefront.css';
-import './launch-polish.css';
-import './panel-ui.css';
-import './workspace-dialogs.css';
-import './agent-panel.css';
-import './stage-one.css';
-import './fiscal-stage.css';
-import './commercial-docs.css';
-import './services.css';
-import './booking.css';
-import './service-notices.css';
-import './service-operations.css';
-export const viewport:Viewport={width:'device-width',initialScale:1,viewportFit:'cover'};
-export const metadata:Metadata={title:{default:'Deltha · Tu tienda, a tu manera',template:'%s · Deltha'},description:'Creá tu tienda online, personalizá tu marca y organizá tus productos y ventas con Deltha.'};
-export default function Layout({children}:{children:React.ReactNode}){return <html lang="es-AR"><body>{children}</body></html>;}
+import type { Metadata } from "next";
+import localFont from "next/font/local";
+import ProductAddedNotice from "../components/ProductAddedNotice";
+import "./globals.css";
+import "./experience.css";
+
+const geist = localFont({
+  src: "./fonts/geist-latin.woff2",
+  variable: "--font-geist",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  metadataBase: new URL("https://dieteticasur.com.ar"),
+  title: "Dietética Sur | Tu pedido, a tu medida",
+  description:
+    "Elegí productos naturales por gramos o por unidad, calculá tu pedido y coordiná por WhatsApp. Retiro en Talcahuano 1046, la feria o Uber a tu cargo.",
+  alternates: {
+    canonical: "/",
+  },
+  icons: {
+    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
+    shortcut: "/favicon.svg",
+  },
+  openGraph: {
+    title: "Dietética Sur",
+    description: "Natural, rico y en Mar del Plata. Encontranos en Talcahuano 1046.",
+    type: "website",
+    locale: "es_AR",
+    siteName: "Dietética Sur",
+    url: "/",
+    images: [
+      {
+        url: "/logo-sur-actual.webp",
+        width: 2000,
+        height: 2000,
+        alt: "Dietética Sur, Talcahuano 1046, Mar del Plata",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: "Dietética Sur",
+    description: "Natural, rico y en Mar del Plata. Encontranos en Talcahuano 1046.",
+    images: ["/logo-sur-actual.webp"],
+  },
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="es">
+      <body className={geist.variable}>{children}<ProductAddedNotice/></body>
+    </html>
+  );
+}
