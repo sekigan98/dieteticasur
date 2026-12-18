@@ -1,89 +1,351 @@
 {
-  "project": "dietetica-sur",
-  "baseVersion": "2.17.0",
-  "version": "2.18.0",
-  "createdDate": "2026-12-10",
-  "onlyChangedFiles": true,
-  "delete": [],
-  "verification": {
-    "testsPassed": 171,
-    "productionBuild": "passed",
-    "browserWidths": [
-      320,
-      390
+  "version": "1.32.0",
+  "baseVersion": "1.31.0",
+  "baseArchiveSha256": "254eeb2f7b0523f685a1acd4618114d11e1f263c2e2ac81d2ece6946910f0e55",
+  "removedFiles": [],
+  "newRequiredVariables": [],
+  "newOptionalVariables": [
+    "DELTHA_SERVICE_OPERATIONS_PREVIEW"
+  ],
+  "testOnlyVariable": "DELTHA_WORK_TEST_DATABASE",
+  "continuity": "docs/CONTINUIDAD_DELTHA_1_32_0.md",
+  "checks": {
+    "suite": {
+      "tests": 578,
+      "pass": 578,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "newRegressions": 11,
+    "postgresql": {
+      "base": "1.31.0",
+      "engine": "PostgreSQL 17.12 on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 7.5.0-3ubuntu1~18.04) 7.5.0, 64-bit",
+      "migrationRuns": 2,
+      "existingBusinesses": 3,
+      "existingAppointments": 3,
+      "oldInquiryPreserved": true,
+      "oldNotePrivate": true,
+      "oldAcceptedQuotePreserved": true,
+      "settingsPreserved": true,
+      "newClosureRecords": 0,
+      "providerCalls": 0,
+      "oldOutboxPreserved": true,
+      "clonedOriginalChecked": true,
+      "clonedOperationsChecked": true,
+      "regressions": 11,
+      "localOnly": true
+    },
+    "build": true,
+    "check": true,
+    "lint": true,
+    "browser": {
+      "engine": "158.0.8127.0",
+      "checks": 24,
+      "screenshots": 28,
+      "errors": [],
+      "dimensions": [
+        "390×844",
+        "1440×900",
+        "360×800",
+        "768×1024"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    "validatedArcaHomologationOfProvider": false,
+    "fiscalMocks": [
+      "mixed-service-product",
+      "service-monotributo",
+      "timeout-recovery",
+      "credit-note",
+      "pdf"
     ],
-    "pdf": "generated, text extracted, visually checked"
+    "productionPublications": 0,
+    "productionMigrations": 0,
+    "realInvoices": 0,
+    "realPayments": 0,
+    "realTransfers": 0,
+    "externalEmails": 0
   },
-  "files": [
+  "preservedSources": [
+    "lib/plans.mjs",
+    "lib/payments.mjs",
+    "lib/server/access.mjs",
+    "lib/server/sessions.mjs",
+    "lib/server/arca.mjs",
+    "lib/server/fiscal-api.mjs",
+    "lib/server/billing.mjs",
+    "lib/server/mercadopago.mjs",
+    "lib/server/commissions.mjs",
+    "lib/server/hospitality.mjs",
+    "lib/server/domains.mjs",
+    "lib/server/domain-provider.mjs",
+    "render.yaml",
+    "lib/server/service-notice-delivery.mjs"
+  ],
+  "modifiedFiles": [
     {
-      "path": "ACTUALIZAR_2_18_0.md",
-      "status": "new",
-      "sha256": "b59717b11b689f0ed3f5d6560b5255cfbed3a8382e299df8c7a6e04d676ea0bd"
+      "path": ".env.example",
+      "sha256": "279dcd32d1c66e4a0485310991ee2834430f4400c1be8652222c49f092913e7a",
+      "change": "modified"
     },
     {
-      "path": "app/experience.css",
-      "status": "modified",
-      "sha256": "d028fd77fcc94cf7ede95d7abd1de28d5bac06ac9232e3c9ee8eb64c84a6f982"
+      "path": "app/agenda-profesional/page.tsx",
+      "sha256": "f0f2d100edf9e1b887d6ec301a7398fb954ab667642f9d59962a706f97b5d728",
+      "change": "added"
     },
     {
-      "path": "app/privacidad/page.tsx",
-      "status": "modified",
-      "sha256": "61713ef9d5a7ed2eb53f7dc2a0fca0aec0c13e3e3708918ab8f19df6c3b08975"
+      "path": "app/layout.tsx",
+      "sha256": "7e78bd7b82ffd853998acddd5b05ca7355e7cf9e743df6d0bd5144a3913a0299",
+      "change": "modified"
     },
     {
-      "path": "components/OrderEditDialog.tsx",
-      "status": "new",
-      "sha256": "cdbd65e1f963dd222f81856d05eb6c7f16e3637aae29178de1fc956ab0a12844"
+      "path": "app/service-operations.css",
+      "sha256": "8ae87231f4b14a520511a47dfce9811702fdb0b6462ab2f3932b120a809e36cc",
+      "change": "added"
     },
     {
-      "path": "components/ReceiptDialog.tsx",
-      "status": "modified",
-      "sha256": "280996e1f9af052d8ba9b2ef59eb7145bde93ac38592c1c0aa59f53be0599161"
+      "path": "app/vincular-cliente/page.tsx",
+      "sha256": "4ea54810fa753d83e1f742150d43c3b75ba54728a440e483b53196995ee1f23c",
+      "change": "added"
     },
     {
-      "path": "components/SaleItemsEditor.tsx",
-      "status": "modified",
-      "sha256": "42a8afb2669322c6b07a20286440df874dd55afdd7b422a283392ecd02514de1"
+      "path": "components/FinancePanel.tsx",
+      "sha256": "28be1a06366232b0696a26bbd1298870165d550404f32b33c6ba8b689b954fcb",
+      "change": "modified"
     },
     {
-      "path": "components/WebOrdersPanel.tsx",
-      "status": "modified",
-      "sha256": "1ed687e26d925efa78be211dc22800b98e759a5e868719e77ecd0b9d2e6421a4"
+      "path": "components/FiscalSaleDialog.tsx",
+      "sha256": "3ca0f23daf906743ba83cbbd7b490188d6076b8360c271b49aa65b48f2193614",
+      "change": "modified"
     },
     {
-      "path": "lib/order-edit.mjs",
-      "status": "new",
-      "sha256": "91cbe7f679b823706f13045e66428ce88aa947192e339b36b797ed1cade6b9db"
+      "path": "components/Panel.tsx",
+      "sha256": "157146039d00be8b8e63c1d4db5aa4279c823a6101364caf95bd33fe2a01cf5a",
+      "change": "modified"
     },
     {
-      "path": "lib/receipt.mjs",
-      "status": "modified",
-      "sha256": "42b35ea9bcba3903853e7ccf972d727a971bf77d3633ef45a7bc9e62c77f293f"
+      "path": "components/QuotePanel.tsx",
+      "sha256": "6b01c62a653a34fedcfe9bf83031426ae148c8ce576110d1c332fcac2c2b2baa",
+      "change": "modified"
     },
     {
-      "path": "lib/server/orders.mjs",
-      "status": "modified",
-      "sha256": "226766a4b6cd01641fe647952c88100605451cda95d940d039ff3aa938bd81fb"
+      "path": "components/ServiceAgenda.tsx",
+      "sha256": "25a597c79a433db0b94c07ab64e863b5abf76ad54f4d1539912c24c0ff5d07a4",
+      "change": "modified"
+    },
+    {
+      "path": "components/ServiceCRM.tsx",
+      "sha256": "19df25e914c94ffc902f07ea5e237b4aa0c0b677801bffe075806a86ee96da74",
+      "change": "added"
+    },
+    {
+      "path": "components/ServiceCatalog.tsx",
+      "sha256": "21855903992306a4514d2d5d59f2b9a7e2ba7fc638fed26fe49ee99fb3b5b2bb",
+      "change": "modified"
+    },
+    {
+      "path": "components/ServiceClosure.tsx",
+      "sha256": "ec8ac962201a388464086432179ba17f0b1fff079e20bee1eb185499aea5dd28",
+      "change": "added"
+    },
+    {
+      "path": "components/ServiceDataTools.tsx",
+      "sha256": "09073d7bf772f70f9870969d005698d37db071573b7c8f99e59cb1735346d8ed",
+      "change": "added"
+    },
+    {
+      "path": "components/ServiceDay.tsx",
+      "sha256": "479b955f29ce18bd5cf5391e1c3eb16637bdcfb714db85c68aa366871ea6e74c",
+      "change": "added"
+    },
+    {
+      "path": "components/ServiceInquiries.tsx",
+      "sha256": "c9525ca8092631fe0d24dff01990286032ebcdba7e9c736c6bc0661022f0fc16",
+      "change": "modified"
+    },
+    {
+      "path": "components/ServiceInventory.tsx",
+      "sha256": "f574a4c9d6a1ca823074cef359b5a066a45b23adb9b6d685c6d336cac24c481b",
+      "change": "added"
+    },
+    {
+      "path": "components/ServicePersonal.tsx",
+      "sha256": "6078301fdcf60f4d09b6a91688683e63658137c8d1fef020a2e32103d6490c11",
+      "change": "added"
+    },
+    {
+      "path": "components/ServiceTeamOperations.tsx",
+      "sha256": "6ed7bb4e0693d4531d3890b09821e95d60981bb70bbc81e13563ad45b8d1e350",
+      "change": "added"
+    },
+    {
+      "path": "docs/CONTINUIDAD_DELTHA_1_32_0.md",
+      "sha256": "039f45b68172b4ece513cf8520fbbf68612b5873debdd5f80ba90190c168ef77",
+      "change": "added"
+    },
+    {
+      "path": "lib/fiscal.mjs",
+      "sha256": "34deb940fe9d4a561f830d42a86c71b33a72e2ebcfa249640560b84edc780c9e",
+      "change": "modified"
+    },
+    {
+      "path": "lib/server/booking-reservations.mjs",
+      "sha256": "aac68958bd4a400032ae5d2571a22eb61c54d71081364af16d2d60ac6a429c0c",
+      "change": "modified"
+    },
+    {
+      "path": "lib/server/business-lifecycle.mjs",
+      "sha256": "80efd78ada3787e0f5ffe3f669c245078826a71f95432150b94689275040ec13",
+      "change": "modified"
+    },
+    {
+      "path": "lib/server/business-profile.mjs",
+      "sha256": "64ae2818d1a52b915e4c8697d9a5fef65cb864e1167b31265b129cff03b863e2",
+      "change": "modified"
+    },
+    {
+      "path": "lib/server/cash.mjs",
+      "sha256": "c2176ce545b40974c802a3d63a80d999a280244a1b9c4de6667a2ec2b366d50a",
+      "change": "modified"
+    },
+    {
+      "path": "lib/server/commerce.mjs",
+      "sha256": "7f635879627df0cb866109a422ad45be73b771c8d046ccc4391f5acd952682d5",
+      "change": "modified"
+    },
+    {
+      "path": "lib/server/commercial-accounts.mjs",
+      "sha256": "c18b0ae5821a178f2c01ecaca827fd4b4a1611144f42ec31654aa1f09bf4fc41",
+      "change": "modified"
+    },
+    {
+      "path": "lib/server/commercial-quotes.mjs",
+      "sha256": "67c86c354d14d3b2e43bd8228b2ad8b207f41f32c59d71741053015ee39fbe22",
+      "change": "modified"
+    },
+    {
+      "path": "lib/server/fiscal-issuance.mjs",
+      "sha256": "4d0e98e8b8d1b989c607cc68f09eed5dab2df18a0536adbe240e18f4a73e6601",
+      "change": "modified"
+    },
+    {
+      "path": "lib/server/inquiry-quotes.mjs",
+      "sha256": "1bdba770a274aebb8877a998b466a6caf9b3dbc094d3bde1729ef854c2a1e817",
+      "change": "modified"
+    },
+    {
+      "path": "lib/server/inquiry-workflow.mjs",
+      "sha256": "a86c94b31f0159a9a209d49b0a220df8c1648292394f65e32832647bcd0aeb60",
+      "change": "modified"
+    },
+    {
+      "path": "lib/server/router.mjs",
+      "sha256": "8f678ee17a420aa7bfe5bd2d7659908bcb4b132347ec14cdd05a69b85386da18",
+      "change": "modified"
+    },
+    {
+      "path": "lib/server/schema.sql",
+      "sha256": "364834676b55167db5b4e9a58347e53c0b71d6d77fd230dbae05d65aa1065c10",
+      "change": "modified"
+    },
+    {
+      "path": "lib/server/service-catalog.mjs",
+      "sha256": "ec6e64282c22a0c50f536720d2811c8b9b5ac62f5b65cc9128223ef1f53cd6a3",
+      "change": "modified"
+    },
+    {
+      "path": "lib/server/service-closure.mjs",
+      "sha256": "ff4f14edbc597dbf56a1f1b91d53734e8477cdd589debf1b8facdb3db4ef9d78",
+      "change": "added"
+    },
+    {
+      "path": "lib/server/service-crm.mjs",
+      "sha256": "9272761228439eb7861321ab772d03c7a0900caad77254150a918fa4f4e83136",
+      "change": "added"
+    },
+    {
+      "path": "lib/server/service-imports.mjs",
+      "sha256": "a7abb3af1af604f11db233bf62ebbf9688fe07a8278f5fd2d72a757aaeb8d7c5",
+      "change": "added"
+    },
+    {
+      "path": "lib/server/service-inventory.mjs",
+      "sha256": "d6a04a3eca0903e5f179b37c3c9dad70f440a6701f32e5e334d422b9269ffb70",
+      "change": "added"
+    },
+    {
+      "path": "lib/server/service-operation-access.mjs",
+      "sha256": "5dece7d8128a7ee92a096da6fe79fe09fa51809ef1e64b851dd6deb9bfce3359",
+      "change": "added"
+    },
+    {
+      "path": "lib/server/service-operations.mjs",
+      "sha256": "d0104afe3985c0589b90126b9ef7c2dbcca8cc7c22ffbf6ad215b01bcd3dcd8d",
+      "change": "modified"
+    },
+    {
+      "path": "lib/server/service-reports.mjs",
+      "sha256": "77b6eddcf359d384f52f13c13af0e2b5fefe81f6f4832788df7cd95097bf8a6c",
+      "change": "added"
+    },
+    {
+      "path": "lib/server/service-team.mjs",
+      "sha256": "fcf53faea332ea46a364a45c007d4dfd0dd17b58f5f0dec2f4ca8e25d173c928",
+      "change": "added"
+    },
+    {
+      "path": "lib/server/service-work-api.mjs",
+      "sha256": "c93114849664c744534e44570bcd8dcae5a4be060992a643400b4cfc72f62e37",
+      "change": "added"
+    },
+    {
+      "path": "lib/server/store-export.mjs",
+      "sha256": "f8fdd85ebb9b96a17363dd8670c4ff667848ca532af2a504b5d8f58c0e2dcf8a",
+      "change": "modified"
+    },
+    {
+      "path": "lib/service-measures.mjs",
+      "sha256": "aa6fa9456be567f6c7eba8fcc71ef5a9cc2a4b7f9e6054484e95adfcfb14679d",
+      "change": "added"
+    },
+    {
+      "path": "lib/service-types.ts",
+      "sha256": "05b2393a24216191a6af659ec12a29a96148b570cb8cdaaedffc32729fa08fe7",
+      "change": "modified"
+    },
+    {
+      "path": "lib/types.ts",
+      "sha256": "21866ce27a8d3ebf21b8bb5c2940688525c94c38511731cccb58dc3f976e161d",
+      "change": "modified"
+    },
+    {
+      "path": "lib/workspace-navigation.ts",
+      "sha256": "5cc204b7032bb686630f53d6a1046927b75fc5526f116ca5b41b1407670c23af",
+      "change": "modified"
     },
     {
       "path": "package-lock.json",
-      "status": "modified",
-      "sha256": "dbc0b91e600d9cab109c90293512109a5ee268c882220c945c00380b56a481c0"
+      "sha256": "401c5828fb9e278328dedf548a87afc9f52e2e9af326175d1ddd898f21018369",
+      "change": "modified"
     },
     {
       "path": "package.json",
-      "status": "modified",
-      "sha256": "2f2048ea7004790a49d2a0b4eb7e388381706639c286ed74a220f8868ed73355"
+      "sha256": "9093375bc09f5bef1f4fc6cbb80f4f9dac3c0e7a2abdfe47036da82748628880",
+      "change": "modified"
     },
     {
-      "path": "tests/order-documents.test.mjs",
-      "status": "new",
-      "sha256": "e324ea16ce59a67e66bef0d824def1ed0153c541fb6a8c2e3990f932ed792264"
+      "path": "proxy.ts",
+      "sha256": "98211c557f4707aa2d0e033f248c5f3c007e8a795c647785e97456a2db30c4eb",
+      "change": "modified"
     },
     {
-      "path": "tests/web-orders.test.mjs",
-      "status": "modified",
-      "sha256": "1145b14a31333426a0b8c80ae5883aa8cb7edee81b1ebb7e85a51da7827fcdfa"
+      "path": "tests/service-work.test.mjs",
+      "sha256": "c97cd68b0b257c15ab1b81fe6d6cf10cd61e540535a9c92b4ca41d7b3095c7f1",
+      "change": "added"
     }
   ]
 }

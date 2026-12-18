@@ -1,0 +1,44 @@
+.service-closure-dialog{width:min(740px,100%);min-width:0}
+.service-closure-dialog .workspace-tool-body,.service-crm,.service-day,.service-ops-form{min-width:0}
+.service-ops-form,.service-ops-form fieldset,.service-ops-box,.service-day{display:grid;gap:1rem;min-width:0}
+.service-ops-form fieldset{border:0;padding:0;margin:0}
+.service-ops-grid,.service-client-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:12px;align-items:end}
+.service-ops-grid label,.service-ops-form label:not(.check),.service-ops-box label{display:grid;gap:.35rem;min-width:0}
+.service-ops-grid :is(input,select),.service-ops-form :is(input:not([type=checkbox]),select,textarea),.service-ops-box input{max-width:100%;min-width:0;min-height:44px}
+.service-ops-form :is(h3,p),.service-ops-box :is(h3,p),.service-day p{margin:0}
+.service-ops-box,.service-ops-details{border-block-start:1px solid var(--panel-border,var(--booking-line,#dcd5c9));padding-block:.65rem}
+.service-ops-details summary{min-height:44px;cursor:pointer;padding:.7rem 0;font-weight:650;overflow-wrap:anywhere}
+.service-ops-details[open]>:not(summary)+:not(summary){margin-top:.65rem}
+.service-ops-details .btn,.service-ops-form .btn,.service-crm .btn{min-height:44px;white-space:normal}
+.service-closure-heading{display:flex;align-items:baseline;gap:.35rem .8rem;flex-wrap:wrap;margin-block:.2rem .8rem}
+.service-closure-heading span,.service-ops-form small,.service-client-metrics small,.service-dense-list small,.service-summary-list small{color:var(--panel-muted,var(--booking-sub,#596655))}
+.service-totals{display:flex;flex-wrap:wrap;gap:.75rem 1.25rem;padding:.65rem 0 .9rem}
+.service-totals span{display:grid;gap:.25rem;font-size:.85rem;min-width:7rem}
+.service-totals strong{font-size:clamp(1rem,3.5vw,1.55rem);font-variant-numeric:tabular-nums}
+.service-payment-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end;gap:.65rem}
+.service-payment-line .text-btn{min-height:44px}
+.service-client-metrics{margin:.75rem 0;align-items:stretch}
+.service-client-metrics>div{border-block-start:1px solid var(--panel-border,#dcd5c9);padding:.65rem .15rem;min-width:0;overflow-wrap:anywhere}
+.service-client-metrics dt{font-size:.86rem}.service-client-metrics dd{margin:.25rem 0;font-size:1.35rem;font-weight:700;font-variant-numeric:tabular-nums}
+.service-summary-list,.service-dense-list{display:grid;gap:0;min-width:0;margin:.45rem 0;padding:0;list-style:none}
+.service-summary-list>li,.service-dense-list>button{display:flex;justify-content:space-between;align-items:center;gap:.5rem 1rem;min-height:44px;
+  padding:.65rem .25rem;border:0;border-bottom:1px solid var(--panel-border,var(--booking-line,#dcd5c9));text-align:start;overflow-wrap:anywhere}
+.service-dense-list>button{background:transparent;color:inherit}
+.service-dense-list>button:hover{background:var(--panel-soft,var(--booking-soft,#edece4))}
+.service-summary-list>li span,.service-dense-list>button span{min-width:0}
+.service-summary-list small,.service-dense-list small,.service-summary-list button{display:block}
+.service-summary-list .text-btn,.service-ops-box .text-btn{min-height:44px}
+.service-import-rows{max-height:32dvh;overflow:auto}
+.service-import-rows p{padding:.45rem 0;border-top:1px solid var(--panel-border,#dcd5c9)}
+.service-ops-form label.check,.service-day label.check{display:flex;align-items:center;gap:.65rem;min-height:44px}
+.service-closure-dialog :is(a,input,button,select,textarea,summary):focus-visible,.service-ops-form :is(input,button,select,summary):focus-visible,.service-dense-list>button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#service-accounts{scroll-margin-block-start:5rem}
+:root[data-panel-theme=dark] :is(.service-ops-details,.service-ops-box,.service-client-metrics>div,.service-summary-list>li,.service-dense-list>button){border-color:var(--panel-border,#586363)}
+@media(max-width:540px){
+  .service-payment-line{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .service-payment-line .text-btn{min-height:36px;justify-self:start}
+  .service-totals{gap:.5rem .85rem}
+  .service-totals span{min-width:0}
+  .service-client-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .service-ops-form input:not([type=checkbox]),.service-ops-form select{font-size:16px}
+}
