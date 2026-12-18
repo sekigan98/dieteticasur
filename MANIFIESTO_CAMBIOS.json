@@ -1,303 +1,89 @@
 {
-  "version": "1.32.1",
-  "stage": "04E",
-  "baseVersion": "1.32.0",
-  "baseArchiveSha256": "680eff18f6181527e715a7b21713553c649ede9e0971c4ab2d4ac85fae7717a1",
-  "previousStage": "04D, informe de verificación sobre 1.32.0",
-  "removedFiles": [],
-  "schemaMigrations": [],
-  "newRequiredVariables": [],
-  "newOptionalVariables": [
-    "DELTHA_SERVICE_SIGNUP_PREVIEW"
-  ],
-  "testOnlyVariables": [
-    "DELTHA_COMMERCIAL_TEST_DATABASE"
-  ],
-  "continuity": "Deltha_04E_Informe_y_Continuidad.md",
-  "costModel": "Deltha_04E_Modelo_de_Costos.xlsx",
-  "changes": {
-    "impulsoPublicProductsLegacy": 300,
-    "impulsoPublicProductsNewAuthorizations": 500,
-    "impulsoMonthlyCents": 1999900,
-    "subscriptionDataKey": "impulsoPublicProducts",
-    "productionChanged": false
-  },
-  "checks": {
-    "suite": {
-      "tests": 588,
-      "pass": 588,
-      "fail": 0,
-      "skipped": 0
-    },
-    "postgresql": {
-      "engine": "postgres (PostgreSQL) 17.12",
-      "suites": [
-        {
-          "name": "commercial-release",
-          "pass": 8
-        },
-        {
-          "name": "public-bookings",
-          "pass": 21
-        },
-        {
-          "name": "public-inquiries",
-          "pass": 19
-        }
-      ]
-    },
-    "chromium": {
-      "checks": [
-        {
-          "size": "360x800",
-          "name": "Oferta de Impulso, anual de los tres planes y enlaces correctos"
-        },
-        {
-          "size": "360x800",
-          "name": "Frecuencia y plan conservados, alta pública de Comercio y Gastronomía"
-        },
-        {
-          "size": "360x800",
-          "name": "Ayuda y contacto público disponibles"
-        },
-        {
-          "size": "390x844",
-          "name": "Oferta de Impulso, anual de los tres planes y enlaces correctos"
-        },
-        {
-          "size": "390x844",
-          "name": "Frecuencia y plan conservados, alta pública de Comercio y Gastronomía"
-        },
-        {
-          "size": "390x844",
-          "name": "Ayuda y contacto público disponibles"
-        },
-        {
-          "size": "390x844",
-          "name": "Tienda de ejemplo y carta en fondo oscuro con datos ficticios"
-        },
-        {
-          "size": "768x1024",
-          "name": "Oferta de Impulso, anual de los tres planes y enlaces correctos"
-        },
-        {
-          "size": "768x1024",
-          "name": "Frecuencia y plan conservados, alta pública de Comercio y Gastronomía"
-        },
-        {
-          "size": "768x1024",
-          "name": "Ayuda y contacto público disponibles"
-        },
-        {
-          "size": "1366x768",
-          "name": "Oferta de Impulso, anual de los tres planes y enlaces correctos"
-        },
-        {
-          "size": "1366x768",
-          "name": "Frecuencia y plan conservados, alta pública de Comercio y Gastronomía"
-        },
-        {
-          "size": "1366x768",
-          "name": "Ayuda y contacto público disponibles"
-        },
-        {
-          "size": "1366x768",
-          "name": "Tienda de ejemplo y carta en fondo oscuro con datos ficticios"
-        },
-        {
-          "size": "1920x1080",
-          "name": "Oferta de Impulso, anual de los tres planes y enlaces correctos"
-        },
-        {
-          "size": "1920x1080",
-          "name": "Frecuencia y plan conservados, alta pública de Comercio y Gastronomía"
-        },
-        {
-          "size": "1920x1080",
-          "name": "Ayuda y contacto público disponibles"
-        },
-        {
-          "size": "390x844",
-          "name": "Panel light con cupo 300 y precio anterior conservado"
-        },
-        {
-          "size": "1366x768",
-          "name": "Panel dark con cupo 300 y precio anterior conservado"
-        },
-        {
-          "size": "390x844",
-          "name": "Panel dark con cupo 500 y precio anterior conservado"
-        },
-        {
-          "size": "1366x768",
-          "name": "Panel light con cupo 500 y precio anterior conservado"
-        },
-        {
-          "size": "390x844",
-          "name": "Cotización anual preseleccionada y Esencial en prueba"
-        }
-      ],
-      "screenshots": 16
-    },
-    "typecheck": true,
-    "lint": true,
-    "build": true
+  "project": "dietetica-sur",
+  "baseVersion": "2.17.0",
+  "version": "2.18.0",
+  "createdDate": "2026-12-10",
+  "onlyChangedFiles": true,
+  "delete": [],
+  "verification": {
+    "testsPassed": 171,
+    "productionBuild": "passed",
+    "browserWidths": [
+      320,
+      390
+    ],
+    "pdf": "generated, text extracted, visually checked"
   },
   "files": [
     {
-      "path": ".env.example",
-      "action": "modified",
-      "sha256": "5d4b786b7cb998f35e4a58eb7cf5ba49480947fbd590323f0acbff85e598b09e"
+      "path": "ACTUALIZAR_2_18_0.md",
+      "status": "new",
+      "sha256": "b59717b11b689f0ed3f5d6560b5255cfbed3a8382e299df8c7a6e04d676ea0bd"
     },
     {
-      "path": "app/bienvenida/page.tsx",
-      "action": "modified",
-      "sha256": "5ec25ec1e0dc9b4ee0554622eb05366bbed7161ab503e25d48a544ba1af9c3e3"
+      "path": "app/experience.css",
+      "status": "modified",
+      "sha256": "d028fd77fcc94cf7ede95d7abd1de28d5bac06ac9232e3c9ee8eb64c84a6f982"
     },
     {
-      "path": "app/como-usar/page.tsx",
-      "action": "modified",
-      "sha256": "2572673505126c2503e0e6477e6af77844bfb51decfe268006a0cbf316deb26a"
+      "path": "app/privacidad/page.tsx",
+      "status": "modified",
+      "sha256": "61713ef9d5a7ed2eb53f7dc2a0fca0aec0c13e3e3708918ab8f19df6c3b08975"
     },
     {
-      "path": "app/launch-polish.css",
-      "action": "modified",
-      "sha256": "c638fba418f0f7f2273f4dc8a6ec1df5dc9cbaee3f4a6f698f6dc160805a5e34"
+      "path": "components/OrderEditDialog.tsx",
+      "status": "new",
+      "sha256": "cdbd65e1f963dd222f81856d05eb6c7f16e3637aae29178de1fc956ab0a12844"
     },
     {
-      "path": "app/page.tsx",
-      "action": "modified",
-      "sha256": "da1daebc9643fc5bbfdf66f4d2a02388a0ed5eaa97fbde993112c357a17baf45"
+      "path": "components/ReceiptDialog.tsx",
+      "status": "modified",
+      "sha256": "280996e1f9af052d8ba9b2ef59eb7145bde93ac38592c1c0aa59f53be0599161"
     },
     {
-      "path": "app/registro/page.tsx",
-      "action": "modified",
-      "sha256": "ab22f525635898b6466ed7e8794496deb6ec16929b235544d09174722a443394"
+      "path": "components/SaleItemsEditor.tsx",
+      "status": "modified",
+      "sha256": "42a8afb2669322c6b07a20286440df874dd55afdd7b422a283392ecd02514de1"
     },
     {
-      "path": "components/AccountLink.tsx",
-      "action": "modified",
-      "sha256": "cff4fae9cb35f99a7a5775b370fc49c9c2d8edabddc6a5979b3b56f0748c328a"
+      "path": "components/WebOrdersPanel.tsx",
+      "status": "modified",
+      "sha256": "1ed687e26d925efa78be211dc22800b98e759a5e868719e77ecd0b9d2e6421a4"
     },
     {
-      "path": "components/AuthForm.tsx",
-      "action": "modified",
-      "sha256": "88ecfd13ac31d1e81df936475452605917449f4f6c9b211b34a9473e55d1a269"
+      "path": "lib/order-edit.mjs",
+      "status": "new",
+      "sha256": "91cbe7f679b823706f13045e66428ce88aa947192e339b36b797ed1cade6b9db"
     },
     {
-      "path": "components/BillingPanel.tsx",
-      "action": "modified",
-      "sha256": "c53be592b7d2c0c48fbe5891ac7149e5670d49fb6247afcb8efb8b7e44712607"
+      "path": "lib/receipt.mjs",
+      "status": "modified",
+      "sha256": "42b35ea9bcba3903853e7ccf972d727a971bf77d3633ef45a7bc9e62c77f293f"
     },
     {
-      "path": "components/BusinessSelectionFields.tsx",
-      "action": "modified",
-      "sha256": "a368c1b8461ce736c2c9830e2b9301f23a718d68b2f7be8a2032e334906ea1f3"
-    },
-    {
-      "path": "components/GoogleButton.tsx",
-      "action": "modified",
-      "sha256": "ec4c2a4071f2260fc8706e713d46b44f03e5fe45e11551e9e521b597f86bed09"
-    },
-    {
-      "path": "components/HelpCenter.tsx",
-      "action": "modified",
-      "sha256": "8e5d535bb51def13c100f9ad1c3d7476c9664b5dc15f099d3f5eed0555000235"
-    },
-    {
-      "path": "components/OperatorPanel.tsx",
-      "action": "modified",
-      "sha256": "04cdb4eb4c404d30e18d926cd3fc4f39c89d41f077c613382c389671c77bb078"
-    },
-    {
-      "path": "components/PricingPlans.tsx",
-      "action": "modified",
-      "sha256": "1693b1304ce746b8b039a5a2e422aa77ed9a7dc5ad6ff58d76e6ac7482529e11"
-    },
-    {
-      "path": "components/SignupPlanNotice.tsx",
-      "action": "added",
-      "sha256": "da656e1eb9e7076d63f6d6cf43091f0d16c2fba170f6d8dc0a90ed1220265faa"
-    },
-    {
-      "path": "components/StoreShowcase.tsx",
-      "action": "modified",
-      "sha256": "d412732088e99ab8eb0e31b11d236e4c76436a080c12626f121fd6293c5f1883"
-    },
-    {
-      "path": "components/Welcome.tsx",
-      "action": "modified",
-      "sha256": "a1b2f78d0bc5f8f911afaf3e1f444d0bcdfd482f7a5378dd1360d5e7ac714c15"
-    },
-    {
-      "path": "lib/billing.mjs",
-      "action": "modified",
-      "sha256": "a85c6593ce91ce308846c35ab756d02ee60badc9db5a1dddff1a28cd860a655b"
-    },
-    {
-      "path": "lib/legal.mjs",
-      "action": "modified",
-      "sha256": "636adc13496edddea27dc6494396815c2b67fab2118a64872266ab3d24717973"
-    },
-    {
-      "path": "lib/plans.mjs",
-      "action": "modified",
-      "sha256": "e7dd0d6df9bc62b83ea62d258e697838af799ecdfb79eec4cbc5525ee4940b85"
-    },
-    {
-      "path": "lib/server/access.mjs",
-      "action": "modified",
-      "sha256": "c7421cdb3e8ad611ee7ff312c9a1acca173607bd2b32bed06a33daa947d9235c"
-    },
-    {
-      "path": "lib/server/billing.mjs",
-      "action": "modified",
-      "sha256": "ab2643219c08de70d7c3a5a91a5f1b225f6fc6505eee9f75dcfc6a65fd011a96"
-    },
-    {
-      "path": "lib/server/business-profile.mjs",
-      "action": "modified",
-      "sha256": "8bd9ec5446dabb011836d617cb985a080992b41e1210ccec44b52c76fdc28bfe"
-    },
-    {
-      "path": "lib/server/commercial-api.mjs",
-      "action": "modified",
-      "sha256": "69f431dfcadeaff607d522fca0f251e052db958dea1be612c7f7f7c9946b2510"
-    },
-    {
-      "path": "lib/server/google.mjs",
-      "action": "modified",
-      "sha256": "ac66d2a8be35cd35954043fb21009f0a0bafb6835c40dba114a424de5c17b4d5"
-    },
-    {
-      "path": "lib/server/platform.mjs",
-      "action": "modified",
-      "sha256": "3c100bff4ddff8cab6aa728c3bba6145d7881a535795f49a11038bef1d42ed1d"
+      "path": "lib/server/orders.mjs",
+      "status": "modified",
+      "sha256": "226766a4b6cd01641fe647952c88100605451cda95d940d039ff3aa938bd81fb"
     },
     {
       "path": "package-lock.json",
-      "action": "modified",
-      "sha256": "05ce702bda1592670276767cc75d615e4b75c195fd2a60a10a7847d89637bced"
+      "status": "modified",
+      "sha256": "dbc0b91e600d9cab109c90293512109a5ee268c882220c945c00380b56a481c0"
     },
     {
       "path": "package.json",
-      "action": "modified",
-      "sha256": "48f5b5059c66f2ff62fd73486a11a7f013706dc97dceb6c80616d7b7a53a154c"
+      "status": "modified",
+      "sha256": "2f2048ea7004790a49d2a0b4eb7e388381706639c286ed74a220f8868ed73355"
     },
     {
-      "path": "tests/commercial-release.test.mjs",
-      "action": "added",
-      "sha256": "f4d4f95353e8abab38b494ed8e45e306475400689b118e370f819671490a26e4"
+      "path": "tests/order-documents.test.mjs",
+      "status": "new",
+      "sha256": "e324ea16ce59a67e66bef0d824def1ed0153c541fb6a8c2e3990f932ed792264"
     },
     {
-      "path": "tests/public-bookings.test.mjs",
-      "action": "modified",
-      "sha256": "290794aff51589e64664c7fdb18aeb0f966a23569368a2e355baee1bc63959de"
-    },
-    {
-      "path": "tests/public-inquiries.test.mjs",
-      "action": "modified",
-      "sha256": "1fd2446363451bf7cb926b13375860a6b749e27df93fc4ab8aaed777b3506356"
+      "path": "tests/web-orders.test.mjs",
+      "status": "modified",
+      "sha256": "1145b14a31333426a0b8c80ae5883aa8cb7edee81b1ebb7e85a51da7827fcdfa"
     }
   ]
 }

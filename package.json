@@ -1,47 +1,42 @@
 {
-  "name": "deltha",
-  "version": "1.32.1",
+  "name": "dietetica-sur",
+  "version": "2.18.0",
   "private": true,
-  "type": "module",
   "engines": {
     "node": ">=22.13.0"
   },
   "scripts": {
-    "dev": "next dev --hostname 0.0.0.0",
+    "dev": "node scripts/dev.mjs",
     "build": "next build",
-    "start": "node scripts/start.mjs",
-    "db:migrate": "node scripts/migrate.mjs",
-    "test": "node --test --test-concurrency=1 tests/*.test.mjs",
-    "check": "tsc --noEmit",
-    "db:cleanup": "node scripts/cleanup.mjs",
-    "jobs": "node scripts/jobs.mjs",
-    "mp:account": "node --env-file-if-exists=.env.local scripts/mp-account.mjs",
-    "lint": "eslint lib scripts tests",
-    "preflight": "node --env-file-if-exists=.env.local scripts/preflight.mjs",
-    "operator:setup": "node scripts/setup-operator.mjs",
-    "operator:reset": "node scripts/reset-operator.mjs",
-    "mp:payout-key": "node scripts/setup-payout-signing.mjs",
-    "mp:payout-test": "node --env-file-if-exists=.env.payout-test scripts/test-payout.mjs"
+    "start": "next start",
+    "lint": "eslint .",
+    "dev:next": "next dev",
+    "prebuild": "node scripts/prepare-assets.mjs",
+    "predev": "node scripts/prepare-assets.mjs",
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs"
   },
   "dependencies": {
+    "@netlify/blobs": "^11.1.12",
+    "exceljs": "^4.4.0",
     "fast-xml-parser": "5.12.1",
-    "fflate": "0.8.4",
-    "google-auth-library": "11.4.0",
-    "next": "16.5.2",
-    "node-forge": "1.4.5",
-    "pdfkit": "0.21.0",
-    "pg": "8.16.3",
+    "next": "16.5.1",
+    "node-forge": "1.4.4",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "^6.5.438",
     "qrcode": "1.5.4",
     "react": "19.2.6",
     "react-dom": "19.2.6",
-    "sharp": "0.35.6"
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.3.14",
+    "@tailwindcss/postcss": "4.2.1",
     "@types/node": "22.19.19",
+    "@types/qrcode": "1.5.6",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
-    "eslint": "10.16.0",
+    "eslint": "9.39.4",
+    "eslint-config-next": "16.5.1",
+    "tailwindcss": "4.2.1",
     "typescript": "5.9.3"
   }
 }
