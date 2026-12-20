@@ -779,11 +779,38 @@ body:has(.admin-shell .modal-overlay) { overflow: hidden; }
   overflow-wrap: anywhere;
 }
 
+.admin-shell :is(.uber-export, .order-alert-settings) {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f4f6ed;
+}
+.admin-shell .uber-export { margin: 20px 0; }
+.admin-shell .uber-export > div { grid-column: 1 / -1; }
+.admin-shell .admin-order-alerts { display: grid; gap: 12px; margin: 14px 0; }
+.admin-shell :is(.uber-export, .order-alert-settings) h3 { margin: 0 0 6px; font: 21px/1.25 Georgia,serif; }
+.admin-shell :is(.uber-export, .order-alert-settings) p { margin: 0; font-size: 13px; }
+.admin-shell :is(.uber-export, .order-alert-settings) > :is(.field-error, .error-box, .small-note) { grid-column: 1 / -1; }
+.admin-shell .order-arrival {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+}
+
 @media (min-width: 761px) {
   .admin-shell .finance-entry { grid-template-columns: 105px minmax(0, 1fr) auto; }
 }
 
 @media (max-width: 760px) {
+  .admin-shell :is(.uber-export, .order-alert-settings) { grid-template-columns: minmax(0,1fr); }
+  .admin-shell :is(.uber-export, .order-alert-settings) > .button { width: 100%; }
   html:has(.admin-shell .modal-overlay) { overflow: hidden; }
   .admin-shell { -webkit-text-size-adjust: 100%; }
   .admin-shell .modal-overlay:not(.admin-editor-overlay) {

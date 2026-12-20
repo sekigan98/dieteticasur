@@ -1,6 +1,7 @@
 import {couponsApi,previewCoupon} from '../../lib/server/coupons-api.mjs';
 import {saveCatalog} from '../../lib/server/catalog-save.mjs';
 import {createWebOrder,webOrdersApi} from '../../lib/server/orders.mjs';
+import {notifyOrderSaved,orderAlertsApi} from '../../lib/server/order-alerts.mjs';
 import {fiscalConfigApi} from '../../lib/server/fiscal-config.mjs';
 import {fiscalApi} from '../../lib/server/fiscal-api.mjs';
 import {publicProducts} from '../../lib/inventory.mjs';
@@ -14,15 +15,31 @@ import { validateProducts, buildQuote, buildMessage } from '../../lib/catalog.mj
 import { stores, readCatalog, emptyCatalog } from '../../lib/server/store.mjs';
 import { HttpError, json, configured, authenticated, passwordMatches, sessionCookie, requireAdmin, bodyJSON, rateLimit, errorResponse } from '../../lib/server/security.mjs';
 
-export function createHandler(getStores = stores) {
+export function createHandler(getStores = stores,notifyOrder=notifyOrderSaved) {
   return async function handler(req, context = {}) {
     try {
       const path = new URL(req.url).pathname.replace(/\/$/, '');
       const method = req.method;
       if(path==='/api/admin/coupons')return await couponsApi(req,getStores());
       if(path==='/api/coupon-preview')return await previewCoupon(req,getStores(),context.ip||'unknown');
-      if(path==='/api/orders'&&method==='POST')return await createWebOrder(req,getStores(),context.ip||'unknown');
+      if(path==='/api/orders'&&method==='POST'){
+        const services=getStores();
+        const response=await createWebOrder(req,services,context.ip||'unknown');
+        if(response.status===201){
+          // El pedido ya está guardado. Un fallo en el aviso no altera la respuesta al cliente.
+          const delivery=response.clone().json().then(({reference})=>notifyOrder(services.security,reference)).catch(()=>{});
+          let timeout;
+          try{await Promise.race([delivery,new Promise(done=>{timeout=setTimeout(done,2000);})]);}
+          finally{clearTimeout(timeout);}
+        }
+        return response;
+      }
       if(path==='/api/admin/orders')return await webOrdersApi(req,getStores());
+      if(path==='/api/admin/order-alerts')return await orderAlertsApi(req,getStores());
+      if(path==='/api/admin/catalogo-uber-eats'){
+        const {uberCatalogApi}=await import('../../lib/server/uber-catalog.mjs');
+        return await uberCatalogApi(req,getStores());
+      }
       if(path==='/api/admin/fiscal-config')return await fiscalConfigApi(req,getStores());
       if(path==='/api/admin/fiscal')return await fiscalApi(req,getStores());
       if (path === '/api/admin/finance') { requireAdmin(req); return await financeApi(req,getStores().finance,getStores().catalog,getStores().fiscal); }
@@ -111,4 +128,4 @@ export function createHandler(getStores = stores) {
   };
 }
 export default createHandler();
-export const config = { path: ['/api/catalog', '/api/session', '/api/admin/catalog', '/api/quote', '/api/admin/image', '/api/image/:id', '/api/admin/finance','/api/admin/fiscal','/api/admin/fiscal-config','/api/orders','/api/admin/orders','/api/admin/coupons','/api/coupon-preview'] };
+export const config = { path: ['/api/catalog', '/api/session', '/api/admin/catalog', '/api/quote', '/api/admin/image', '/api/image/:id', '/api/admin/finance','/api/admin/fiscal','/api/admin/fiscal-config','/api/orders','/api/admin/orders','/api/admin/order-alerts','/api/admin/catalogo-uber-eats','/api/admin/coupons','/api/coupon-preview'] };

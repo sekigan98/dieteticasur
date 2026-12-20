@@ -9,7 +9,7 @@
 
 [functions]
   node_bundler = "esbuild"
-  external_node_modules = ["sharp", "node-forge"]
+  external_node_modules = ["sharp", "node-forge", "exceljs", "web-push"]
 
 [[headers]]
   for = "/*"
@@ -23,6 +23,11 @@
   for = "/admin/*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/admin/order-alerts-sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
 
 [[headers]]
   for = "/vista-previa/*"

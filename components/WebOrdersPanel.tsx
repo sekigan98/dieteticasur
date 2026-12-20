@@ -11,7 +11,7 @@ import type {Catalog} from '../lib/types';
 import type {FinanceEntry} from '../lib/finance-types';
 const dateTime=(value:string)=>new Date(value).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'});
 const statusLabels:Record<string,string>={pending:'Por confirmar',confirming:'Comprobando resultado',confirmed:'Confirmado',rejected:'Rechazado'};
-export default function WebOrdersPanel({catalog,dirty,onRefresh}:{catalog:Catalog;dirty:boolean;onRefresh:()=>Promise<void>}){
+export default function WebOrdersPanel({catalog,dirty,onRefresh,refresh=0}:{catalog:Catalog;dirty:boolean;onRefresh:()=>Promise<void>;refresh?:number}){
  const [month,setMonth]=useState(inventoryToday().slice(0,7)),[status,setStatus]=useState('pending'),[query,setQuery]=useState(''),[search,setSearch]=useState('');
  const [data,setData]=useState<any>(null),[error,setError]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
  const [confirming,setConfirming]=useState<any>(null),[receipt,setReceipt]=useState<any>(null),[editing,setEditing]=useState<{order:any;catalog:Catalog}|null>(null);
@@ -19,7 +19,7 @@ export default function WebOrdersPanel({catalog,dirty,onRefresh}:{catalog:Catalo
  const request=useRef(0);
  const path='admin/orders?month='+month+'&status='+status+'&q='+encodeURIComponent(search);
  async function load(){const id=++request.current,next=await api(path);if(id===request.current)setData(next);}
- useEffect(()=>{setData(null);void load().catch(e=>setError(e.message));return()=>{request.current++;};},[month,status,search]);
+ useEffect(()=>{setData(null);void load().catch(e=>setError(e.message));return()=>{request.current++;};},[month,status,search,refresh]);
  async function refreshAfterSave(){try{await load();if(!dirty)await onRefresh();}catch{setError('El cambio se guardó. Actualizá los pedidos y el catálogo para ver el estado más reciente.');}}
  async function act(row:any,action:string,values:any={}){
   setBusy(true);setError('');setMessage('');
