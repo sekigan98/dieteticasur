@@ -86,6 +86,7 @@ export default function Admin(){
         else{setCatalog(fresh);setSavedCatalog(fresh);}
         rememberProductCategory(p);setSaleProductCode(null);setEditing(null);selectTab('finance');saleScanner.current?.scan(saleProductCode,fresh.products);
       }else{
+        if(editing.stockRecount)p.stockRecount=editing.stockRecount;
         if(!catalog.products.some(item=>item.id===p.id))rememberProductCategory(p);
         change({...catalog,products:catalog.products.some(x=>x.id===p.id)?catalog.products.map(x=>x.id===p.id?p:x):[...catalog.products,p]});setEditing(null);
       }

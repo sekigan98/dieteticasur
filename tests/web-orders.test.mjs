@@ -12,6 +12,22 @@ test('stock-unit conflicts return the exact product and keep the previously pers
 
 async function reserve(t,enabled=true){const raw=await t.stores.catalog.get('catalog');raw.settings={...raw.settings,reserveOrderStock:enabled};await t.stores.catalog.setJSON('catalog',raw);}
 async function catalog(t){return (await t.req('admin/catalog','GET',undefined,t.cookie)).json();}
+
+test('un pedido con reserva bloquea el cambio de unidad hasta que se libera el stock',async()=>{
+ const t=await harness();await reserve(t);
+ const order=t.body(),saved=await t.req('orders','POST',order);
+ assert.equal(saved.status,201);assert.equal((await saved.json()).reserved,true);
+ const before=await catalog(t),product=before.products[0];
+ const recount={...product,stockUnit:'g',stockQuantity:2000,stockUnits:200,stockRecount:{'':'g'}};
+ const blocked=await t.req('admin/catalog','PUT',{...before,baseCatalog:before,products:[recount]},t.cookie);
+ assert.equal(blocked.status,400);assert.match((await blocked.json()).error,/stock reservado/);
+ assert.equal((await catalog(t)).products[0].stockUnit,'unit');
+ assert.equal((await t.req('admin/orders?month='+t.month,'POST',{id:order.requestId,action:'reject'},t.cookie)).status,200);
+ const released=await catalog(t);
+ const result=await t.req('admin/catalog','PUT',{...released,baseCatalog:released,products:[recount]},t.cookie);
+ assert.equal(result.status,200,await result.clone().text());
+ assert.equal((await result.json()).products[0].stockQuantity,2000);
+});
 async function counterSale(t,items){const state=await(await t.req('admin/finance?year='+t.today.slice(0,4),'GET',undefined,t.cookie)).json();const products=(await catalog(t)).products;const total=items.reduce((n,i)=>{const p=products.find(p=>p.id===i.productId),v=i.variantId?p.variants.find(v=>v.id===i.variantId):p;return n+Math.round((v.inheritPrice?p.priceCents:v.priceCents)*i.quantity/(v.basis==='weight'?v.baseGrams:1));},0);return t.req('admin/finance?year='+t.today.slice(0,4),'POST',{action:'saveEntry',version:state.version,generation:state.generation,entry:{id:randomUUID(),kind:'sale',date:t.today,title:'Venta mostrador',category:'Ventas',notes:'',saleScope:'single',items,payments:[{method:'cash',grossCents:total}]}},t.cookie);}
 test('optional reservations protect stock from counter sales and are consumed once on paid confirmation',async()=>{
  const t=await harness();await reserve(t);const body=t.body(),saved=await t.req('orders','POST',body);assert.equal(saved.status,201);assert.equal((await saved.json()).reserved,true);

@@ -675,6 +675,7 @@ body:has(.admin-shell .modal-overlay) { overflow: hidden; }
 .fiscal-sale-total span{font-size:13px}.fiscal-sale-total strong{font-size:27px}
 .fiscal-sale-dialog>form{padding:0 24px 24px}.fiscal-sale-dialog .fiscal-confirm-actions{margin-top:22px;display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
 .fiscal-confirm-actions .button{min-height:50px}.fiscal-optional-buyer{display:block;min-height:44px;margin:16px auto 0;font-size:12px}
+.fiscal-sale-saved{margin:12px 24px 0;color:var(--muted);font-size:13px}
 .fiscal-buyer-fields{min-width:0;margin:0;padding:16px;border:1px solid var(--line);border-radius:10px}
 .fiscal-buyer-fields legend{font-size:14px;padding:0 6px}.fiscal-buyer-extra{margin:14px 0}.fiscal-buyer-extra summary{min-height:40px;font-size:13px;cursor:pointer}
 .fiscal-document-summary{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:18px 0}

@@ -1,7 +1,8 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import type {FinanceEntry} from '../lib/finance-types';
-export type SaleDraft={step?:'products'|'checkout';receipt?:boolean;entry:FinanceEntry;payments:Record<string,string>;amount:string;saleMode:string;primaryMethod:string;combine:boolean;selectedMethods:string[];recentKeys:string[];generation:string;resetMarker:string;operationId:string;operationPayload?:string};
+export type DiscountInput={type:''|'fixed'|'percent';value:string};
+export type SaleDraft={step?:'products'|'checkout';receipt?:boolean;discountInput?:DiscountInput;entry:FinanceEntry;payments:Record<string,string>;amount:string;saleMode:string;primaryMethod:string;combine:boolean;selectedMethods:string[];recentKeys:string[];generation:string;resetMarker:string;operationId:string;operationPayload?:string};
 type StoredDraft={revision:string;updatedAt:string;draft:SaleDraft};
 const prefix='sur-sale-draft-v1:';
 function read(id:string):StoredDraft|null{try{const row=JSON.parse(localStorage.getItem(prefix+id)||'null');return row?.draft?.entry?.id===id&&row?.draft?.entry?.kind==='sale'&&row.revision?row:null;}catch{return null;}}
