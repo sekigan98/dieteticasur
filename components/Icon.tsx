@@ -4,6 +4,7 @@ export function Icon({ name, size = 20 }: { name: string; size?: number }) {
     bag: <><path d="m5 7-1 14h16L19 7H5Z" /><path d="M8 8V6a4 4 0 0 1 8 0v2" /></>,
     search: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></>,
     plus: <path d="M12 5v14M5 12h14" />,
+    receipt: <path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21V3Zm4 5h6m-6 4h6" />,
     minus: <path d="M5 12h14" />,
     close: <path d="m6 6 12 12M6 18 18 6" />,
     pin: <><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></>,

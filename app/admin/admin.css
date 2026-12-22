@@ -101,7 +101,7 @@ body:has(.admin-shell .modal-overlay) { overflow: hidden; }
   z-index: 30;
   pointer-events: none;
 }
-.admin-dock :is(.admin-quick-sale, .admin-savebar, .admin-quick-nav) { pointer-events: auto; }
+.admin-dock :is(.admin-quick-sale, .admin-savebar) { pointer-events: auto; }
 .admin-shell .admin-quick-sale {
   display: grid;
   justify-items: end;
@@ -345,7 +345,7 @@ body:has(.admin-shell .modal-overlay) { overflow: hidden; }
 }
 
 /* Daily administration: focused controls and explicit draft actions. */
-.admin-shell .admin-quick-nav,
+.admin-shell .admin-quick-nav > button,
 .admin-shell .mobile-action-label,
 .admin-shell .expiry-banner-compact,
 .admin-shell .payment-fields-toggle { display: none; }
@@ -383,13 +383,14 @@ body:has(.admin-shell .modal-overlay) { overflow: hidden; }
   .admin-shell { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
   .admin-shell.has-savebar { padding-bottom: calc(162px + env(safe-area-inset-bottom)); }
   .admin-shell .admin-quick-nav {
-    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 4px;
+    pointer-events: auto;
     background: #fffdf6; border-top: 1px solid var(--line);
     padding: 6px max(8px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
   }
-  .admin-shell .admin-quick-nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 50px; background: transparent; border-radius: 8px; color: var(--muted); font-size: 11px; padding: 5px 2px; }
-  .admin-shell .admin-quick-nav button[aria-current=page] { background: #eaf0e2; color: var(--green); font-weight: 700; }
+  .admin-shell .admin-quick-nav > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 50px; background: transparent; border-radius: 8px; color: var(--muted); font-size: 11px; padding: 5px 2px; }
+  .admin-shell .admin-quick-nav > button[aria-current=page] { background: #eaf0e2; color: var(--green); font-weight: 700; }
   .admin-shell .admin-savebar { padding-bottom: 12px; }
   .admin-shell:has(.modal-overlay) :is(.admin-quick-nav, .admin-savebar) { visibility: hidden; }
   .admin-shell .admin-title .eyebrow { display: none; }
@@ -501,12 +502,30 @@ body:has(.admin-shell .modal-overlay) { overflow: hidden; }
   .admin-shell .panel-navigation.admin-tabs { margin-bottom: 16px; padding: 10px 0; background: #f5f6f0; }
   .admin-shell .panel-navigation-mobile { gap: 6px; font-size: 12px; color: var(--muted); }
   .admin-shell .panel-navigation-mobile select { border-radius: 10px; min-height: 48px; box-shadow: 0 2px 6px #17302004; }
-  .admin-shell .admin-quick-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); min-height: calc(var(--admin-mobile-nav-height) + env(safe-area-inset-bottom)); padding-top: 7px; padding-bottom: calc(7px + env(safe-area-inset-bottom)); box-shadow: 0 -5px 18px #18302208; }
-  .admin-shell .admin-quick-nav button { min-height: 55px; gap: 5px; font-size: 11px; border-radius: 10px; }
-  .admin-shell .admin-quick-nav button[aria-current=page] { background: #e4eddb; }
+  .admin-shell .admin-quick-nav { min-height: calc(var(--admin-mobile-nav-height) + env(safe-area-inset-bottom)); padding-top: 7px; padding-bottom: calc(7px + env(safe-area-inset-bottom)); box-shadow: 0 -5px 18px #18302208; }
+  .admin-shell .admin-quick-nav > button { min-height: 55px; gap: 5px; font-size: 11px; line-height: 1.2; border-radius: 10px; }
+  .admin-shell .admin-quick-nav > button[aria-current=page] { background: #e4eddb; }
   .admin-shell .admin-quick-sale {
-    margin-right: max(12px, env(safe-area-inset-right));
-    margin-bottom: 10px;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    margin: 0;
+  }
+  .admin-shell .admin-quick-sale > .button {
+    width: 100%;
+    min-height: 55px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    padding: 4px 2px;
+    border-radius: 10px;
+    font-size: 11px;
+    line-height: 1.2;
+    box-shadow: none;
+  }
+  .admin-shell .admin-quick-sale > .error-box {
+    position: absolute;
+    inset: auto 12px calc(100% + 8px);
   }
   .admin-shell .admin-savebar { padding: 12px 14px; gap: 10px; box-shadow: 0 -4px 18px #1830220a; }
   .admin-shell .admin-savebar > span { font-size: 12px; }

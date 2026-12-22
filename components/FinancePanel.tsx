@@ -266,7 +266,7 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
     {quickSaleTarget&&createPortal(<div className="admin-quick-sale">
       {!active&&quickSaleError&&<p className="error-box" role="alert">{quickSaleError}</p>}
       <button className="button primary" type="button" aria-haspopup="dialog" disabled={busy||suspended} onClick={()=>void openQuickSale()}>
-        <Icon name="plus" size={20}/>Registrar venta
+        <Icon name="plus" size={20}/><span>Registrar venta</span>
       </button>
     </div>,quickSaleTarget)}
     {unknownCode&&<div className="modal-overlay"><section className="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="unknown-code-title"><h2 id="unknown-code-title">Producto no encontrado, ¿querés añadirlo?</h2><p>Código: {unknownCode}. La venta actual se conserva mientras completás el producto.</p>{error&&<p className="error-box" role="alert">{error}</p>}<div className="modal-actions"><button type="button" className="button outline" onClick={()=>setUnknownCode(null)}>Volver a la venta</button><button type="button" className="button primary" onClick={()=>{try{if(!onCreateProduct)throw Error('Agregá el producto desde el catálogo.');onCreateProduct(unknownCode);setUnknownCode(null);}catch(e){setError((e as Error).message);}}}>Sí, añadir producto</button></div></section></div>}

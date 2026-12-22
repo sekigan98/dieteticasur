@@ -126,9 +126,22 @@ export default function Admin(){
     {!['finance','fiscal','coupons'].includes(tab)&&<section className="publish-panel"><div><h3>Publicación del catálogo</h3><p>Revisá las presentaciones y los precios importados antes de habilitar pedidos.</p></div><label className="check-label"><input type="checkbox" checked={catalog.published} onChange={e=>{change({...catalog,published:e.target.checked});setReviewed(false)}}/>Habilitar catálogo y pedidos</label>{catalog.published&&<label className="check-label"><input type="checkbox" checked={reviewed} onChange={e=>setReviewed(e.target.checked)}/>Confirmo que revisé precios, unidades y disponibilidad.</label>}</section>}
     </main>
     <div className="admin-dock">
-      <div ref={setQuickSaleTarget}/>
       {dirty&&!['finance','fiscal','coupons'].includes(tab)&&<div className="admin-savebar"><span>Cambios sin guardar<small>Aplicá los cambios al catálogo</small></span><button type="button" className="button primary" disabled={busy} onClick={save}>{busy?'Guardando…':'Guardar catálogo'}<Icon name="check"/></button></div>}
-      <nav className="admin-quick-nav" aria-label="Accesos rápidos del panel">{([['products','Productos','bag'],['orders','Pedidos','truck'],['finance','Ventas','plus'],['stock','Stock','stall'],['settings','Tienda','sun']] as const).map(([id,title,icon])=><button key={id} type="button" aria-current={tab===id?'page':undefined} onClick={()=>selectTab(id)}><Icon name={icon} size={20}/><span>{title}</span></button>)}</nav>
+      <nav className="admin-quick-nav" aria-label="Accesos rápidos del panel">
+        {([
+          ['products','Productos','bag'],
+          ['orders','Pedidos','truck'],
+          null,
+          ['stock','Stock','stall'],
+          ['finance','Ventas y gastos','receipt'],
+        ] as const).map(shortcut=>{
+          if(!shortcut)return <div key="register-sale" ref={setQuickSaleTarget}/>;
+          const [id,title,icon]=shortcut;
+          return <button key={id} type="button" aria-current={tab===id?'page':undefined} onClick={()=>selectTab(id)}>
+            <Icon name={icon} size={20}/><span>{title}</span>
+          </button>;
+        })}
+      </nav>
     </div>
     {reviewOpen&&<div className="modal-overlay"><section className="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="catalog-review-title"><h2 id="catalog-review-title">Guardar el catálogo publicado</h2><p>Los cambios se verán en la tienda al guardarlos.</p><label className="check-label"><input type="checkbox" checked={reviewed} onChange={e=>setReviewed(e.target.checked)}/>Confirmo que revisé precios, unidades y disponibilidad.</label><div className="modal-actions"><button className="button outline" disabled={busy} onClick={()=>setReviewOpen(false)}>Volver</button><button className="button primary" disabled={busy||!reviewed} onClick={save}>{busy?'Guardando…':'Confirmar y guardar'}</button></div>{error&&<p className="error-box" role="alert">{error}</p>}</section></div>}
     {priceTargets&&<PriceAdjustment products={priceTargets} onClose={()=>setPriceTargets(null)} onApply={updated=>{const byId=new Map(updated.map(p=>[p.id,p]));change({...catalog,products:catalog.products.map(p=>byId.get(p.id)||p)});setPriceTargets(null);setStatus('Precios ajustados en el borrador. Guardá los cambios para publicarlos.');}}/>}
