@@ -1,8 +1,8 @@
 {
   "project": "dietetica-sur",
-  "baseVersion": "2.18.0",
-  "version": "2.19.0",
-  "baseCommit": "eeb876eaa73312b5ca7dd9c536bdb22f961bba0f",
+  "baseVersion": "2.19.0",
+  "version": "2.19.1",
+  "baseZipSha256": "f7719d0502bb4e19ce05ceec19f64c8aaa3c523cc4e08bd83f46b160a8c4559d",
   "createdDate": "2026-12-22",
   "delete": [],
   "verification": {
@@ -12,109 +12,61 @@
     "lintWarnings": 95,
     "browserWidths": [
       320,
+      360,
       390,
+      430,
       768,
+      959,
+      960,
       1024,
-      1040,
-      1440
+      1280,
+      1440,
+      1920,
+      2133,
+      2560
+    ],
+    "sectionNavigationWidths": [
+      320,
+      1024,
+      1920
     ],
     "liveArca": "not tested (local isolated data)"
   },
   "files": [
     {
-      "path": "ACTUALIZAR_2_19_0.md",
-      "status": "new",
-      "sha256": "fda0ddf1b15d1c9f22abb8a0ada6f29399d09227052d1cb2cca5651d378ebcb3"
-    },
-    {
-      "path": "app/admin/page.tsx",
+      "path": "app/admin/admin.css",
       "status": "modified",
-      "sha256": "b54e32089cc51f69254aac716ba1461806cfde2b568c20ef231b1926c3a52ba7"
+      "sha256": "e1fccc2c203c3ddf673e633a7701c6df4e646f6cf52e455f20fa04265636e879"
     },
     {
       "path": "app/admin/workspace.css",
-      "status": "new",
-      "sha256": "4c1c2d12d7d3d379a6417759c661921fa3e0bbe9bb14c38067314c35af51fdf6"
-    },
-    {
-      "path": "app/layout.tsx",
       "status": "modified",
-      "sha256": "7b8397ba3f5c08ba6ba40b1e2f649bec50f1f2e032c375e9419d3d261edeca35"
-    },
-    {
-      "path": "app/storefront-polish.css",
-      "status": "new",
-      "sha256": "a5ec82666d2ff2debf4877f2927fa81bf91d55c06dec7cc07dcf77cf383581c8"
+      "sha256": "dcc169c4491f227e3f8e7c0f8f779e4c9f3405ff11c65cd2e661f25074ec1cf4"
     },
     {
       "path": "components/Admin.tsx",
       "status": "modified",
-      "sha256": "61f4f067380e16715a3d6fc86792669d7f574d2f088da237b237acf188be919d"
+      "sha256": "1a537d4bea8fa031c55dff24fb164f40e7d0f57e8bae0c9b38d9e2ca0971a17e"
     },
     {
-      "path": "components/EditorFrame.tsx",
+      "path": "components/ProductEditorDialog.tsx",
       "status": "modified",
-      "sha256": "1bc7f41781097b20c2178a082b59fe3d396502fe9b4f091ea0a0df0f3872074f"
-    },
-    {
-      "path": "components/FinancePanel.tsx",
-      "status": "modified",
-      "sha256": "95f2d7ea2efc25aa95363b8c9bed52f2d9bd1a3d63cd29442532fea5809cfd2a"
-    },
-    {
-      "path": "components/FiscalPanel.tsx",
-      "status": "modified",
-      "sha256": "e560885be1dadd3366dccf34718487a330bae36c639bb73959d9391e31be66af"
-    },
-    {
-      "path": "components/Icon.tsx",
-      "status": "modified",
-      "sha256": "839823a4a721caa64ba9da2d11927a1e88cb3418d901aaf7520286abfebf71f5"
-    },
-    {
-      "path": "components/OrderAlerts.tsx",
-      "status": "modified",
-      "sha256": "f14851ae8a706b3af300ad80227d2b7936cda585bb32e6f19ae201e104e97ecf"
-    },
-    {
-      "path": "components/Storefront.tsx",
-      "status": "modified",
-      "sha256": "64464af2e1f5ecc3d46582b9e243a8a67db77cd2e6d50390503d0a519d066ba1"
-    },
-    {
-      "path": "components/WebOrdersPanel.tsx",
-      "status": "modified",
-      "sha256": "a11e0d9f7a07322fdb1b2b6f69548c3100ef5843448549978d7fc42a3c26899b"
-    },
-    {
-      "path": "components/useBarcodeScanner.ts",
-      "status": "modified",
-      "sha256": "566cd47cc43a679a5221a7c32d9c24df86607de871ba0d5c4f06d38f14369e2e"
-    },
-    {
-      "path": "components/useDialog.ts",
-      "status": "modified",
-      "sha256": "58ff566f8b5eed85e6f89e39876bc5ec92f8ffa6e41d2e62ec7dbecf186a2ed3"
-    },
-    {
-      "path": "lib/storefront-view.mjs",
-      "status": "new",
-      "sha256": "4bbed8a2cde9a276794ccea179e77387739b136f35ddd7d1a60e9c95925c62a2"
-    },
-    {
-      "path": "package-lock.json",
-      "status": "modified",
-      "sha256": "10642c649f195a483eb5b6e8b39ff0f896ec930c80b7de8e834ea7b839bd4c2f"
+      "sha256": "f7848395366ecfb83e95f143f230fc5ac8ec8a4ed46123d5ff3f061091ab8913"
     },
     {
       "path": "package.json",
       "status": "modified",
-      "sha256": "c4a4c04b2378ac23bd6711e3fec59dae8e867e0a32c20388cfb90a0706221cdf"
+      "sha256": "dfca80d0d00270472d3998fcb4c04aaa05e385aa97e73005477c5acb78f7c446"
     },
     {
-      "path": "tests/storefront-view.test.mjs",
+      "path": "package-lock.json",
+      "status": "modified",
+      "sha256": "3f6da0efc49659437d02757ad8c6d363148276cdd805facff11160425b5ee12e"
+    },
+    {
+      "path": "ACTUALIZAR_2_19_1.md",
       "status": "new",
-      "sha256": "a7b547138e8eb6cc65d94a748b9e95e9bc14c7a482504c492f29a7e7125ddc0f"
+      "sha256": "26bf3ae419cf0f5b72d7ce27da1fa64d74e326f36e0755fc831a2265ab9bff61"
     }
   ]
 }

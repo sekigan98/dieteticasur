@@ -331,8 +331,6 @@ body:has(.admin-shell .modal-overlay) { overflow: hidden; }
 }
 
 @media screen and (max-width: 380px) {
-  .admin-shell .admin-header { align-items: flex-start; }
-  .admin-shell .admin-header > div { flex-direction: column; align-items: flex-end; gap: 0; }
   .admin-shell .admin-main { padding-inline: 12px; }
   .admin-shell .finance-panel { padding-inline: 12px; }
   .admin-shell .admin-metrics > div { padding: 12px; }

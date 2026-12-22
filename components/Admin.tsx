@@ -117,7 +117,7 @@ export default function Admin(){
   return <div data-section={tab} className={`admin-shell ${dirty?'has-savebar':''}`}>
     <header className="admin-header">
       <a href="/" className="admin-wordmark"><img src="/logo-sur-actual.webp" alt=""/><span>Dietética <em>Sur</em><small>Administración</small></span></a>
-      <div className="admin-header-actions"><a href="/" target="_blank" rel="noreferrer"><Icon name="external" size={17}/> Ver tienda</a><button type="button" onClick={async()=>{if(dirty){setError('Guardá o recargá el catálogo antes de cerrar sesión.');return;}try{await stopOrderAlertsOnSignOut();await api('session',{method:'DELETE',body:'{}'});setAuth(false);}catch(e){setError((e as Error).message);}}}>Cerrar sesión</button></div>
+      <div className="admin-header-actions"><a href="/" target="_blank" rel="noreferrer" aria-label="Ver tienda" title="Ver tienda"><Icon name="external" size={17}/><span className="admin-action-full">Ver tienda</span><span className="admin-action-short" aria-hidden="true">Tienda</span></a><button type="button" aria-label="Cerrar sesión" title="Cerrar sesión" onClick={async()=>{if(dirty){setError('Guardá o recargá el catálogo antes de cerrar sesión.');return;}try{await stopOrderAlertsOnSignOut();await api('session',{method:'DELETE',body:'{}'});setAuth(false);}catch(e){setError((e as Error).message);}}}><span className="admin-action-full">Cerrar sesión</span><span className="admin-action-short" aria-hidden="true">Salir</span></button></div>
     </header>
     <div className="admin-workspace">
       <aside className="admin-sidebar">
