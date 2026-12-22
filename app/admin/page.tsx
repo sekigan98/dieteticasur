@@ -1,6 +1,7 @@
 import Admin from '../../components/Admin';
 import './admin.css';
 import './editors.css';
+import './workspace.css';
 export const metadata = {
   title:'Administración | Dietética Sur',
   robots:{index:false,follow:false},

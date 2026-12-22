@@ -7,7 +7,7 @@ export default function useBarcodeScanner(enabled:boolean,onScan:(code:string)=>
   if(!enabled)return;
   let state={text:'',last:0,start:0};
   const handle=(event:KeyboardEvent)=>{
-   if(scannerEditable(event.target)||Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"]')).some(dialog=>!dialog.classList.contains('finance-editor'))){state={text:'',last:0,start:0};return;}
+   if(scannerEditable(event.target)||document.querySelector('dialog[open]')||Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"]')).some(dialog=>!dialog.classList.contains('sale-register-dialog'))){state={text:'',last:0,start:0};return;}
    state=scannerKey(state,event,performance.now());
    if('code' in state){event.preventDefault();event.stopPropagation();callback.current(String(state.code));}
   };

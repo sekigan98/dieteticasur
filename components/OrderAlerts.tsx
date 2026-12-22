@@ -126,10 +126,10 @@ export default function OrderAlerts({showSettings,onOpen}:{showSettings:boolean;
       <strong>{newOrders.length===1?'Llegó un pedido nuevo':`Llegaron ${newOrders.length} pedidos nuevos`}</strong>
       <button type="button" className="button outline" onClick={()=>{setNewOrders([]);onOpen();}}>Ver pedidos</button>
     </div>}
-    {showSettings&&<section className="order-alert-settings">
-      <div><h3>Avisos de pedidos</h3><p>{pending?`${pending} ${pending===1?'pedido pendiente':'pedidos pendientes'}. `:''}El panel te avisa cuando entra un pedido. Activá los avisos del dispositivo para recibirlos también con el panel cerrado.</p></div>
+    {showSettings&&<details className="order-alert-preferences"><summary><strong>Avisos de pedidos</strong><span>{pending?`${pending} ${pending===1?'pendiente':'pendientes'}`:subscription?'Activados':'Configurar'}</span></summary><section className="order-alert-settings">
+      <div><p>El panel te avisa cuando entra un pedido. Activá los avisos del dispositivo para recibirlos también con el panel cerrado.</p></div>
       {supported===false?<p className="small-note">Los avisos en pantalla funcionan con el panel abierto. En iPhone, agregá el panel a la pantalla de inicio y abrilo desde ahí para activar los avisos del dispositivo.</p>:<button type="button" className="button outline" disabled={busy||!setup} aria-pressed={!!subscription} onClick={()=>void toggle()}>{busy?'Guardando…':subscription?'Desactivar avisos en este dispositivo':'Activar avisos en este dispositivo'}</button>}
       {error&&<p className="field-error" role="alert">{error}</p>}
-    </section>}
+    </section></details>}
   </div>;
 }

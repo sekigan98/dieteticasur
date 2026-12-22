@@ -85,7 +85,7 @@ export default function FiscalPanel(){
  async function load(){setBusy(true);setError('');try{const data=await api(`admin/fiscal?year=${inventoryToday().slice(0,4)}`);setConfig(data.config);setPending(data.pending);setRefresh(value=>value+1);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  useEffect(()=>{void load();},[]);
  return <section className="fiscal-panel">
-  <div className="finance-heading"><div><span className="eyebrow">FACTURA C</span><h2>Facturación con ARCA</h2><p>Emití desde una venta y encontrá tus facturas para volver a imprimirlas.</p></div><button type="button" className="button outline" disabled={busy} onClick={()=>void load()}>Actualizar estado</button></div>
+  <div className="finance-heading"><div><p>Emití desde una venta y encontrá tus facturas para volver a imprimirlas.</p></div><button type="button" className="button outline" disabled={busy} onClick={()=>void load()}>Actualizar estado</button></div>
   {error&&<p className="error-box" role="alert">{error}</p>}
   {config&&<div className="fiscal-connection-status"><span className={config.configured&&config.enabled?'connected':''}>{config.environment==='production'?'Producción':'Pruebas sin validez fiscal'} · {config.configured&&config.enabled?'Emisión habilitada':'Configuración pendiente'}</span><button type="button" className="text-link" onClick={()=>setView('config')}>Configurar ARCA</button></div>}
   <PanelNavigation label="Secciones de facturación" className="fiscal-tabs" value={view} items={[["history","Historial de facturas"],["config","Configuración de ARCA"]]} onChange={setView}/>

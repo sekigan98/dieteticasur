@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import ProductAddedNotice from "../components/ProductAddedNotice";
 import "./globals.css";
 import "./experience.css";
+import "./storefront-polish.css";
 
 const geist = localFont({
   src: "./fonts/geist-latin.woff2",

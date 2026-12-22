@@ -6,6 +6,7 @@ import {orderRevision} from '../lib/order-edit.mjs';
 import {inventoryToday} from '../lib/inventory.mjs';
 import ReceiptDialog from './ReceiptDialog';
 import OrderEditDialog from './OrderEditDialog';
+import MobileDetails from './MobileDetails';
 import {FiscalSaleDialog} from './FiscalPanel';
 import type {Catalog} from '../lib/types';
 import type {FinanceEntry} from '../lib/finance-types';
@@ -46,18 +47,18 @@ export default function WebOrdersPanel({catalog,dirty,onRefresh,refresh=0}:{cata
   }finally{setBusy(false);}
  }
  return <section className="web-orders-panel">
-  <div className="finance-heading"><div><span className="eyebrow">DE LA WEB AL MOSTRADOR</span><h2>Pedidos recibidos</h2><p>Al guardar el carrito aparece acá, aunque el cliente todavía no haya enviado WhatsApp. Podés editarlo y compartir el nuevo detalle antes de confirmar su cobro.</p></div><button className="button outline" disabled={busy} onClick={()=>void load().catch(e=>setError(e.message))}>Actualizar pedidos</button></div>
-  <div className="admin-toolbar">
+  <div className="finance-heading"><div><p>Los pedidos aparecen al guardarse, aunque el cliente todavía no haya enviado WhatsApp.</p></div><button className="button outline" disabled={busy} onClick={()=>void load().catch(e=>setError(e.message))}>Actualizar pedidos</button></div>
+  <MobileDetails className="order-filter-details" summary={<><span>Filtros · <strong>{status==='all'?'Todos':statusLabels[status]||status}</strong></span><span className="disclosure-action">{month.split('-').reverse().join('/')}</span></>}><div className="admin-toolbar">
    <label className="form-label">Mes<input type="month" disabled={busy||!!editing} value={month} onChange={e=>{setMonth(e.target.value);setConfirming(null);}}/></label>
    <label className="form-label">Estado<select disabled={busy||!!editing} value={status} onChange={e=>{setStatus(e.target.value);setConfirming(null);}}><option value="pending">Por confirmar</option><option value="confirmed">Confirmados</option><option value="rejected">Rechazados</option><option value="all">Todos</option></select></label>
    <label className="form-label">Buscar cliente o referencia<input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();setSearch(query);if(search===query)void load().catch(e=>setError(e.message));}}}/></label><button className="button outline" disabled={busy} onClick={()=>{setSearch(query);if(search===query)void load().catch(e=>setError(e.message));}}>Buscar</button>
-  </div>
+  </div></MobileDetails>
   {dirty&&<p className="warning-box">Guardá tu borrador del catálogo antes de editar o confirmar pedidos. Así no se pisan los cambios de stock.</p>}
   {error&&<p className="error-box" role="alert">{error}</p>}{message&&<p className="success-box" role="status">{message}</p>}
-  <div className="web-order-list">{data?.orders.map((row:any)=>{
+  <div className="web-order-list">{!data&&!error&&<p className="empty-state" role="status">Cargando pedidos…</p>}{data?.orders.map((row:any)=>{
    const reserveFlow=catalog.settings.reserveOrderStock||row.reserveStock||row.reserved;
    return <article key={row.id}>
-   <header><div><strong>{row.reference}</strong><small>{dateTime(row.createdAt)} · {statusLabels[row.status]}</small>{row.revisionNumber>0&&<small>Revisión {row.revisionNumber} · actualizada {dateTime(row.updatedAt)}</small>}</div><strong>{money(row.quote.totalCents)}</strong></header>
+   <header><div><strong>{row.reference}</strong><small>{dateTime(row.createdAt)}</small><span className={`order-status order-status-${row.status}`}>{statusLabels[row.status]}</span>{row.revisionNumber>0&&<small>Revisión {row.revisionNumber} · actualizada {dateTime(row.updatedAt)}</small>}</div><strong>{money(row.quote.totalCents)}</strong></header>
    <h3>{row.quote.customer}</h3><p>{row.quote.phone&&<>Contacto: {row.quote.phone}<br/></>}Pago elegido: {row.quote.payment}<br/>{row.quote.paymentNote&&<>{row.quote.paymentNote}<br/></>}{row.reserved&&['pending','confirming'].includes(row.status)&&<><strong>Stock reservado</strong><br/></>}{row.quote.delivery?.name}{row.quote.deliveryAddress?' · '+row.quote.deliveryAddress:''}</p>
    <ul>{row.quote.lines.map((line:any)=><li key={line.id+':'+(line.variantId||'')}>{line.name} · {line.quantityText} · {money(line.totalCents)}</li>)}</ul>
    {row.quote.discount&&<p className="success-box">Cupón {row.quote.discount.code} · Descuento: −{money(row.quote.discount.amountCents)} · Subtotal: {money(row.quote.subtotalCents)}</p>}
@@ -76,7 +77,7 @@ export default function WebOrdersPanel({catalog,dirty,onRefresh,refresh=0}:{cata
     <div className="web-order-actions"><button className="button primary" disabled={busy||dirty||orderRevision(confirming)!==orderRevision(row)}>{reserveFlow?'Registrar venta':'Registrar venta y descontar stock'}</button><button type="button" className="button outline" onClick={()=>setConfirming(null)}>Volver al pedido</button></div>
    </form>}
   </article>;})}{data&&!data.orders.length&&<p className="empty-state">No hay pedidos para este filtro.</p>}</div>
-  {data?.nextOffset!==null&&data?.nextOffset!==undefined&&<button className="button outline" disabled={busy} onClick={async()=>{try{const more=await api(path+'&offset='+data.nextOffset);setData({...more,orders:[...data.orders,...more.orders]});}catch(e){setError((e as Error).message);}}}>Cargar pedidos anteriores</button>}
+  {data?.nextOffset!==null&&data?.nextOffset!==undefined&&<button className="button outline" disabled={busy} onClick={async()=>{const id=request.current;setBusy(true);try{const more=await api(path+'&offset='+data.nextOffset);if(id===request.current)setData((old:any)=>old?{...more,orders:[...old.orders,...more.orders]}:old);}catch(e){if(id===request.current)setError((e as Error).message);}finally{setBusy(false);}}}>Cargar pedidos anteriores</button>}
   {data?.orders.length>0&&<button className="text-link" onClick={()=>downloadFile('dietetica-sur-pedidos-'+month+'.json',JSON.stringify(data.orders,null,2))}>Descargar pedidos cargados</button>}
   {editing&&<OrderEditDialog order={editing.order} catalog={editing.catalog} onClose={()=>setEditing(null)} onSave={saveEdit}/>}
   {billing&&<FiscalSaleDialog entry={billing.entry} year={Number(billing.entry.date.slice(0,4))} generation={billing.generation} onClose={()=>setBilling(null)} onDecline={()=>{setReceipt(billing.entry);setBilling(null);}}/>}

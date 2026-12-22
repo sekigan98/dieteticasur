@@ -72,8 +72,10 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
   const [primaryMethod,setPrimaryMethod]=useState(''),[combine,setCombine]=useState(false),[selectedMethods,setSelectedMethods]=useState<string[]>([]);
   const {drafts,draftError,saveDraft,openDraft,removeDraft}=useSaleDrafts();
   const entryBase=useRef<FinanceEntry|null>(null),editingScope=useRef({generation:'legacy',resetMarker:'legacy'});
+  const submittingEntry=useRef(false);
   const operation=useRef({id:'',payload:''}),snapshotRef=useRef<SaleDraft|null>(null);
 
+  const [movementWindow,setMovementWindow]=useState({key:'',limit:50});
   const [movementKind,setMovementKind]=useState('all'),[recentItemKeys,setRecentItemKeys]=useState<string[]>([]);
   const [saleMode,setSaleMode]=useState('items'),[receipt,setReceipt]=useState<FinanceEntry|null>(null);
   const [periodMode,setPeriodMode]=useState('period'),[selectedDay,setSelectedDay]=useState(arToday()),[weekAnchor,setWeekAnchor]=useState(arToday()),[rangeFrom,setRangeFrom]=useState(arToday()),[rangeTo,setRangeTo]=useState(arToday());
@@ -117,7 +119,7 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
         const next={...entry,items};draftRef.current=next;setEditing(next);setSaleMode('items');
         const added=items.find(item=>{const previous=entry.items?.find(oldItem=>optionKey(oldItem.productId,oldItem.variantId)===optionKey(item.productId,item.variantId));return !previous||item.quantity>previous.quantity;});
         if(added){markAdded(optionKey(added.productId,added.variantId));announceProductAdded(added.name);}
-        setNotice('Producto sumado a la venta.');setError('');
+        setNotice('Producto sumado a la venta.');setSaleStep('products');setError('');
       }else{setUnknownCode(code);setError('');}
       setView('entries');
     }catch(e){setError((e as Error).message);}
@@ -132,7 +134,7 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
     const scope=target===editing?.id?editingScope.current:{generation:state.generation||'legacy',resetMarker:state.resetMarker||'legacy'};
     const baseValue=financeTarget(financeBase.current,data);
     const next=await api(`admin/finance?year=${year}`,{method:'POST',body:JSON.stringify({...data,version:state.version,...scope,...(targeted?{baseEntry}:{}),...(baseValue!==undefined?{baseValue}:{})})}) as FinanceState;
-    financeBase.current=next;setState(next);setNotice(message);await onCatalogUpdated?.();return next;
+    financeBase.current=next;setState(next);setRangeReload(value=>value+1);setNotice(message);await onCatalogUpdated?.();return next;
   }catch(e){if(e instanceof ApiError&&e.code==='ENTRY_CONFLICT'&&e.details?.currentEntry)setRemoteEntry(e.details.currentEntry);if(e instanceof ApiError&&['SALE_PRICE_CHANGED','SALE_UNIT_CHANGED'].includes(e.code||'')){if(e.details?.items)setPriceUpdate(e.details.items);await onCatalogUpdated?.();}setError((e as Error).message);return false;}finally{setBusy(false);}}
   const configuredMethods=paymentMethods(state.settings) as import('../lib/finance-types').PaymentMethod[];
   const activeMethods=configuredMethods.filter(m=>m.active);
@@ -211,7 +213,7 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
   const draftJSON=JSON.stringify(draftSnapshot);
   useEffect(()=>{const draft=JSON.parse(draftJSON) as SaleDraft|null;if(draft)saveDraft(draft);},[draftJSON,saveDraft]);
   useEffect(()=>{const flush=()=>{if(snapshotRef.current)saveDraft(snapshotRef.current);};window.addEventListener('pagehide',flush);return()=>window.removeEventListener('pagehide',flush);},[saveDraft]);
-  async function saveEntry(e:React.FormEvent){e.preventDefault();if(!editing)return;try{
+  async function saveEntry(e:React.FormEvent){e.preventDefault();if(!editing||submittingEntry.current)return;submittingEntry.current=true;try{
     if(!loaded)throw Error('Esperá a que se cargue el registro de ventas.');
     if(pricing?.error)throw Error(pricing.error);
     if(editing.kind==='sale'&&!primaryMethod&&(!pricing?.discount||pricing.totalCents!==0))throw Error('Elegí el medio de pago de esta venta.');
@@ -229,7 +231,7 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
         if(saved){if(saved.amountCents>0)setBillingPrompt({entry:saved,showReceipt});else if(showReceipt)setReceipt(saved);}
       }
     }
-  }catch(e){setError((e as Error).message);}}
+  }catch(e){setError((e as Error).message);}finally{submittingEntry.current=false;}}
   let preview:{grossCents:number;feeCents:number;netCents:number}|null=null,previewError='';
   if(editing?.kind==='sale'&&!pricing?.error){try{const entry=normalizeEntry({...editing,items:saleMode==='items'?editing.items:[],discount:couponDiscount||pricing?.discount||null,payments:paymentLines(effectivePayments)},state.settings,year,state.entries.find(e=>e.id===editing.id)||null,false,catalog.products);preview=entryTotals(entry);}catch(e){previewError=(e as Error).message;}}
   async function importFile(file:File){setBusy(true);setError('');setImported(null);setConfirmed(false);try{const result=await readFinanceFile(file,{year:importYear,summaryBasis:basis}) as FinanceImport;if(result.year!==year)throw new Error('Elegí el mismo año en el panel y en la importación.');setImported(result);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
@@ -237,6 +239,8 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
   const report=dailyStats||financeReport(state,month),annual=financeReport(state,'all');
   const newEntryDate=isDaily?dayDate:isRange?arToday():year===Number(arToday().slice(0,4))?arToday():`${year}-01-01`;
   const resetPhrase=resetScope==='all'?'BORRAR TODA LA GESTION':`BORRAR ${year}`;
+  const movementKey=JSON.stringify([year,month,periodMode,dayDate,weekAnchor,rangeFrom,rangeTo,movementKind,filter,showVoided]);
+  const movementLimit=movementWindow.key===movementKey?movementWindow.limit:50;
   const entries:FinanceEntry[]=filterFinanceMovements(isRange?reportStates:state,{period:isRange&&selectedRange?selectedRange:isDaily?dayDate:month,kind:movementKind,query:filter,showVoided});
   const fiscalYears=isRange&&selectedRange?rangeYears(selectedRange):[year];
   const generation=state.generation||'legacy';
@@ -271,8 +275,8 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
     </div>,quickSaleTarget)}
     {unknownCode&&<div className="modal-overlay"><section className="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="unknown-code-title"><h2 id="unknown-code-title">Producto no encontrado, ¿querés añadirlo?</h2><p>Código: {unknownCode}. La venta actual se conserva mientras completás el producto.</p>{error&&<p className="error-box" role="alert">{error}</p>}<div className="modal-actions"><button type="button" className="button outline" onClick={()=>setUnknownCode(null)}>Volver a la venta</button><button type="button" className="button primary" onClick={()=>{try{if(!onCreateProduct)throw Error('Agregá el producto desde el catálogo.');onCreateProduct(unknownCode);setUnknownCode(null);}catch(e){setError((e as Error).message);}}}>Sí, añadir producto</button></div></section></div>}
     <section className="finance-panel" hidden={!active}>
-    <div className="finance-heading"><div><span className="eyebrow">VENTAS Y GASTOS</span><h2>Los números del local.</h2><p>Registrá ventas confirmadas, comisiones y gastos. Los pedidos de WhatsApp no se contabilizan automáticamente.</p></div><button className="button outline" disabled={busy} onClick={()=>void load()}>Actualizar datos</button></div>
-    <section className="sale-drafts-panel" aria-label="Ventas en curso"><h3>Ventas en curso ({drafts.length})</h3><p className="small-note">Se guardan en este navegador. No registran cobros ni reservan stock hasta confirmar la venta.</p>{drafts.length?<div className="sale-draft-list">{drafts.map(({draft,updatedAt})=><article key={draft.entry.id}><div><strong>{draft.entry.customer||`Venta ${draft.entry.id.slice(0,6)}`}</strong><small>{draft.entry.items?.length||0} productos · {new Date(updatedAt).toLocaleString('es-AR')}</small></div><button type="button" className="button outline" disabled={busy} onClick={()=>resumeSale(draft.entry.id)}>Retomar</button><button type="button" className="text-link danger" disabled={busy} onClick={()=>{openDraft(draft.entry.id);cancelSale(draft.entry.id);}}>Cancelar venta</button></article>)}</div>:<p className="small-note">No hay ventas pendientes en este navegador.</p>}</section>
+    <div className="finance-heading"><div><p>Los pedidos de WhatsApp se incluyen al confirmar su cobro.</p></div><button className="button outline" disabled={busy} onClick={()=>void load()}>Actualizar datos</button></div>
+    <details className="sale-drafts-panel" aria-label="Ventas en curso" open={drafts.length>0?true:undefined}><summary>Ventas en curso <strong>{drafts.length}</strong></summary><p className="small-note">Las ventas en curso se guardan en este navegador. No registran cobros ni reservan stock.</p>{drafts.length?<div className="sale-draft-list">{drafts.map(({draft,updatedAt})=><article key={draft.entry.id}><div><strong>{draft.entry.customer||`Venta ${draft.entry.id.slice(0,6)}`}</strong><small>{draft.entry.items?.length||0} productos · {new Date(updatedAt).toLocaleString('es-AR')}</small></div><button type="button" className="button outline" disabled={busy} onClick={()=>resumeSale(draft.entry.id)}>Retomar</button><button type="button" className="text-link danger" disabled={busy} onClick={()=>{openDraft(draft.entry.id);cancelSale(draft.entry.id);}}>Cancelar venta</button></article>)}</div>:<p className="small-note">No hay ventas pendientes en este navegador.</p>}</details>
     <div className="finance-actions"><button className="button primary" disabled={!loaded||busy} onClick={newSale}><Icon name="plus"/>Registrar venta</button><button className="button outline" disabled={!loaded||busy} onClick={()=>void beginEntry('expense')}>Cargar gasto</button></div>
     <MobileDetails className="finance-period-controls" summary={<><span>Período: <strong>{periodLabel}</strong></span><span className="disclosure-action">Cambiar</span></>}><div className="finance-controls"><label>Año<select aria-label="Año de gestión" value={year} disabled={busy||!!editing} onChange={e=>{setYear(Number(e.target.value));setState(emptyFinance(Number(e.target.value)) as FinanceState);setLoaded(false);setSelectedDay(`${e.target.value}-01-01`);setImportYear(Number(e.target.value));setImported(null);setRestoreData(null)}}>{Array.from({length:12},(_,i)=>Number(arToday().slice(0,4))-5+i).map(y=><option key={y}>{y}</option>)}</select></label><label>Vista<select aria-label="Vista de gestión" value={periodMode} onChange={e=>setPeriodMode(e.target.value)}><option value="period">Mes / año</option><option value="day">Día</option><option value="week">Semana (lunes a domingo)</option><option value="range">Entre fechas</option></select></label>{periodMode==='week'?<div className="finance-week-picker"><label>Una fecha de la semana<input aria-label="Fecha de la semana" type="date" min="2020-01-06" max="2100-12-26" value={weekAnchor} onChange={e=>setWeekAnchor(e.target.value)}/></label><div className="finance-week-arrows"><button type="button" className="button outline" aria-label="Semana anterior" disabled={!weekAnchor||weekAnchor<='2020-01-06'} onClick={()=>setWeekAnchor(shiftDate(weekAnchor,-7))}>←</button><button type="button" className="button outline" aria-label="Semana siguiente" disabled={!weekAnchor||weekAnchor>='2100-12-26'} onClick={()=>setWeekAnchor(shiftDate(weekAnchor,7))}>→</button></div></div>:periodMode==='range'?<div className="finance-range-picker"><label>Desde<input aria-label="Movimientos desde" type="date" min="2020-01-01" max="2100-12-31" value={rangeFrom} onChange={e=>setRangeFrom(e.target.value)}/></label><label>Hasta<input aria-label="Movimientos hasta" type="date" min="2020-01-01" max="2100-12-31" value={rangeTo} onChange={e=>setRangeTo(e.target.value)}/></label></div>:isDaily?<label className="finance-date-field">Fecha<input aria-label="Día de gestión" type="date" min={`${year}-01-01`} max={`${year}-12-31`} value={dayDate} onChange={e=>{const value=e.target.value;if(value&&value.startsWith(`${year}-`)){setSelectedDay(value);setMonth(value.slice(5,7));}}}/></label>:<label>Período<select aria-label="Período de gestión" value={month} onChange={e=>setMonth(e.target.value)}><option value="all">Todo el año</option>{monthNames.map((m,i)=><option key={m} value={String(i+1).padStart(2,'0')}>{m}</option>)}</select></label>}</div></MobileDetails>
     {error&&<div className="error-box" role="alert">{error}<button className="text-link" onClick={()=>void load()}>Actualizar datos guardados</button></div>}{notice&&<div className="success-box" role="status">{notice}</div>}
@@ -299,7 +303,7 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
       </div>
       {invoiceScope&&!fiscalResult&&<p className="small-note" role="status">Comprobando el estado de las facturas…</p>}
       {fiscalResult?.error&&<div className="warning-box" role="alert">No se pudo comprobar el estado de las facturas. <button type="button" className="text-link" onClick={()=>setRangeReload(value=>value+1)}>Reintentar consulta</button></div>}
-      <div className="finance-entry-list">{entries.slice(0,300).map(e=>{
+      <div className="finance-entry-list">{entries.slice(0,movementLimit).map(e=>{
         const totals=entryTotals(e),saleYear=Number(e.date.slice(0,4));
         const statuses=fiscalBySale.get(`${saleYear}/${e.id}`)||[];
         const production=statuses.find(record=>record.environment==='production'&&record.status==='authorized');
@@ -349,7 +353,7 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
           </div>
         </article>;
       })}</div>
-      {entries.length>300&&<p className="small-note">Se muestran los primeros 300 movimientos. Acotá las fechas o descargá el CSV del año para verlos todos.</p>}
+      {entries.length>0&&<div className="admin-pagination"><span role="status">Mostrando {Math.min(movementLimit,entries.length)} de {entries.length} movimientos</span>{movementLimit<entries.length&&<button type="button" className="button outline" onClick={()=>setMovementWindow({key:movementKey,limit:movementLimit+50})}>Cargar 50 más</button>}</div>}
       {!entries.length&&<div className="empty-state">No hay movimientos para este filtro. Los resúmenes mensuales históricos se muestran en Resumen.</div>}
       <div className="backup-row"><button className="text-link" onClick={()=>downloadFile(`dietetica-sur-movimientos-${year}.csv`,csvFinance(state),'text/csv;charset=utf-8')}>Exportar movimientos del año CSV</button><button className="text-link" onClick={()=>downloadFile(`dietetica-sur-gestion-${year}.json`,JSON.stringify(state,null,2))}>Descargar respaldo del año</button></div>
     </>}

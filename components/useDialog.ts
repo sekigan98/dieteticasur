@@ -27,10 +27,10 @@ export function useDialog(identity:boolean|string=true){
    window.addEventListener('resize',scheduleViewport);
   }
   document.body.style.overflow='hidden';
-  const focusables=()=>Array.from(dialog.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]')).filter(el=>el.getClientRects().length>0);
+  const focusables=()=>Array.from(dialog.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),summary,[tabindex="0"]')).filter(el=>el.getClientRects().length>0);
   if(!dialog.contains(document.activeElement))focusables()[0]?.focus({preventScroll:true});
   function trap(event:KeyboardEvent){
-   if(event.key!=='Tab'||!dialog)return;
+   if(event.key!=='Tab'||!dialog||document.querySelector('dialog[open]')||Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"]')).filter(node=>node.getClientRects().length>0).at(-1)!==dialog)return;
    const list=focusables(),first=list[0],last=list.at(-1);
    if(!first)return;
    const focusOutside=!dialog.contains(document.activeElement);
