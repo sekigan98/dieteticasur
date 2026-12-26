@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+.local-data/
+.env
+.env.local
+.env.*.local
+*.tsbuildinfo
+desktop/ticketera/Dietetica-Sur-Ticketera.exe
+desktop/ticketera/Checks.exe
+desktop/ticketera/Installer.res.o
