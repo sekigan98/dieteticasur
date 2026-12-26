@@ -19,5 +19,11 @@
       "sizes": "512x512",
       "type": "image/png"
     }
+  ],
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "/admin/manifest.webmanifest"
+    }
   ]
 }

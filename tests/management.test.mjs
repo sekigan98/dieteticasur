@@ -34,7 +34,7 @@ test('compras reciben stock y costos sin publicar proveedores, y el gasto aparec
  assert.equal(s.purchases.length,1);assert.equal(s.entries.length,0);assert.equal((await t.stores.catalog.get('catalog')).stockPools['["harina",""]'].quantity,3000);
  assert.equal((await t.stores.catalog.get('catalog')).purchaseCosts['["harina",""]'].unitCostCents,35000);
  const pub=await(await t.request('catalog')).json();assert.equal(pub.purchaseCosts,undefined);assert.equal(pub.customers,undefined);assert.equal(pub.suppliers,undefined);
- s=await t.command({action:'payPurchase',id:'purchase',date:'2026-12-25',paymentMethod:'cash'});assert.equal(s.entries[0].amountCents,350000);assert.equal(s.entries[0].sourceType,'purchase');
+ s=await t.command({action:'payPurchase',id:'purchase',date:'2026-12-25',paymentMethod:'cash'});assert.equal(s.entries[0].amountCents,350000);assert.equal(s.entries[0].sourceType,'purchase');assert.equal(s.entries[0].title,t.supplier.name);assert.equal(s.entries[0].category,'Mercadería');assert.equal(financeReport(s,'all').expenseCents,350000);
  assert.equal((await t.stores.catalog.get('catalog')).stockPools['["harina",""]'].quantity,3000);
  assert.equal((await t.raw({action:'voidEntry',id:s.entries[0].id,baseEntry:s.entries[0]})).status,400);
  assert.equal((await t.raw({action:'payPurchase',id:'purchase',paymentMethod:'cash'})).status,400);
@@ -42,8 +42,19 @@ test('compras reciben stock y costos sin publicar proveedores, y el gasto aparec
 test('recepción pagada y reintentos con la misma operación crean un solo gasto y una sola entrada de stock',async()=>{
  const t=await harness(),base=await t.state(),cmd={action:'purchase',operationId:'once',purchase:{id:'once',supplierId:t.supplier.id,date:'2026-12-25',lines:[{productId:'harina',quantity:500,totalCents:100000}]},paid:true,paymentMethod:'cash'};
  for(let i=0;i<2;i++)assert.equal((await t.raw(cmd,2026,base)).status,200);
- const s=await t.state();assert.equal(s.entries.length,1);assert.equal(s.purchases.length,1);assert.equal((await t.stores.catalog.get('catalog')).stockPools['["harina",""]'].quantity,2500);
+ const s=await t.state();assert.equal(s.entries.length,1);assert.equal(s.purchases.length,1);assert.equal(s.entries[0].title,t.supplier.name);assert.equal(s.entries[0].category,'Mercadería');assert.equal(financeReport(s,'all').expenseCents,100000);assert.equal((await t.stores.catalog.get('catalog')).stockPools['["harina",""]'].quantity,2500);
  assert.equal((await t.raw({...cmd,purchase:{...cmd.purchase,notes:'alterado'}},2026,base)).status,409);
+});
+test('los gastos manuales conservan proveedor o concepto como descripción libre sin crear otra compra ni modificar stock',async()=>{
+ const t=await harness();assert.equal((await t.state()).entries.length,0);
+ const merchandise={id:'manual-supplier',kind:'expense',date:'2026-12-25',title:'Distribuidora sin ficha',category:'Mercadería',amountCents:800000,paymentMethod:'cash'};
+ let s=await t.command({action:'saveEntry',entry:merchandise,baseEntry:null});
+ assert.equal(s.entries[0].title,merchandise.title);assert.equal(s.entries[0].category,'Mercadería');assert.equal(s.entries[0].sourceType,undefined);
+ const rent={id:'manual-rent',kind:'expense',date:'2026-12-25',title:'Alquiler del local',category:'Alquiler',amountCents:300000,paymentMethod:'transfer'};
+ s=await t.command({action:'saveEntry',entry:rent,baseEntry:null});
+ assert.equal(s.entries.find(e=>e.id===rent.id).title,rent.title);assert.equal(s.entries.find(e=>e.id===rent.id).category,'Alquiler');
+ assert.equal(s.entries.length,2);assert.equal(s.purchases.length,0);assert.equal(financeReport(s,'all').expenseCents,1100000);
+ assert.equal((await t.stores.catalog.get('catalog')).stockPools['["harina",""]'].quantity,2000);
 });
 test('compras concurrentes se acumulan y una interrupción termina la compra sin duplicar stock',async()=>{
  const t=await harness(),base=await t.state(),cmd=n=>({action:'purchase',purchase:{id:'p'+n,supplierId:t.supplier.id,date:'2026-12-25',lines:[{productId:'harina',quantity:100,totalCents:50000}]},paid:false});
