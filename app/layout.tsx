@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import ProductAddedNotice from "../components/ProductAddedNotice";
 import "./globals.css";
+import "./pwa.css";
 import "./experience.css";
 import "./storefront-polish.css";
 
@@ -13,6 +14,8 @@ const geist = localFont({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://dieteticasur.com.ar"),
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "Dietética Sur", statusBarStyle: "default" },
   title: "Dietética Sur | Tu pedido, a tu medida",
   description:
     "Elegí productos naturales por gramos o por unidad, calculá tu pedido y coordiná por WhatsApp. Retiro en Talcahuano 1046, la feria o Uber a tu cargo.",
@@ -22,6 +25,7 @@ export const metadata: Metadata = {
   icons: {
     icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
     shortcut: "/favicon.svg",
+    apple: "/admin/icon-192.png",
   },
   openGraph: {
     title: "Dietética Sur",

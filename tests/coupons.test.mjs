@@ -94,3 +94,10 @@ test('si cambia un descuento después de mostrarlo, se pide revisar el nuevo tot
  const refreshed=await(await t.call('coupon-preview','POST',{code:c.code,items:intent.items,catalogVersion:'catalog-coupons'},false)).json();
  const saved=await t.call('orders','POST',{...intent,couponPreview:refreshed.discount},false);assert.equal(saved.status,201);assert.equal((await saved.json()).quote.totalCents,95000);
 });
+
+test('reemplazar un cupón reservado por descuento manual libera el uso y confirmar no lo consume',async()=>{
+ const t=await setup();await t.coupon();const intent=t.intent();assert.equal((await t.call('orders','POST',intent,false)).status,201);const order=await t.row(intent.requestId);
+ assert.equal(Object.keys((await t.ledger()).entries[0].holds).length,1);
+ const r=await t.call('admin/orders?month='+t.month,'POST',{id:order.id,action:'edit',editId:crypto.randomUUID(),revision:orderRevision(order),catalogVersion:'catalog-coupons',reviewed:true,items:[{productId:'almendra',quantity:100}],discount:{source:'manual',type:'fixed',value:5000}});assert.equal(r.status,200,await r.clone().text());assert.equal(Object.keys((await t.ledger()).entries[0].holds).length,0);assert.equal((await t.confirm(order.id)).status,200);assert.equal((await t.ledger()).entries[0].usedCount,0);
+ const second=await t.call('orders','POST',t.intent(),false);assert.equal(second.status,201,await second.clone().text());
+});

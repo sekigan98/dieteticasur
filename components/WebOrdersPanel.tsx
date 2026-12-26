@@ -1,4 +1,5 @@
 'use client';
+import {queueAutomaticTicket} from '../lib/auto-print';
 import {useEffect,useRef,useState} from 'react';
 import {api,downloadFile} from '../lib/api';
 import {money} from '../lib/catalog.mjs';
@@ -80,7 +81,7 @@ export default function WebOrdersPanel({catalog,dirty,onRefresh,refresh=0}:{cata
   {data?.nextOffset!==null&&data?.nextOffset!==undefined&&<button className="button outline" disabled={busy} onClick={async()=>{const id=request.current;setBusy(true);try{const more=await api(path+'&offset='+data.nextOffset);if(id===request.current)setData((old:any)=>old?{...more,orders:[...old.orders,...more.orders]}:old);}catch(e){if(id===request.current)setError((e as Error).message);}finally{setBusy(false);}}}>Cargar pedidos anteriores</button>}
   {data?.orders.length>0&&<button className="text-link" onClick={()=>downloadFile('dietetica-sur-pedidos-'+month+'.json',JSON.stringify(data.orders,null,2))}>Descargar pedidos cargados</button>}
   {editing&&<OrderEditDialog order={editing.order} catalog={editing.catalog} onClose={()=>setEditing(null)} onSave={saveEdit}/>}
-  {billing&&<FiscalSaleDialog entry={billing.entry} year={Number(billing.entry.date.slice(0,4))} generation={billing.generation} onClose={()=>setBilling(null)} onDecline={()=>{setReceipt(billing.entry);setBilling(null);}}/>}
+  {billing&&<FiscalSaleDialog entry={billing.entry} year={Number(billing.entry.date.slice(0,4))} generation={billing.generation} onClose={()=>{void queueAutomaticTicket(billing.entry,billing.generation).catch(e=>setError(e.message));setBilling(null);}} onDecline={()=>{void queueAutomaticTicket(billing.entry,billing.generation).then(text=>{if(text)setMessage(text);}).catch(e=>setError(e.message));setReceipt(billing.entry);setBilling(null);}}/>}
   {receipt&&<ReceiptDialog entry={receipt} settings={catalog.settings} onClose={()=>setReceipt(null)}/>}
  </section>;
 }

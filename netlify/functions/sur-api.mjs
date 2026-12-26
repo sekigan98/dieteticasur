@@ -1,3 +1,5 @@
+import {printingApi,receiptStationApi} from '../../lib/server/printing.mjs';
+import {directoryApi} from '../../lib/server/directory.mjs';
 import {couponsApi,previewCoupon} from '../../lib/server/coupons-api.mjs';
 import {saveCatalog} from '../../lib/server/catalog-save.mjs';
 import {createWebOrder,webOrdersApi} from '../../lib/server/orders.mjs';
@@ -34,6 +36,10 @@ export function createHandler(getStores = stores,notifyOrder=notifyOrderSaved) {
         }
         return response;
       }
+      if(path==='/api/health'&&method==='GET')return json({ok:true,service:'dietetica-sur'});
+      if(path==='/api/admin/printing')return await printingApi(req,getStores());
+      if(path.startsWith('/api/receipt-station/'))return await receiptStationApi(req,getStores(),path.split('/').pop(),context.ip||'unknown');
+      if(path==='/api/admin/directory')return await directoryApi(req,getStores());
       if(path==='/api/admin/orders')return await webOrdersApi(req,getStores());
       if(path==='/api/admin/order-alerts')return await orderAlertsApi(req,getStores());
       if(path==='/api/admin/catalogo-uber-eats'){
@@ -128,4 +134,4 @@ export function createHandler(getStores = stores,notifyOrder=notifyOrderSaved) {
   };
 }
 export default createHandler();
-export const config = { path: ['/api/catalog', '/api/session', '/api/admin/catalog', '/api/quote', '/api/admin/image', '/api/image/:id', '/api/admin/finance','/api/admin/fiscal','/api/admin/fiscal-config','/api/orders','/api/admin/orders','/api/admin/order-alerts','/api/admin/catalogo-uber-eats','/api/admin/coupons','/api/coupon-preview'] };
+export const config = { path: ['/api/catalog', '/api/session', '/api/admin/catalog', '/api/quote', '/api/admin/image', '/api/image/:id', '/api/admin/finance','/api/admin/fiscal','/api/admin/fiscal-config','/api/orders','/api/admin/orders','/api/admin/order-alerts','/api/admin/catalogo-uber-eats','/api/admin/directory','/api/admin/printing','/api/receipt-station/pair','/api/receipt-station/poll','/api/receipt-station/finish','/api/health','/api/admin/coupons','/api/coupon-preview'] };

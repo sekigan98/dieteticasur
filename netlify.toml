@@ -34,3 +34,13 @@
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
     X-Frame-Options = "SAMEORIGIN"
+
+[[headers]]
+  for = "/store-sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/pwa-runtime.js"
+  [headers.values]
+    Cache-Control = "no-cache"

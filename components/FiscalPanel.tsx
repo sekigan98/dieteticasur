@@ -1,4 +1,5 @@
 'use client';
+import {queueAutomaticTicket} from '../lib/auto-print';
 import {useEffect,useRef,useState} from 'react';
 import {ApiError,api} from '../lib/api';
 import {money} from '../lib/catalog.mjs';
@@ -15,7 +16,7 @@ export {default as FiscalDocument} from './FiscalDocument';
 
 export function FiscalSaleDialog({entry,year,generation,onClose,onDecline,afterSale=false}:{entry:FinanceEntry;year:number;generation:string;onClose:()=>void;onDecline?:()=>void;afterSale?:boolean}){
  useDialog();
- const [config,setConfig]=useState<FiscalConfig|null>(null),[invoice,setInvoice]=useState<FiscalInvoice|null>(null),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(''),[needsRecovery,setNeedsRecovery]=useState(false),[newlyIssued,setNewlyIssued]=useState(false),[manual,setManual]=useState(false);
+ const [config,setConfig]=useState<FiscalConfig|null>(null),[invoice,setInvoice]=useState<FiscalInvoice|null>(null),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(''),[needsRecovery,setNeedsRecovery]=useState(false),[newlyIssued,setNewlyIssued]=useState(false),[manual,setManual]=useState(false),[printNotice,setPrintNotice]=useState('');
  const sending=useRef(false);
  useEffect(()=>{
   if(!busy)return;
@@ -23,9 +24,9 @@ export function FiscalSaleDialog({entry,year,generation,onClose,onDecline,afterS
   window.addEventListener('beforeunload',protect);
   return()=>window.removeEventListener('beforeunload',protect);
  },[busy]);
- const [buyer,setBuyer]=useState<FiscalBuyer>({name:entry.customer||'',address:'',document:'',documentType:96,vatCondition:5});
+ const [buyer,setBuyer]=useState<FiscalBuyer>({name:entry.customer||'',address:entry.customerAddress||'',document:'',documentType:96,vatCondition:5});
  const route=`admin/fiscal?year=${year}&saleId=${encodeURIComponent(entry.id)}&generation=${encodeURIComponent(generation)}`;
- function received(data:{config:FiscalConfig;invoice:FiscalInvoice|null;needsRecovery:boolean}){setConfig(data.config);setInvoice(data.invoice);setNeedsRecovery(!!data.needsRecovery);if(data.invoice?.buyer){const saved=data.invoice.buyer;if(saved.documentType!==99)setManual(true);setBuyer(saved.documentType===99?{name:entry.customer||'',address:'',document:'',documentType:96,vatCondition:5}:saved);}}
+ function received(data:{config:FiscalConfig;invoice:FiscalInvoice|null;needsRecovery:boolean}){setConfig(data.config);setInvoice(data.invoice);setNeedsRecovery(!!data.needsRecovery);if(data.invoice?.buyer){const saved=data.invoice.buyer;if(saved.documentType!==99)setManual(true);setBuyer(saved.documentType===99?{name:entry.customer||'',address:entry.customerAddress||'',document:'',documentType:96,vatCondition:5}:saved);}}
  async function load(){setLoading(true);setError('');try{received(await api(route));}catch(e){setError((e as Error).message);}finally{setLoading(false);}}
  useEffect(()=>{let active=true;api(route).then(data=>{if(active)received(data);}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[route]);
  const pending=invoice?.status==='pending'||needsRecovery&&!invoice,authorized=invoice?.status==='authorized';
@@ -36,6 +37,7 @@ export function FiscalSaleDialog({entry,year,generation,onClose,onDecline,afterS
    const data=await api(`admin/fiscal?year=${year}`,{method:'POST',body:JSON.stringify({action:'issue',saleId:entry.id,generation,...(withBuyer?{buyer}:{automatic:true})})});
    if(data.invoice?.status!=='authorized')throw Error('ARCA todavía no confirmó la autorización de esta factura.');
    setInvoice(data.invoice);setNeedsRecovery(false);setNewlyIssued(!data.alreadyAuthorized);
+   if(data.invoice.environment==='production')void queueAutomaticTicket(entry,generation,'invoice').then(setPrintNotice).catch(e=>setPrintNotice('Factura emitida. Revisá la impresión: '+e.message));
   }catch(e){
    setError((e as Error).message);if(e instanceof ApiError&&e.code==='BUYER_DATA_REQUIRED')setManual(true);
    try{const data=await api(route);received(data);if(data.invoice?.status==='authorized'&&!data.needsRecovery){setNewlyIssued(true);setError('');}}catch{/* La venta y el intento se conservan para consultar de nuevo. */}
@@ -44,6 +46,7 @@ export function FiscalSaleDialog({entry,year,generation,onClose,onDecline,afterS
  return <div className="modal-overlay fiscal-overlay"><section className="product-editor fiscal-modal fiscal-sale-dialog" role="dialog" aria-modal="true" aria-labelledby="fiscal-title">
   <div className="drawer-head"><h2 id="fiscal-title">{busy?'Facturando con ARCA…':authorized?(newlyIssued?(invoice.environment==='production'?'Se facturó correctamente':'Factura de prueba generada'):'Factura de esta venta'):pending?'Consultar la misma factura':'¿Emitir Factura C?'}</h2><button type="button" className="button outline" disabled={busy} onClick={onClose}>Cerrar</button></div>
   {newlyIssued&&invoice&&<FiscalSuccessNotice invoice={invoice}/>}
+  {printNotice&&<p className="success-box" role="status">{printNotice}</p>}
   {error&&<p className="error-box" role="alert">{error}</p>}
   {loading?<p className="empty-state" role="status">Comprobando esta venta…</p>:busy?<div className="fiscal-progress" role="status"><span className="fiscal-spinner" aria-hidden="true"/><strong>Enviando {money(entry.amountCents)} a ARCA…</strong><p>Esperá la confirmación.</p></div>:authorized?<>
    <FiscalDocument invoice={invoice}/>{needsRecovery&&<div className="warning-box"><p>La factura está autorizada; falta completar su registro.</p><button type="button" className="button outline" onClick={()=>void issue()}>Completar registro de esta factura</button></div>}

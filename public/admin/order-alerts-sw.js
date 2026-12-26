@@ -1,3 +1,4 @@
+importScripts('/pwa-runtime.js');
 /* Service worker del panel. Los avisos no incluyen datos del cliente. */
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
