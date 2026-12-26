@@ -8,6 +8,7 @@ import {queueAutomaticTicket} from '../lib/auto-print';
 import useOfflineSales from './useOfflineSales';
 import OfflineSalesStatus from './OfflineSalesStatus';
 import CustomerPicker from './CustomerPicker';
+import CashChangeCalculator from './CashChangeCalculator';
 import EditorFrame from './EditorFrame';
 import {scanSaleItems} from '../lib/sale-scanner.mjs';
 import useSaleDrafts,{type DiscountInput,type SaleDraft} from './useSaleDrafts';
@@ -75,6 +76,7 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
   const [remoteEntry,setRemoteEntry]=useState<FinanceEntry|null>(null);
   const [priceUpdate,setPriceUpdate]=useState<SaleItem[]|null>(null);
   const [primaryMethod,setPrimaryMethod]=useState(''),[combine,setCombine]=useState(false),[selectedMethods,setSelectedMethods]=useState<string[]>([]);
+  const [cashReceived,setCashReceived]=useState(''),[cashCalculatorOpen,setCashCalculatorOpen]=useState(false);
   const {drafts,draftError,saveDraft,openDraft,removeDraft}=useSaleDrafts();
   const offline=useOfflineSales((next,row)=>{if(next.year===year){financeBase.current=next;setState(next);setLoaded(true);}removeDraft(row.command.entry.id);setNotice('Venta sincronizada. Podés facturarla desde Movimientos.');const saved=next.entries.find(e=>e.id===row.command.entry.id);if(saved)void queueAutomaticTicket(saved,next.generation||'legacy').catch(e=>setError(e.message));void onCatalogUpdated?.();});
   const entryBase=useRef<FinanceEntry|null>(null),editingScope=useRef({generation:'legacy',resetMarker:'legacy'});
@@ -161,7 +163,7 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
   const effectivePayments=primaryMethod&&automaticAmount&&!combine?{[primaryMethod]:pricing?.totalCents==null?'':centsInput(pricing.totalCents)}:payments;
   function markAdded(key:string){setRecentItemKeys(keys=>[key,...keys.filter(item=>item!==key)]);}
   function edit(entry:FinanceEntry,source:FinanceState=state){
-    setPriceUpdate(null);setRemoteEntry(null);setSaleStep('products');setReceiptAfterSave(false);
+    setPriceUpdate(null);setRemoteEntry(null);setSaleStep('products');setReceiptAfterSave(false);setCashReceived('');setCashCalculatorOpen(false);
     entryBase.current=source.entries.find(row=>row.id===entry.id)||null;editingScope.current={generation:source.generation||'legacy',resetMarker:source.resetMarker||'legacy'};operation.current={id:'',payload:''};
     setRecentItemKeys([]);setPrimaryMethod(entry.payments[0]?.method||(!entry.createdAt?source.settings.defaultPaymentMethod||'':''));setCombine(entry.payments.length>1);setSelectedMethods(entry.payments.length?entry.payments.map(p=>p.method):source.settings.defaultPaymentMethod?[source.settings.defaultPaymentMethod]:[]);
     const savedManual=entry.discount&&'source' in entry.discount?entry.discount:null;
@@ -172,7 +174,7 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
     if(snapshotRef.current&&!saveDraft(snapshotRef.current))return;
     const draft=openDraft(id);if(!draft)return;
     edit(draft.entry);entryBase.current=null;editingScope.current={generation:draft.generation,resetMarker:draft.resetMarker};operation.current={id:draft.operationId||'',payload:draft.operationPayload||''};
-    setSaleStep(draft.step==='checkout'?'checkout':'products');setReceiptAfterSave(draft.receipt===true);setPayments(draft.payments);setAmount(draft.amount);setDiscountInput(draft.discountInput||noDiscount);setSaleMode(draft.saleMode);setPrimaryMethod(draft.primaryMethod);setCombine(draft.combine);setSelectedMethods(draft.selectedMethods);setRecentItemKeys(draft.recentKeys);
+    setSaleStep(draft.step==='checkout'?'checkout':'products');setReceiptAfterSave(draft.receipt===true);setPayments(draft.payments);setAmount(draft.amount);setDiscountInput(draft.discountInput||noDiscount);setSaleMode(draft.saleMode);setPrimaryMethod(draft.primaryMethod);setCombine(draft.combine);setSelectedMethods(draft.selectedMethods);setRecentItemKeys(draft.recentKeys);setCashReceived(typeof draft.cashReceived==='string'?draft.cashReceived:'');setCashCalculatorOpen(draft.cashCalculatorOpen===true);
     const nextYear=Number(draft.entry.date.slice(0,4));if(nextYear!==year){setLoaded(false);setYear(nextYear);}setView('entries');
   }
   function goToCheckout(){if(saleMode==='items'&&!editing?.items?.length){setError('Agregá al menos un producto para continuar.');return;}const invalid=document.querySelector<HTMLInputElement>('.sale-register-dialog .sale-entry-products input:invalid');if(invalid){invalid.reportValidity();return;}setError('');setSaleStep('checkout');}
@@ -206,12 +208,13 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
   }
   function choosePayment(id:string){
     if(combine&&!window.confirm('Cambiar el medio principal reinicia la división del pago. ¿Continuar?'))return;
-    setPrimaryMethod(id);setCombine(false);setSelectedMethods(id?[id]:[]);setPayments(id?{[id]:effectivePayments[primaryMethod]||''}:{});
+    setCashReceived('');setCashCalculatorOpen(false);setPrimaryMethod(id);setCombine(false);setSelectedMethods(id?[id]:[]);setPayments(id?{[id]:effectivePayments[primaryMethod]||''}:{});
   }
   function splitPayment(split:boolean){
     setCombine(split);
     setPayments(split?effectivePayments:primaryMethod?{[primaryMethod]:effectivePayments[primaryMethod]||''}:{});
     if(!split)setSelectedMethods(primaryMethod?[primaryMethod]:[]);
+    if(!split&&primaryMethod!=='cash'){setCashReceived('');setCashCalculatorOpen(false);}
   }
   function changeItems(items:SaleItem[]){if(editing)setEditing({...editing,items});}
   function changeDiscountType(type:DiscountInput['type']){
@@ -221,7 +224,7 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
     }
     setDiscountInput({type,value:''});
   }
-  const draftSnapshot:SaleDraft|null=editing?.kind==='sale'&&!editing.createdAt&&!editing.source?{entry:editing,payments,amount,discountInput,saleMode,primaryMethod,combine,selectedMethods,recentKeys:recentItemKeys,step:saleStep,receipt:receiptAfterSave,...editingScope.current,operationId:operation.current.id,operationPayload:operation.current.payload}:null;
+  const draftSnapshot:SaleDraft|null=editing?.kind==='sale'&&!editing.createdAt&&!editing.source?{entry:editing,payments,amount,discountInput,saleMode,primaryMethod,combine,selectedMethods,cashReceived,cashCalculatorOpen,recentKeys:recentItemKeys,step:saleStep,receipt:receiptAfterSave,...editingScope.current,operationId:operation.current.id,operationPayload:operation.current.payload}:null;
   snapshotRef.current=draftSnapshot;
   const draftJSON=JSON.stringify(draftSnapshot);
   useEffect(()=>{const draft=JSON.parse(draftJSON) as SaleDraft|null;if(draft)saveDraft(draft);},[draftJSON,saveDraft]);
@@ -292,7 +295,7 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
     </div>,quickSaleTarget)}
     {unknownCode&&<div className="modal-overlay"><section className="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="unknown-code-title"><h2 id="unknown-code-title">Producto no encontrado, ¿querés añadirlo?</h2><p>Código: {unknownCode}. La venta actual se conserva mientras completás el producto.</p>{error&&<p className="error-box" role="alert">{error}</p>}<div className="modal-actions"><button type="button" className="button outline" onClick={()=>setUnknownCode(null)}>Volver a la venta</button><button type="button" className="button primary" onClick={()=>{try{if(!onCreateProduct)throw Error('Agregá el producto desde el catálogo.');onCreateProduct(unknownCode);setUnknownCode(null);}catch(e){setError((e as Error).message);}}}>Sí, añadir producto</button></div></section></div>}
     {!active&&notice&&<p className="success-box" role="status">{notice}</p>}{!active&&error&&!editing&&!billingPrompt&&!fiscalEntry&&<p className="error-box" role="alert">{error}</p>}
-    <OfflineSalesStatus queue={offline} onRecover={async row=>{try{const draft=await offline.recover(row);edit(draft.entry);editingScope.current={generation:draft.generation,resetMarker:draft.resetMarker};setPayments(draft.payments);setDiscountInput(draft.discountInput||noDiscount);setPrimaryMethod(draft.primaryMethod);setSelectedMethods(draft.selectedMethods);setCombine(draft.combine);setSaleMode(draft.saleMode);setAmount(draft.amount);setSaleStep('products');}catch(e){setError((e as Error).message);}}}/>
+    <OfflineSalesStatus queue={offline} onRecover={async row=>{try{const draft=await offline.recover(row);edit(draft.entry);editingScope.current={generation:draft.generation,resetMarker:draft.resetMarker};setPayments(draft.payments);setDiscountInput(draft.discountInput||noDiscount);setPrimaryMethod(draft.primaryMethod);setSelectedMethods(draft.selectedMethods);setCombine(draft.combine);setSaleMode(draft.saleMode);setAmount(draft.amount);setCashReceived(typeof draft.cashReceived==='string'?draft.cashReceived:'');setCashCalculatorOpen(draft.cashCalculatorOpen===true);setSaleStep('products');}catch(e){setError((e as Error).message);}}}/>
     <section className="finance-panel" hidden={!active}>
     <div className="finance-heading"><div><p>Los pedidos de WhatsApp se incluyen al confirmar su cobro.</p></div><button className="button outline" disabled={busy} onClick={()=>void load()}>Actualizar datos</button></div>
     <details className="sale-drafts-panel" aria-label="Ventas en curso" open={drafts.length>0?true:undefined}><summary>Ventas en curso <strong>{drafts.length}</strong></summary><p className="small-note">Las ventas en curso se guardan en este navegador. No registran cobros ni reservan stock.</p>{drafts.length?<div className="sale-draft-list">{drafts.map(({draft,updatedAt})=><article key={draft.entry.id}><div><strong>{draft.entry.customer||`Venta ${draft.entry.id.slice(0,6)}`}</strong><small>{draft.entry.items?.length||0} productos · {new Date(updatedAt).toLocaleString('es-AR')}</small></div><button type="button" className="button outline" disabled={busy} onClick={()=>resumeSale(draft.entry.id)}>Retomar</button><button type="button" className="text-link danger" disabled={busy} onClick={()=>{openDraft(draft.entry.id);cancelSale(draft.entry.id);}}>Cancelar venta</button></article>)}</div>:<p className="small-note">No hay ventas pendientes en este navegador.</p>}</details>
@@ -405,6 +408,7 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
     {pricing?.discount&&<div><dt>{discountLine(pricing.discount).name}</dt><dd>−{money(pricing.discount.amountCents)}</dd></div>}
     <div className="sale-charge-total"><dt>Total a cobrar</dt><dd>{pricing?.totalCents==null?'—':money(pricing.totalCents)}</dd></div>
   </dl>
+  {editing.saleScope!=='daily'&&paymentKeys.includes('cash')&&(pricing?.totalCents??0)>0&&<CashChangeCalculator key={editing.id} due={effectivePayments.cash||''} received={cashReceived} open={cashCalculatorOpen} split={combine} onReceived={setCashReceived} onOpen={setCashCalculatorOpen}/>}
   {pricing?.error&&<p className="field-error" role="status">{pricing.error}</p>}
   <>
   <label className="form-label">Medio de pago<select aria-label="Medio de pago principal" value={primaryMethod} onChange={e=>choosePayment(e.target.value)} required={!pricing?.discount||pricing.totalCents!==0}>
@@ -419,6 +423,7 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
     {(combine||!automaticAmount)&&<div className="sale-selected-payments">{paymentKeys.map(k=><label className="form-label" key={k}>{methodName(k)} ($)
       <input inputMode="decimal" aria-label={`Importe en ${methodName(k)}`} placeholder="0,00" value={payments[k]||''} onChange={e=>setPayments({...payments,[k]:e.target.value})}/>
       {k!==primaryMethod&&<button type="button" className="text-link" onClick={()=>{
+        if(k==='cash'){setCashReceived('');setCashCalculatorOpen(false);}
         setSelectedMethods(keys=>keys.filter(id=>id!==k));
         setPayments(values=>Object.fromEntries(Object.entries(values).filter(([id])=>id!==k)));
       }}>Quitar medio</button>}
