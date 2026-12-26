@@ -3,6 +3,7 @@ import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import {createPortal} from 'react-dom';
 import { ApiError,api,downloadFile } from '../lib/api';
 import {useDialog} from './useDialog';
+import {currentEntryPayments} from '../lib/account-settlement.mjs';
 import {queueAutomaticTicket} from '../lib/auto-print';
 import useOfflineSales from './useOfflineSales';
 import OfflineSalesStatus from './OfflineSalesStatus';
@@ -15,7 +16,7 @@ import {financeTarget} from '../lib/concurrent-edits.mjs';
 import { money } from '../lib/catalog.mjs';
 import { arToday,amountCents,centsInput,emptyFinance,expenseCategories,financeReport,dayReport,entryTotals,normalizeEntry,csvFinance,monthReport } from '../lib/finance.mjs';
 import { readFinanceFile } from '../lib/finance-import.mjs';
-import type {FinanceState,FinanceEntry,FinanceImport,SaleDiscount,SaleItem} from '../lib/finance-types';
+import type {FinanceState,FinanceEntry,FinanceImport,SaleDiscount,SaleItem,Payment} from '../lib/finance-types';
 import {Icon} from './Icon';
 import PanelNavigation from './PanelNavigation';
 import MobileDetails from './MobileDetails';
@@ -155,7 +156,7 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
   const paymentKeys=selectedMethods.filter(id=>id===primaryMethod||combine);
   const methodName=(id:string)=>{const original=editing?.payments.find(p=>p.method===id);return original?paymentLabel(original,state.settings):configuredMethods.find(m=>m.id===id)?.name||id;};
   const couponDiscount=editing?.discount&&!('source' in editing.discount)?editing.discount:undefined;
-  const pricing=editing?.kind==='sale'?salePricing({items:saleMode==='items'?editing.items||[]:null,discount:couponDiscount,manual:discountInput,subtotalInput:amount,payments:editing.credit&&saleMode==='amount'?{credit:amount}:payments}):null;
+  const pricing=editing?.kind==='sale'?salePricing({items:saleMode==='items'?editing.items||[]:null,discount:couponDiscount,manual:discountInput,subtotalInput:amount,payments}):null;
   const automaticAmount=saleMode==='items'||!!discountInput.type;
   const effectivePayments=primaryMethod&&automaticAmount&&!combine?{[primaryMethod]:pricing?.totalCents==null?'':centsInput(pricing.totalCents)}:payments;
   function markAdded(key:string){setRecentItemKeys(keys=>[key,...keys.filter(item=>item!==key)]);}
@@ -228,16 +229,16 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
   async function saveEntry(e:React.FormEvent){e.preventDefault();if(!editing||submittingEntry.current)return;submittingEntry.current=true;try{
     if(!loaded)throw Error('Esperá a que se cargue el registro de ventas.');
     if(pricing?.error)throw Error(pricing.error);
-    if(editing.credit&&!editing.customerId)throw Error('Seleccioná un cliente guardado para dejar fiado.');
-    if(editing.kind==='sale'&&!editing.credit&&!primaryMethod&&(!pricing?.discount||pricing.totalCents!==0))throw Error('Elegí el medio de pago de esta venta.');
+    if(editing.credit)throw Error('Los fiados se cargan desde la sección Fiados. Este borrador se conserva para que puedas trasladar su detalle.');
+    if(editing.kind==='sale'&&!primaryMethod&&(!pricing?.discount||pricing.totalCents!==0))throw Error('Elegí el medio de pago de esta venta.');
     if(editing.kind==='sale'&&saleMode==='items'&&!editing.items?.length)throw new Error('Agregá al menos un producto o elegí Solo importe.');
-    const entry={...editing,discount:couponDiscount||pricing?.discount||null,items:editing.kind==='sale'&&saleMode==='items'?editing.items:[],amountCents:editing.kind==='sale'?(editing.credit?pricing?.totalCents||amountCents(amount):0):amountCents(amount),payments:editing.kind==='sale'&&!editing.credit?paymentLines(effectivePayments):[]};
-    normalizeEntry(entry,state.settings,year,entryBase.current,false,catalog.products,null,{credit:editing.credit===true});
+    const entry={...editing,discount:couponDiscount||pricing?.discount||null,items:editing.kind==='sale'&&saleMode==='items'?editing.items:[],amountCents:editing.kind==='sale'?0:amountCents(amount),payments:editing.kind==='sale'?paymentLines(effectivePayments):[]};
+    normalizeEntry(entry,state.settings,year,entryBase.current,false,catalog.products,null);
     const submitter=(e.nativeEvent as SubmitEvent).submitter;
     const showReceipt=receiptAfterSave||submitter instanceof HTMLButtonElement&&submitter.value==='receipt';
     const payload=JSON.stringify(entry);if(operation.current.payload!==payload)operation.current={id:crypto.randomUUID(),payload};
     if(snapshotRef.current){const snapshot={...snapshotRef.current,operationId:operation.current.id,operationPayload:payload};snapshotRef.current=snapshot;if(!saveDraft(snapshot))throw Error('No se pudo conservar el progreso. Descargá una copia antes de continuar.');}
-    const next=await command({action:editing.credit?'createAccount':'saveEntry',entry,operationId:operation.current.id},'Movimiento guardado.');
+    const next=await command({action:'saveEntry',entry,operationId:operation.current.id},'Movimiento guardado.');
     if(next){
       if('queued' in next){removeDraft(entry.id);snapshotRef.current=null;setEditing(null);return;}
       if(snapshotRef.current)removeDraft(entry.id);snapshotRef.current=null;setEditing(null);setView('entries');
@@ -349,9 +350,9 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
             {pendingInvoice&&<div className="entry-fiscal-tags"><span className="entry-fiscal-tag pending">Factura pendiente</span></div>}
             {!!e.items?.length&&<ul className="entry-product-lines">{e.items.map(i=><li key={optionKey(i.productId,i.variantId)}>{[i.name,soldQuantity(i),money(i.totalCents)].filter(Boolean).join(' · ')}</li>)}</ul>}
             {!!e.stockEffects?.some(effect=>effect.lotAllocations?.length)&&<details><summary>Lotes descontados</summary>{e.stockEffects.map((effect,i)=>effect.lotAllocations?.map(lot=><p key={i+lot.lotId}>{effect.name} · {lot.code} · {lot.quantity} {effect.unit==='g'?'g':'unidades'}{lot.expiresOn?` · vence ${lot.expiresOn.split('-').reverse().join('/')}`:' · sin fecha'}</p>))}</details>}
-            {e.customer&&<p>Cliente: {e.customer}</p>}
+            {e.customer&&<p>Cliente: {e.customer}</p>}{e.settlement&&<p><strong>Fiado saldado · Venta: {money(e.amountCents)}</strong><br/>Abonos anteriores: {money(e.settlement.priorCents)} · Cobrado ahora: {money(e.amountCents-e.settlement.priorCents)}</p>}
             {e.discount&&<p>{discountLine(e.discount).name} · −{money(e.discount.amountCents)} · {e.credit?'Importe fiado':'Total cobrado'} {money(e.amountCents)}</p>}
-            {e.credit?<p>Los ingresos se registran con cada cobro de este fiado.</p>:e.payments.length>0&&<p>{e.payments.map(p=>`${paymentLabel(p,state.settings)}: ${money(p.grossCents)}`).join(' · ')}<br/>Comisiones: {money(totals.feeCents)} · Neto: {money(totals.netCents)}</p>}
+            {e.credit?<p>Los ingresos se registran con cada cobro de este fiado.</p>:e.payments.length>0&&<p>{currentEntryPayments(e).map((p:Payment)=>`${paymentLabel(p,state.settings)}: ${money(p.grossCents)}`).join(' · ')}<br/>Comisiones: {money(totals.feeCents)} · Neto: {money(totals.netCents)}</p>}
             {e.source&&<small className="entry-source">{e.source}</small>}{e.notes&&<p>{e.notes}</p>}
             {!!e.history?.length&&<details><summary>Historial ({e.history.length})</summary>{e.history.slice().reverse().map((h,i)=><p key={i}>{new Date(h.at).toLocaleString('es-AR')} · Antes: {h.previous.title}, {money(h.previous.amountCents)}{h.previous.voided?' (anulado)':''}</p>)}</details>}
           </div>
@@ -386,7 +387,7 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
 <label className="editor-field">Modo de registro<select aria-label="Detalle de la venta" value={saleMode} onChange={e=>{setSaleMode(e.target.value);if(e.target.value==='amount'){setSaleStep('checkout');setPayments(effectivePayments);if(discountInput.type)setAmount(centsInput(pricing?.subtotalCents||0));}setEditing({...editing,items:e.target.value==='amount'?[]:editing.items,saleScope:e.target.value==='items'?'single':editing.saleScope})}}><option value="items">Con productos</option>{!couponDiscount&&<option value="amount">Solo importe (sin detalle de productos)</option>}</select></label>
 <button type="button" className="button outline" disabled={busy} onClick={closeEditor}>{draftSnapshot?'Pausar venta':'Cerrar edición'}</button>{draftSnapshot&&<button type="button" className="editor-danger-link" disabled={busy} onClick={()=>cancelSale(editing.id)}>Cancelar venta</button>}</div></details>} tabs={<nav className="sale-workspace-steps" aria-label="Pasos de la venta"><button type="button" aria-current={saleStep==='products'?'step':undefined} onClick={()=>setSaleStep('products')}>Productos <span>{editing.items?.length||0}</span></button><button type="button" aria-current={saleStep==='checkout'?'step':undefined} onClick={goToCheckout}>Cobro</button></nav>} footer={<><div className="sale-checkout-total"><span>Total a cobrar</span><strong>{pricing?.totalCents==null?'—':money(pricing.totalCents)}</strong></div><button type="button" className="button primary sale-next-action" disabled={busy||saleMode==='items'&&!editing.items?.length} onClick={goToCheckout}>Ir al cobro <Icon name="arrow" size={18}/></button><button type="submit" form="finance-entry-form" className="button primary sale-save-action" disabled={busy||saleMode==='items'&&!editing.items?.length}>{busy?'Guardando…':editing.createdAt?'Guardar cambios':'Confirmar venta'}<Icon name="check" size={18}/></button></>}>
 <form id="finance-entry-form" onSubmit={saveEntry} onInvalidCapture={event=>{if((event.target as HTMLElement).closest('.sale-entry-products'))setSaleStep('products');else if((event.target as HTMLElement).closest('.sale-entry-checkout'))setSaleStep('checkout');}}><fieldset className="finance-entry-fields" disabled={busy}>{remoteEntry&&<div className="warning-box"><h3>La venta tiene otra versión guardada</h3><p>Revisá ambos detalles antes de elegir. No se registró otro cobro.</p><div className="sale-conflict-comparison"><div><strong>Tu edición</strong><p>{editing.title}</p>{editing.items?.map(item=><p key={optionKey(item.productId,item.variantId)}>{item.name} · {soldQuantity(item)} · {money(item.totalCents)}</p>)}</div><div><strong>Versión guardada</strong><p>{remoteEntry.title} · {money(remoteEntry.amountCents)}</p>{remoteEntry.items?.map(item=><p key={optionKey(item.productId,item.variantId)}>{item.name} · {soldQuantity(item)} · {money(item.totalCents)}</p>)}</div></div><div className="modal-actions"><button type="button" className="button outline" onClick={()=>edit(remoteEntry)}>Usar la versión guardada</button><button type="button" className="button outline" onClick={()=>{entryBase.current=remoteEntry;setRemoteEntry(null);setError('');operation.current={id:'',payload:''};}}>Conservar mi edición tras revisar</button></div></div>}{priceUpdate&&<div className="warning-box"><p>Los productos y cantidades se conservan. Al actualizar, revisá también la división del pago si combinaste medios.</p><button type="button" className="button outline" onClick={()=>{changeItems(priceUpdate);setPriceUpdate(null);setError('');}}>Usar precios actuales y revisar</button></div>}{draftError&&<div className="error-box" role="alert">{draftError}<button type="button" className="text-link" onClick={()=>downloadFile(`venta-en-curso-${editing.id}.json`,JSON.stringify(snapshotRef.current,null,2))}>Descargar progreso</button></div>}{error&&<div className="error-box" role="alert">{error}</div>}<div className="sale-register-grid"><div className="sale-entry-products">{saleMode==='items'&&<SaleItemsEditor key={editing.id} hideTotal newestFirst={!editing.createdAt&&!editing.source} recentKeys={recentItemKeys} onAdded={markAdded} onScanCode={scanCode} products={catalog.products} items={editing.items||[]} historicalItems={state.entries.find(e=>e.id===editing.id)?.items||[]} onChange={changeItems}/>}{saleMode==='amount'&&<p className="small-note">Este registro se incluye en ingresos, pero no en el ranking de productos vendidos.</p>}</div><aside className="sale-entry-checkout" aria-label="Cobro y registro de la venta">
-  <div className="sale-checkout-heading"><h3>Cobro de la venta</h3></div>{!editing.createdAt&&editing.saleScope!=='daily'&&<div className="sale-credit-choice"><label className="check-label"><input type="checkbox" checked={editing.credit===true} onChange={e=>setEditing({...editing,credit:e.target.checked})}/>Dejar fiado en la cuenta del cliente</label>{editing.credit&&<><CustomerPicker value={editing.customerId} onSelect={contact=>setEditing({...editing,customerId:contact?.id||'',customer:contact?.name||'',customerPhone:contact?.phone||'',customerAddress:contact?.address||''})}/><p className="small-note">Descuenta stock ahora. Los cobros se registran desde Gestión → Fiados.</p>{saleMode==='amount'&&!discountInput.type&&<label>Importe fiado ($)<input required inputMode="decimal" value={amount} onChange={e=>setAmount(e.target.value)}/></label>}</>}</div>}
+  <div className="sale-checkout-heading"><h3>Cobro de la venta</h3></div>{editing.credit&&<p className="warning-box">Este borrador proviene de un fiado de la versión anterior. Conservá el detalle y cargalo desde Fiados; no se guardará como venta cobrada.</p>}
   {editing.saleScope!=='daily'&&!couponDiscount&&<div className="sale-discount-fields">
     <label className="form-label">Descuento<select value={discountInput.type} onChange={e=>changeDiscountType(e.target.value as DiscountInput['type'])}>
       <option value="">Sin descuento</option><option value="fixed">Monto fijo</option><option value="percent">Porcentaje</option>
@@ -404,7 +405,7 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
     <div className="sale-charge-total"><dt>Total a cobrar</dt><dd>{pricing?.totalCents==null?'—':money(pricing.totalCents)}</dd></div>
   </dl>
   {pricing?.error&&<p className="field-error" role="status">{pricing.error}</p>}
-  {!editing.credit&&<>
+  <>
   <label className="form-label">Medio de pago<select aria-label="Medio de pago principal" value={primaryMethod} onChange={e=>choosePayment(e.target.value)} required={!pricing?.discount||pricing.totalCents!==0}>
     <option value="">Elegí cómo se abona</option>{availableMethods.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}
   </select></label>
@@ -430,7 +431,7 @@ export default function FinancePanel({initialState,catalog=seed as Catalog,onCat
   </>}
   {preview?<div className="sale-preview"><span>Comisiones <strong>{money(preview.feeCents)}</strong></span><span>Neto a recibir <strong>{money(preview.netCents)}</strong></span></div>
     :!pricing?.error&&<p className="small-note">{primaryMethod?previewError:'Elegí el medio de pago para ver las comisiones.'}</p>}
-  </>}
+  </>
   {entryMetadata}{entryActions}
   {editing.saleScope!=='daily'&&<label className="editor-check sale-receipt-option"><input type="checkbox" checked={receiptAfterSave} onChange={e=>setReceiptAfterSave(e.target.checked)}/>Ver comprobante al guardar</label>}
 </aside></div></fieldset></form>
