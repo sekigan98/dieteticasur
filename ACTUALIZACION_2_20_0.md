@@ -20,7 +20,7 @@ En celular, elegí **Gestión del local** en el selector superior «Ir a otra se
 - **Compras:** elegí proveedor y artículos con control de stock. Cargá los gramos o unidades físicas recibidas y el costo total de cada línea. Los huevos se reciben en huevos individuales si sus presentaciones comparten ese stock. Con lotes, indicá código y vencimiento.
 - Recibir una compra suma stock y guarda su costo por 100 g o por unidad física. **No cambia el precio de venta.** Si la compra no está pagada, queda pendiente y todavía no genera un gasto. Registrar el pago genera el gasto sin volver a sumar mercadería.
 - **Clientes:** contactos reutilizables para próximas ventas. Los pedidos web guardan también su contacto en el directorio privado.
-- **Fiados (actualizado en 2.20.1):** se cargan desde su sección con «Nuevo fiado», nombre, productos y saldo. No se ofrecen al registrar una venta. El stock se descuenta al entregar; los abonos reducen la deuda y al saldar se genera una sola venta con la opción de facturar. Ver ACTUALIZACION_2_20_1.md.
+- **Fiados:** al registrar una venta, marcá «Dejar fiado» en Cobro y seleccioná un cliente guardado. Se descuenta stock una sola vez. Los cobros completos o parciales se cargan desde Gestión → Fiados; cada cobro genera un ingreso y un recibo propio. La venta original no vuelve a sumarse a los ingresos. Si se cobra al año siguiente, se registra el ingreso en el año real del cobro.
 - Las compras y cobros vinculados se conservan como registros; no se editan desde el listado genérico de movimientos. Un fiado sin cobros puede anularse con confirmación y devolución del stock, siempre que su situación fiscal lo permita.
 
 ## Caja opcional y medio de pago habitual
