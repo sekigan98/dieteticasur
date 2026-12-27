@@ -1,8 +1,8 @@
 # Actualización actual
 
-Leé [ACTUALIZACION_2_22_1.md](ACTUALIZACION_2_22_1.md) para aplicar la corrección de descarga y configuración de la ticketera sobre 2.21.1 o 2.22.0. Incluye el MSI compilado, inicio oculto, interfaz renovada y actualizaciones manuales. La firma sigue siendo opcional.
+Leé [ACTUALIZACION_2_22_2.md](ACTUALIZACION_2_22_2.md) para actualizar la ticketera sobre 2.22.1. Incluye el MSI compilado con acceso del escritorio y pantalla final para abrir la aplicación. El inicio con Windows continúa en segundo plano; las actualizaciones siguen siendo manuales.
 
-El ZIP contiene el instalador y sus metadatos para habilitar la descarga al desplegar. Configuración → Impresora de tickets y Gestión del local → Impresión automática reúnen descarga, vinculación y pruebas. Las PCs ya vinculadas conservan su conexión con el servidor. La compilación y revisión del MSI se describen en la guía; no se probó su instalación en Windows ni una impresión física desde este entorno.
+El ZIP contiene el instalador y sus metadatos de descarga. Configuración → Impresora de tickets y Gestión del local → Impresión automática reúnen descarga, vinculación y pruebas. Las PCs ya vinculadas conservan su conexión con el servidor. La compilación y las comprobaciones del MSI se describen en la guía; su interfaz nueva no se ejecutó en Windows desde este entorno.
 
 ## Dietética Sur 2.16.0 · Festividades y panel móvil
 

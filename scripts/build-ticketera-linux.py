@@ -7,7 +7,6 @@ tables and then checked. This builds a Windows installer; it does not run Window
 """
 import argparse
 import copy
-import csv
 import hashlib
 import json
 import os
@@ -58,8 +57,88 @@ def table(msi, name):
 
 def write_table(path, columns, types, name, primary, rows):
     with path.open('w', encoding='utf-8', newline='') as handle:
-        writer = csv.writer(handle, delimiter='\t', lineterminator='\r\n')
-        writer.writerows([columns, types, [name, *primary], *rows])
+        for row in [columns, types, [name, *primary], *rows]:
+            values = [str(value) for value in row]
+            require(all(not any(char in value for char in '\r\n\t') for value in values), 'celda IDT')
+            handle.write('\t'.join(values) + '\r\n')
+
+
+def install_ui_tables(package):
+    """Translate the small native MSI completion UI from the WiX definition.
+
+    wixl does not implement Dialog/Control authoring. Keep these tables derived
+    from the same XML used by the Windows build, with no external launch code.
+    """
+    rows = {name: [] for name in ['TextStyle', 'Dialog', 'Control', 'CheckBox', 'ControlEvent', 'ListBox']}
+    ui = package.find('{*}UI')
+    require(ui is not None, 'definición de pantalla final')
+    for item in ui:
+        kind = item.tag.rsplit('}', 1)[-1]
+        if kind == 'TextStyle':
+            color = ''
+            if any(channel in item.attrib for channel in ['Red', 'Green', 'Blue']):
+                rgb = [int(item.get(channel, '0')) for channel in ['Red', 'Green', 'Blue']]
+                require(all(0 <= value <= 255 for value in rgb), 'color de interfaz')
+                color = rgb[0] + 256 * rgb[1] + 65536 * rgb[2]
+            rows['TextStyle'].append([item.get('Id'), item.get('FaceName'), item.get('Size'), color,
+                                     '1' if item.get('Bold') == 'yes' else '0'])
+            continue
+        require(kind == 'Dialog', 'elemento de interfaz soportado')
+        controls = list(item)
+        require(all(child.tag.rsplit('}', 1)[-1] == 'Control' for child in controls), 'controles del diálogo')
+        tabbable = [child.get('Id') for child in controls if child.get('TabSkip') != 'yes']
+        require(bool(tabbable), 'orden de teclado')
+        defaults = [child.get('Id') for child in controls if child.get('Default') == 'yes']
+        cancels = [child.get('Id') for child in controls if child.get('Cancel') == 'yes']
+        require(len(defaults) == 1 and len(cancels) == 1, 'botón de cierre del diálogo')
+        dialog = item.get('Id')
+        attributes = '65539' if item.get('ErrorDialog') == 'yes' else '3'
+        rows['Dialog'].append([dialog, '50', '50', item.get('Width'), item.get('Height'), attributes,
+                               item.get('Title'), tabbable[0], defaults[0], cancels[0]])
+        for child in controls:
+            control = child.get('Id')
+            require(child.get('Type') in ['Text', 'CheckBox', 'PushButton', 'Line', 'ListBox'], 'tipo de control')
+            following = tabbable[(tabbable.index(control) + 1) % len(tabbable)] if control in tabbable else ''
+            rows['Control'].append([dialog, control, child.get('Type'),
+                *[child.get(key) for key in ['X', 'Y', 'Width', 'Height']], '3',
+                child.get('Property', ''), child.get('Text', ''), following, ''])
+            if child.get('Type') == 'CheckBox':
+                rows['CheckBox'].append([child.get('Property'), child.get('CheckBoxValue')])
+            for event in child:
+                require(event.tag.rsplit('}', 1)[-1] == 'Publish', 'evento de control')
+                require(event.get('Event') in ['EndDialog', 'MsiLaunchApp'], 'evento nativo de Windows Installer')
+                rows['ControlEvent'].append([dialog, control, event.get('Event'), event.get('Value'),
+                                             event.get('Condition', '1'), event.get('Order')])
+    definitions = {
+        'TextStyle': (['TextStyle', 'FaceName', 'Size', 'Color', 'StyleBits'], ['s72', 's32', 'i2', 'I4', 'I2'], ['TextStyle']),
+        'Dialog': (['Dialog', 'HCentering', 'VCentering', 'Width', 'Height', 'Attributes', 'Title', 'Control_First', 'Control_Default', 'Control_Cancel'],
+                   ['s72', 'i2', 'i2', 'i2', 'i2', 'I4', 'L128', 's50', 'S50', 'S50'], ['Dialog']),
+        'Control': (['Dialog_', 'Control', 'Type', 'X', 'Y', 'Width', 'Height', 'Attributes', 'Property', 'Text', 'Control_Next', 'Help'],
+                    ['s72', 's50', 's20', 'i2', 'i2', 'i2', 'i2', 'I4', 'S72', 'L0', 'S50', 'L50'], ['Dialog_', 'Control']),
+        'CheckBox': (['Property', 'Value'], ['s72', 'L64'], ['Property']),
+        'ControlEvent': (['Dialog_', 'Control_', 'Event', 'Argument', 'Condition', 'Ordering'],
+                         ['s72', 's50', 's50', 'l255', 'S255', 'I2'], ['Dialog_', 'Control_', 'Event', 'Argument', 'Condition']),
+        'ListBox': (['Property', 'Order', 'Value', 'Text'], ['s72', 'i2', 'l64', 'L64'], ['Property', 'Order'])
+    }
+    return definitions, rows
+
+
+def apply_install_ui(package, output, msi):
+    definitions, rows = install_ui_tables(package)
+    for name, (columns, types, primary) in definitions.items():
+        path = output / (name + '.idt')
+        write_table(path, columns, types, name, primary, rows[name])
+        run([tool('msibuild'), msi, '-i', path])
+    for table_name in ['InstallUISequence', 'AdminUISequence']:
+        sequence = package.find('{*}' + table_name)
+        require(sequence is not None, 'secuencia de pantalla final')
+        for show in sequence:
+            require(show.tag.rsplit('}', 1)[-1] == 'Show', 'salida de interfaz soportada')
+            code = {'success': '-1', 'cancel': '-2', 'error': '-3'}[show.get('OnExit')]
+            identifier, condition = show.get('Dialog'), show.get('Condition', '1')
+            quoted = lambda value: "'" + value.replace("'", "''") + "'"
+            query = 'INSERT INTO `' + table_name + '` (`Action`, `Condition`, `Sequence`) VALUES (' + quoted(identifier) + ', ' + quoted(condition) + ', ' + code + ')'
+            run([tool('msibuild'), msi, '-q', query])
 
 
 def convert_definition(package, destination):
@@ -102,12 +181,15 @@ def convert_definition(package, destination):
                     shortcuts.append((shortcut.get('Id'), '[#' + file.get('Id') + ']'))
         return result
 
-    allowed = {'MajorUpgrade', 'Icon', 'Property', 'Feature', 'StandardDirectory', 'SetProperty', 'Launch', 'MediaTemplate'}
+    allowed = {'MajorUpgrade', 'Icon', 'Property', 'Feature', 'StandardDirectory', 'SetProperty', 'Launch', 'MediaTemplate', 'UI', 'InstallUISequence', 'AdminUISequence', 'EnsureTable'}
     for original in package:
         name = original.tag.rsplit('}', 1)[-1]
         if name not in allowed:
             raise RuntimeError('Definición MSI no soportada: ' + name)
-        if name == 'MediaTemplate':
+        if name == 'EnsureTable':
+            require(original.get('Id') == 'ListBox', 'tabla estándar de interfaz')
+            continue
+        if name in ['MediaTemplate', 'UI', 'InstallUISequence', 'AdminUISequence']:
             continue
         if name == 'Launch':
             row = ET.SubElement(product, tag('Condition'), {'Message': original.get('Message')})
@@ -160,8 +242,34 @@ def inspect(msi, binary, version, removals, shortcuts):
         require(rows[actions[0]['Action']]['Condition'] == 'LEGACYRUN', 'conservar inicio desactivado')
         require(int(rows[actions[0]['Action']]['Sequence']) > int(rows['CostFinalize']['Sequence']), 'orden de acciones')
     rows = {row['Shortcut']: row for row in table(msi, 'Shortcut')}
+    require(set(rows) == {'StartMenuShortcut', 'DesktopShortcut'}, 'accesos de Inicio y escritorio')
     for identifier, target in shortcuts:
         require(rows[identifier]['Target'] == target, 'acceso directo normal')
+    require(rows['DesktopShortcut']['Directory_'] == 'DesktopFolder', 'escritorio del usuario')
+    require(rows['DesktopShortcut']['Icon_'] == 'SurIcon', 'icono de Dietética Sur')
+    require(properties['SUR_OPEN_APP'] == '1', 'abrir al finalizar marcado inicialmente')
+    dialogs = {row['Dialog']: row for row in table(msi, 'Dialog')}
+    require(dialogs['SurSuccessDialog']['Control_Default'] == 'Finish', 'pantalla final')
+    ui_sequence = {row['Action']: row for row in table(msi, 'InstallUISequence')}
+    require(ui_sequence['SurSuccessDialog']['Sequence'] == '-1', 'pantalla solo tras éxito')
+    require(ui_sequence['SurSuccessDialog']['Condition'] == 'NOT (REMOVE~="ALL") AND NOT UPGRADINGPRODUCTCODE', 'sin abrir al desinstalar')
+    require(all(row['Action'] != 'SurSuccessDialog' for row in table(msi, 'InstallExecuteSequence')), 'sin apertura durante instalación silenciosa')
+    for sequence in ['InstallUISequence', 'AdminUISequence']:
+        exits = {row['Sequence'] for row in table(msi, sequence)}
+        require({'-1', '-2', '-3'} <= exits, 'salidas de éxito, cancelación y error')
+    controls = table(msi, 'Control')
+    error_dialog = dialogs[properties['ErrorDialog']]
+    require(int(error_dialog['Attributes']) & 65536 and error_dialog['Control_First'] == 'ErrorText', 'diálogo de error nativo')
+    require(any(row['Dialog_'] == 'FilesInUse' and row['Type'] == 'ListBox' and row['Property'] == 'FileInUseProcess' for row in controls), 'aviso de archivos en uso')
+    table(msi, 'ListBox')  # Required standard table, populated by Windows at runtime.
+    events = table(msi, 'ControlEvent')
+    errors = {row['Argument'] for row in events if row['Dialog_'] == properties['ErrorDialog']}
+    require(errors == {'ErrorAbort', 'ErrorCancel', 'ErrorIgnore', 'ErrorNo', 'ErrorOk', 'ErrorRetry', 'ErrorYes'}, 'respuestas nativas a errores')
+    launch = [row for row in events if row['Event'] == 'MsiLaunchApp']
+    require(len(launch) == 1 and launch[0]['Dialog_'] == 'SurSuccessDialog' and launch[0]['Control_'] == 'Finish', 'apertura solo desde Finalizar')
+    require(launch[0]['Argument'] == '"[#TicketeraExe]" --after-install', 'abrir la aplicación instalada en primer plano')
+    require(launch[0]['Condition'] == 'SUR_OPEN_APP = "1" AND NOT (REMOVE~="ALL") AND NOT ReplacedInUseFiles', 'respetar elección de apertura y reinicio pendiente')
+    require(int(launch[0]['Ordering']) > int(next(row['Ordering'] for row in events if row['Event'] == 'EndDialog')), 'cerrar instalador antes de abrir ticketera')
     registry = table(msi, 'Registry')
     require(any(row['Root'] == '1' and row['Name'] == 'SurTicketera' and row['Value'] == '[STARTUPCOMMAND]' for row in registry), 'inicio HKCU')
     conditions = table(msi, 'LaunchCondition')
@@ -180,7 +288,8 @@ def inspect(msi, binary, version, removals, shortcuts):
     return {'version': version, 'sha256': hashlib.sha256(msi.read_bytes()).hexdigest(),
             'bytes': msi.stat().st_size, 'applicationSha256': hashlib.sha256(binary.read_bytes()).hexdigest(),
             'verified': ['MSI properties', 'per-user install', 'file version', 'startup preference',
-                         'non-advertised shortcut', 'private files preserved', 'embedded executable bytes'],
+                         'desktop and Start menu shortcuts', 'success dialog', 'optional foreground launch',
+                         'no silent or uninstall launch', 'private files preserved', 'embedded executable bytes'],
             'windowsExecutionTested': False}
 
 
@@ -220,6 +329,7 @@ def main():
         queries.append("UPDATE `Shortcut` SET `Target`='" + target + "', `Icon_`='SurIcon', `IconIndex`=0, `ShowCmd`=1 WHERE `Shortcut`='" + identifier + "'")
     for query in queries:
         run([tool('msibuild'), msi, '-q', query])
+    apply_install_ui(package, output, msi)
     run([tool('msibuild'), msi, '-s', package.get('Name'), package.get('Manufacturer'),
          'Intel;' + package.get('Language'), '{' + str(uuid.uuid4()).upper() + '}'])
     report = inspect(msi, binary, version, removals, shortcuts)

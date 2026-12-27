@@ -51,11 +51,11 @@ static class Checks {
   Assert(RawTicket.StripeHeader(48,128)[4]==48,"58 mm raster width");
   Assert(RawTicket.StripeHeader(72,128)[4]==72,"80 mm raster width");
   Assert(!TicketeraUpdate.IsNew(new ReleaseInfo{version="2.21.1",available=true,format="msi",sha256=new string('a',64),bytes=10}),"no downgrade");
-  Assert(TicketeraUpdate.IsNew(new ReleaseInfo{version="2.22.2",available=true,format="msi",sha256=new string('a',64),bytes=10}),"new MSI release");
-  Assert(!TicketeraUpdate.IsNew(new ReleaseInfo{version="2.22.2",available=false,format="msi",sha256=new string('a',64),bytes=10}),"pending release unavailable");
-  Assert(!TicketeraUpdate.IsNew(new ReleaseInfo{version="2.22.2",available=true,format="exe",sha256=new string('a',64),bytes=10}),"legacy format rejected");
-  Assert(!TicketeraUpdate.IsNew(new ReleaseInfo{version="2.22.2",available=true,format="msi",sha256="wrong",bytes=10}),"invalid hash rejected");
-  Assert(!TicketeraUpdate.IsNew(new ReleaseInfo{version="2.22.2",available=true,format="msi",sha256=new string('a',64),bytes=100L*1024*1024}),"oversized release rejected");
+  Assert(TicketeraUpdate.IsNew(new ReleaseInfo{version="2.22.3",available=true,format="msi",sha256=new string('a',64),bytes=10}),"new MSI release");
+  Assert(!TicketeraUpdate.IsNew(new ReleaseInfo{version="2.22.3",available=false,format="msi",sha256=new string('a',64),bytes=10}),"pending release unavailable");
+  Assert(!TicketeraUpdate.IsNew(new ReleaseInfo{version="2.22.3",available=true,format="exe",sha256=new string('a',64),bytes=10}),"legacy format rejected");
+  Assert(!TicketeraUpdate.IsNew(new ReleaseInfo{version="2.22.3",available=true,format="msi",sha256="wrong",bytes=10}),"invalid hash rejected");
+  Assert(!TicketeraUpdate.IsNew(new ReleaseInfo{version="2.22.3",available=true,format="msi",sha256=new string('a',64),bytes=100L*1024*1024}),"oversized release rejected");
   if(Environment.GetEnvironmentVariable("SUR_TEST_WINDOW")=="1"){
    Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
    using(var signal=new EventWaitHandle(false,EventResetMode.AutoReset))

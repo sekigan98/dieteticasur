@@ -1,11 +1,15 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="Dietética Sur · Ticketera" Manufacturer="Dietética Sur" Version="2.22.1" Language="3082"
+  <Package Name="Dietética Sur · Ticketera" Manufacturer="Dietética Sur" Version="2.22.2" Language="3082"
            UpgradeCode="{89E187A0-D093-41C0-A6D9-DA24025AD23B}" Scope="perUser" InstallerVersion="500">
     <MajorUpgrade DowngradeErrorMessage="Ya está instalada una versión más reciente de Dietética Sur · Ticketera." />
     <MediaTemplate EmbedCab="yes" />
     <Icon Id="SurIcon" SourceFile="desktop\ticketera\sur.ico" />
     <Property Id="ARPPRODUCTICON" Value="SurIcon" />
     <Property Id="ARPURLINFOABOUT" Value="https://dieteticasur.com.ar" />
+    <Property Id="DefaultUIFont" Value="Sur_Font_Normal" />
+    <Property Id="SUR_OPEN_APP" Value="1" />
+    <Property Id="ErrorDialog" Value="SurErrorDialog" />
+    <EnsureTable Id="ListBox" />
     <Property Id="NET48">
       <RegistrySearch Id="Net48Release" Root="HKLM" Key="SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full" Name="Release" Type="raw" />
     </Property>
@@ -23,7 +27,8 @@
         <Directory Id="INSTALLFOLDER" Name="Ticketera">
           <Component Id="TicketeraFiles" Guid="{C1C64562-347A-4C11-B075-97E3A26D406B}">
             <File Id="TicketeraExe" Name="Dietetica-Sur-Ticketera.exe" Source="desktop\ticketera\Dietetica-Sur-Ticketera.exe">
-              <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="Dietética Sur · Ticketera" WorkingDirectory="INSTALLFOLDER" Advertise="no" />
+              <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="Dietética Sur · Ticketera" WorkingDirectory="INSTALLFOLDER" Icon="SurIcon" IconIndex="0" Advertise="no" />
+              <Shortcut Id="DesktopShortcut" Directory="DesktopFolder" Name="Dietética Sur · Ticketera" WorkingDirectory="INSTALLFOLDER" Icon="SurIcon" IconIndex="0" Advertise="no" />
             </File>
             <RegistryValue Root="HKCU" Key="Software\DieteticaSur\Ticketera" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
             <RegistryValue Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="SurTicketera" Type="string" Value="[STARTUPCOMMAND]" />
@@ -39,6 +44,77 @@
       </Directory>
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder" />
+    <StandardDirectory Id="DesktopFolder" />
+    <UI Id="SurInstallUI">
+      <TextStyle Id="Sur_Font_Normal" FaceName="Segoe UI" Size="9" />
+      <TextStyle Id="Sur_Font_Title" FaceName="Segoe UI" Size="16" Bold="yes" Red="52" Green="92" Blue="61" />
+      <Dialog Id="SurSuccessDialog" Width="370" Height="225" Title="[ProductName]">
+        <Control Id="Title" Type="Text" X="20" Y="18" Width="330" Height="32" Text="{\Sur_Font_Title}La ticketera está lista" TabSkip="yes" />
+        <Control Id="Description" Type="Text" X="20" Y="62" Width="330" Height="30" Text="Dietética Sur · Ticketera se instaló correctamente. Creamos sus accesos en el escritorio y en el menú Inicio." TabSkip="yes" />
+        <Control Id="Instructions" Type="Text" X="20" Y="100" Width="330" Height="32" Text="Elegí la impresora y vinculá esta PC desde el panel de la web. Podés activar Iniciar con Windows dentro de la aplicación." TabSkip="yes" />
+        <Control Id="OpenApp" Type="CheckBox" X="20" Y="145" Width="320" Height="20" Property="SUR_OPEN_APP" CheckBoxValue="1" Text="Abrir ticketera al finalizar" />
+        <Control Id="Divider" Type="Line" X="20" Y="178" Width="330" Height="0" TabSkip="yes" />
+        <Control Id="Finish" Type="PushButton" X="260" Y="193" Width="90" Height="22" Default="yes" Cancel="yes" Text="Finalizar">
+          <Publish Event="EndDialog" Value="Return" Order="1" Condition="1" />
+          <Publish Event="MsiLaunchApp" Value="&quot;[#TicketeraExe]&quot; --after-install" Order="2" Condition="SUR_OPEN_APP = &quot;1&quot; AND NOT (REMOVE~=&quot;ALL&quot;) AND NOT ReplacedInUseFiles" />
+        </Control>
+      </Dialog>
+      <Dialog Id="SurCancelledDialog" Width="370" Height="180" Title="[ProductName]">
+        <Control Id="Title" Type="Text" X="20" Y="18" Width="330" Height="32" Text="{\Sur_Font_Title}Instalación cancelada" TabSkip="yes" />
+        <Control Id="Description" Type="Text" X="20" Y="65" Width="330" Height="48" Text="Se canceló la instalación. Podés ejecutar el instalador nuevamente cuando quieras continuar." TabSkip="yes" />
+        <Control Id="Close" Type="PushButton" X="260" Y="145" Width="90" Height="22" Default="yes" Cancel="yes" Text="Cerrar">
+          <Publish Event="EndDialog" Value="Return" Order="1" Condition="1" />
+        </Control>
+      </Dialog>
+      <Dialog Id="SurFailedDialog" Width="370" Height="180" Title="[ProductName]">
+        <Control Id="Title" Type="Text" X="20" Y="18" Width="330" Height="38" Text="{\Sur_Font_Title}No se pudo completar" TabSkip="yes" />
+        <Control Id="Description" Type="Text" X="20" Y="65" Width="330" Height="48" Text="Windows no pudo terminar la instalación. Revisá el aviso de error antes de volver a intentar. La ticketera no se abrirá desde este instalador." TabSkip="yes" />
+        <Control Id="Close" Type="PushButton" X="260" Y="145" Width="90" Height="22" Default="yes" Cancel="yes" Text="Cerrar">
+          <Publish Event="EndDialog" Value="Return" Order="1" Condition="1" />
+        </Control>
+      </Dialog>
+      <Dialog Id="SurAdminCompleteDialog" Width="370" Height="180" Title="[ProductName]">
+        <Control Id="Title" Type="Text" X="20" Y="18" Width="330" Height="32" Text="{\Sur_Font_Title}Operación completada" TabSkip="yes" />
+        <Control Id="Description" Type="Text" X="20" Y="65" Width="330" Height="48" Text="Windows terminó de preparar los archivos de instalación." TabSkip="yes" />
+        <Control Id="Close" Type="PushButton" X="260" Y="145" Width="90" Height="22" Default="yes" Cancel="yes" Text="Cerrar">
+          <Publish Event="EndDialog" Value="Return" Order="1" Condition="1" />
+        </Control>
+      </Dialog>
+      <Dialog Id="FilesInUse" Width="370" Height="250" Title="[ProductName]">
+        <Control Id="Title" Type="Text" X="20" Y="18" Width="330" Height="32" Text="{\Sur_Font_Title}Hay archivos en uso" TabSkip="yes" />
+        <Control Id="Description" Type="Text" X="20" Y="58" Width="330" Height="38" Text="Cerrá las aplicaciones de la lista y elegí Reintentar. Para salir de la ticketera usá el icono junto al reloj. Continuar puede requerir un reinicio." TabSkip="yes" />
+        <Control Id="Applications" Type="ListBox" X="20" Y="105" Width="330" Height="90" Property="FileInUseProcess" />
+        <Control Id="Retry" Type="PushButton" X="62" Y="215" Width="90" Height="22" Default="yes" Text="Reintentar">
+          <Publish Event="EndDialog" Value="Retry" Order="1" Condition="1" />
+        </Control>
+        <Control Id="Ignore" Type="PushButton" X="161" Y="215" Width="90" Height="22" Text="Continuar">
+          <Publish Event="EndDialog" Value="Ignore" Order="1" Condition="1" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="260" Y="215" Width="90" Height="22" Cancel="yes" Text="Cancelar">
+          <Publish Event="EndDialog" Value="Exit" Order="1" Condition="1" />
+        </Control>
+      </Dialog>
+      <Dialog Id="SurErrorDialog" Width="370" Height="180" Title="[ProductName]" ErrorDialog="yes">
+        <Control Id="ErrorText" Type="Text" X="20" Y="20" Width="330" Height="100" TabSkip="no" />
+        <Control Id="A" Type="PushButton" X="20" Y="145" Width="70" Height="22" Text="Interrumpir"><Publish Event="EndDialog" Value="ErrorAbort" Order="1" Condition="1" /></Control>
+        <Control Id="C" Type="PushButton" X="20" Y="145" Width="70" Height="22" Text="Cancelar" Cancel="yes"><Publish Event="EndDialog" Value="ErrorCancel" Order="1" Condition="1" /></Control>
+        <Control Id="I" Type="PushButton" X="20" Y="145" Width="70" Height="22" Text="Omitir"><Publish Event="EndDialog" Value="ErrorIgnore" Order="1" Condition="1" /></Control>
+        <Control Id="N" Type="PushButton" X="20" Y="145" Width="70" Height="22" Text="No"><Publish Event="EndDialog" Value="ErrorNo" Order="1" Condition="1" /></Control>
+        <Control Id="O" Type="PushButton" X="20" Y="145" Width="70" Height="22" Text="Aceptar" Default="yes"><Publish Event="EndDialog" Value="ErrorOk" Order="1" Condition="1" /></Control>
+        <Control Id="R" Type="PushButton" X="20" Y="145" Width="70" Height="22" Text="Reintentar"><Publish Event="EndDialog" Value="ErrorRetry" Order="1" Condition="1" /></Control>
+        <Control Id="Y" Type="PushButton" X="20" Y="145" Width="70" Height="22" Text="Sí"><Publish Event="EndDialog" Value="ErrorYes" Order="1" Condition="1" /></Control>
+      </Dialog>
+    </UI>
+    <InstallUISequence>
+      <Show Dialog="SurSuccessDialog" OnExit="success" Condition="NOT (REMOVE~=&quot;ALL&quot;) AND NOT UPGRADINGPRODUCTCODE" />
+      <Show Dialog="SurCancelledDialog" OnExit="cancel" />
+      <Show Dialog="SurFailedDialog" OnExit="error" />
+    </InstallUISequence>
+    <AdminUISequence>
+      <Show Dialog="SurAdminCompleteDialog" OnExit="success" />
+      <Show Dialog="SurCancelledDialog" OnExit="cancel" />
+      <Show Dialog="SurFailedDialog" OnExit="error" />
+    </AdminUISequence>
     <Feature Id="Main" Title="Dietética Sur · Ticketera" Level="1">
       <ComponentRef Id="TicketeraFiles" />
     </Feature>

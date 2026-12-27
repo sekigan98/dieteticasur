@@ -21,8 +21,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Dietética Sur · Ticketera")]
 [assembly: AssemblyCompany("Dietética Sur")]
 [assembly: AssemblyProduct("Dietética Sur · Ticketera")]
-[assembly: AssemblyVersion("2.22.1.0")]
-[assembly: AssemblyFileVersion("2.22.1.0")]
+[assembly: AssemblyVersion("2.22.2.0")]
+[assembly: AssemblyFileVersion("2.22.2.0")]
 
 namespace SurTicketera {
  public sealed class Connection {
