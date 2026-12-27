@@ -1,9 +1,21 @@
 using System;
+using System.IO;
+using System.Text;
+using System.Threading;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Windows.Forms;
 using SurTicketera;
 
 static class Checks {
  static void Assert(bool ok,string reason){if(!ok)throw new Exception(reason);}
- static void Main(){
+ [STAThread] static void Main(){
+  Assert(Program.Server=="https://dieteticasur.com.ar","Sur server preserved");
+  Assert(Program.Root.EndsWith(Path.Combine("DieteticaSur","Ticketera")),"private folder preserved");
+  Assert(Path.GetFileName(Program.SettingsPath)=="conexion.dat","connection file preserved");
+  Assert(Path.GetFileName(Program.InstalledExe)=="Dietetica-Sur-Ticketera.exe","executable path preserved");
+  Assert(Ticket.Test(58)[0].text=="DIETÉTICA SUR","Sur test branding");
   Assert(!Printers.Physical("Microsoft Print to PDF"),"PDF excluded");
   Assert(!Printers.Physical("Microsoft XPS Document Writer"),"XPS excluded");
   Assert(Printers.Physical("ETHEOS IMPTRM58"),"test model accepted");
@@ -23,15 +35,48 @@ static class Checks {
   Assert(Printers.SpoolerIssue(0x2)!=null,"Windows error detected");
   Assert(Printers.SpoolerIssue(0x80)!=null,"offline detected");
   Assert(Printers.SpoolerIssue(0x400)==null,"printing is not an error");
-  Assert(SecureTransport.Parse("{\"ok\":true}\n200").Status==200,"HTTPS status parsing");
-  Assert(SecureTransport.Parse("not found\n404").Body=="not found","HTTP error payload");
-  Assert(SecureTransport.Quote("a\nb\"c")=="\"a\\nb\\\"c\"","stdin config escaping");
+  Assert(SecureTransport.AllowedPath("/api/receipt-station/poll"),"poll route allowed");
+  Assert(!SecureTransport.AllowedPath("https://another.example"),"external route rejected");
+  Assert(!SecureTransport.AllowedPath("/downloads/Instalar-Dietetica-Sur-Ticketera.exe"),"no executable download");
+  Assert(SecureTransport.ValidToken(new string('a',64)),"valid token");
+  Assert(!SecureTransport.ValidToken(new string('a',64)+"\n"),"invalid token rejected");
+  using(var stream=new MemoryStream(Encoding.UTF8.GetBytes("correcto")))Assert(SecureTransport.ReadBody(stream,8)=="correcto","UTF-8 reply");
+  bool limited=false;try{using(var stream=new MemoryStream(new byte[4*1024*1024+1]))SecureTransport.ReadBody(stream,-1);}catch(ConnectionException){limited=true;}
+  Assert(limited,"limit applies even without Content-Length");
+  Assert(Program.BackgroundRequested(new[]{"--background"}),"startup flag");
+  Assert(!Program.BackgroundRequested(new[]{"--after-install"}),"manual launch");
+  Assert(Program.StartupCommand(@"C:\Users\Dietética Sur User\AppData\Local\Dietética Sur\Ticketera\Dietetica-Sur-Ticketera.exe").EndsWith("\" --background"),"quoted startup command");
   Assert(RawTicket.StripeHeader(48,128)[4]==48,"58 mm raster width");
   Assert(RawTicket.StripeHeader(72,128)[4]==72,"80 mm raster width");
-  Assert(!TicketeraUpdate.IsNew(new ReleaseInfo{version="2.19.9",sha256=new string('a',64),bytes=10}),"no downgrade");
-  Assert(TicketeraUpdate.IsNew(new ReleaseInfo{version="2.20.1",sha256=new string('a',64),bytes=10}),"new release");
-  Assert(!TicketeraUpdate.IsNew(new ReleaseInfo{version="2.20.1",sha256="wrong",bytes=10}),"invalid hash rejected");
-  Assert(!TicketeraUpdate.IsNew(new ReleaseInfo{version="2.20.1",sha256=new string('a',64),bytes=100L*1024*1024}),"oversized update rejected");
-  Console.WriteLine("28 checks passed.");
+  Assert(!TicketeraUpdate.IsNew(new ReleaseInfo{version="2.21.1",available=true,format="msi",sha256=new string('a',64),bytes=10}),"no downgrade");
+  Assert(TicketeraUpdate.IsNew(new ReleaseInfo{version="2.22.1",available=true,format="msi",sha256=new string('a',64),bytes=10}),"new MSI release");
+  Assert(!TicketeraUpdate.IsNew(new ReleaseInfo{version="2.22.1",available=false,format="msi",sha256=new string('a',64),bytes=10}),"pending release unavailable");
+  Assert(!TicketeraUpdate.IsNew(new ReleaseInfo{version="2.22.1",available=true,format="exe",sha256=new string('a',64),bytes=10}),"legacy format rejected");
+  Assert(!TicketeraUpdate.IsNew(new ReleaseInfo{version="2.22.1",available=true,format="msi",sha256="wrong",bytes=10}),"invalid hash rejected");
+  Assert(!TicketeraUpdate.IsNew(new ReleaseInfo{version="2.22.1",available=true,format="msi",sha256=new string('a',64),bytes=100L*1024*1024}),"oversized release rejected");
+  if(Environment.GetEnvironmentVariable("SUR_TEST_WINDOW")=="1"){
+   Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
+   using(var signal=new EventWaitHandle(false,EventResetMode.AutoReset))
+   using(var form=new MainWindow()){
+    bool everVisible=false;form.VisibleChanged+=(sender,args)=>{if(form.Visible)everVisible=true;};
+    form.Start(true,signal);
+    var watch=Stopwatch.StartNew();
+    while(watch.ElapsedMilliseconds<800){Application.DoEvents();Thread.Sleep(20);}
+    Assert(!form.Visible&&!everVisible,"background has never made window visible");
+    signal.Set();watch.Restart();
+    while(!form.Visible&&watch.ElapsedMilliseconds<3000){Application.DoEvents();Thread.Sleep(20);}
+    Assert(form.Visible,"manual activation opens existing window");
+    string screenshot=Environment.GetEnvironmentVariable("SUR_TEST_SCREENSHOT");
+    if(!String.IsNullOrWhiteSpace(screenshot)){
+     using(var bitmap=new Bitmap(form.Width,form.Height)){
+      form.DrawToBitmap(bitmap,new Rectangle(Point.Empty,form.Size));
+      bitmap.Save(screenshot,ImageFormat.Png);
+     }
+    }
+    form.Close();
+    Assert(!form.Visible&&!form.IsDisposed,"close keeps tray active");
+   }
+  }
+  Console.WriteLine("Ticketera checks passed.");
  }
 }

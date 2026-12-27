@@ -21,8 +21,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Dietética Sur · Ticketera")]
 [assembly: AssemblyCompany("Dietética Sur")]
 [assembly: AssemblyProduct("Dietética Sur · Ticketera")]
-[assembly: AssemblyVersion("2.20.0.0")]
-[assembly: AssemblyFileVersion("2.20.0.0")]
+[assembly: AssemblyVersion("2.22.0.0")]
+[assembly: AssemblyFileVersion("2.22.0.0")]
 
 namespace SurTicketera {
  public sealed class Connection {
@@ -56,26 +56,22 @@ namespace SurTicketera {
   }
   internal static void SetStartup(bool active){
    using(var key=Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")){
-    if(active)key.SetValue("SurTicketera","\""+InstalledExe+"\" --background");
+    if(active)key.SetValue("SurTicketera",StartupCommand(InstalledExe));
     else key.DeleteValue("SurTicketera",false);
    }
   }
   internal static bool StartupEnabled(){
-   using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run"))return key!=null&&key.GetValue("SurTicketera")!=null;
+   try{using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run"))return key!=null&&!String.IsNullOrWhiteSpace(key.GetValue("SurTicketera") as string);}catch{return false;}
   }
-  internal static void CreateShortcut(){
-   try{
-    Type t=Type.GetTypeFromProgID("WScript.Shell");
-    if(t==null)return;
-    object shell=Activator.CreateInstance(t);
-    string link=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"Dietética Sur · Ticketera.lnk");
-    object shortcut=t.InvokeMember("CreateShortcut",BindingFlags.InvokeMethod,null,shell,new object[]{link});
-    Type st=shortcut.GetType();
-    st.InvokeMember("TargetPath",BindingFlags.SetProperty,null,shortcut,new object[]{InstalledExe});
-    st.InvokeMember("WorkingDirectory",BindingFlags.SetProperty,null,shortcut,new object[]{Root});
-    st.InvokeMember("Save",BindingFlags.InvokeMethod,null,shortcut,null);
-   }catch{/* Start-up and executable remain available without a shortcut. */}
+  // Keep the existing user's preference. Never enable startup merely because of an upgrade.
+  internal static string StartupCommand(string executable){return "\""+executable+"\" --background";}
+  internal static void RepairStartup(){
+   using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")){
+    var value=key==null?null:key.GetValue("SurTicketera") as string;
+    if(value!=null&&value!=StartupCommand(InstalledExe))SetStartup(!String.IsNullOrWhiteSpace(value));
+   }
   }
+  internal static bool BackgroundRequested(string[] args){return args.Any(a=>String.Equals(a,"--background",StringComparison.OrdinalIgnoreCase));}
   internal static T Call<T>(string path,object body,string token){
    if(path!="pair"&&path!="poll"&&path!="finish")throw new InvalidOperationException("Ruta no válida.");
    var response=SecureTransport.Request("/api/receipt-station/"+path,Json().Serialize(body),token);
@@ -92,14 +88,25 @@ namespace SurTicketera {
    if(response.Status!=200)throw new ConnectionException("Dietética Sur responde, pero el servicio no está disponible (HTTP "+response.Status+").",false);
   }
   [STAThread] static void Main(string[] args){
+   bool background=BackgroundRequested(args);
    Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
-   if(!IsInstalled){MessageBox.Show("Abrí el instalador completo de Dietética Sur · Ticketera descargado desde el panel.","Dietética Sur · Ticketera");return;}
-   CreateShortcut();
-   try{foreach(string old in Directory.GetFiles(Root,"update-*.exe"))if(Regex.IsMatch(Path.GetFileName(old),@"^update-\d+\.\d+\.\d+-[a-f0-9]{32}\.exe$"))try{File.Delete(old);}catch{}}catch{}
+   if(!IsInstalled){if(!background)MessageBox.Show("Instalá Dietética Sur · Ticketera desde el panel antes de abrirla.","Dietética Sur · Ticketera");return;}
    bool owns;
    using(var mutex=new Mutex(true,@"Local\SurTicketera-1",out owns)){
-    if(!owns){if(!args.Contains("--background"))MessageBox.Show("Dietética Sur · Ticketera ya está funcionando. Abrila desde el icono junto al reloj.","Dietética Sur · Ticketera");return;}
-    using(var form=new MainWindow(args.Contains("--background")))Application.Run(form);
+    if(!owns){
+     if(!background){try{using(var signal=EventWaitHandle.OpenExisting(@"Local\SurTicketera-Show-1"))signal.Set();}
+      catch{MessageBox.Show("Dietética Sur · Ticketera está funcionando. Abrila desde el icono junto al reloj.","Dietética Sur · Ticketera");}}
+     return;
+    }
+    try{RepairStartup();}catch{/* Do not block printing if Windows disallows changing startup. */}
+    using(var signal=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\SurTicketera-Show-1"))
+    using(var context=new ApplicationContext())
+    using(var form=new MainWindow()){
+     // Do not assign MainForm: Application.Run would make it visible automatically.
+     form.FormClosed+=(sender,eventArgs)=>context.ExitThread();
+     form.Start(background,signal);
+     Application.Run(context);
+    }
    }
   }
  }
@@ -218,94 +225,123 @@ namespace SurTicketera {
     doc.Print();
    }
   }
-  internal static Block[] Test(int width){return new[]{new Block{text="DELTHA TICKETERA",center=true,bold=true},new Block{text="Prueba de impresión "+width+" mm",center=true},new Block{divider=true},new Block{text="Si podés leer esto, revisá el ancho y la salida del papel."},new Block{text="SIN VALIDEZ FISCAL",center=true,bold=true}};}
+  internal static Block[] Test(int width){return new[]{new Block{text="DIETÉTICA SUR",center=true,bold=true},new Block{text="Prueba de impresión "+width+" mm",center=true},new Block{divider=true},new Block{text="Si podés leer esto, revisá el ancho y la salida del papel."},new Block{text="SIN VALIDEZ FISCAL",center=true,bold=true}};}
  }
  sealed class MainWindow:Form {
-  readonly Color accent=Color.FromArgb(130,45,46),ink=Color.FromArgb(36,44,52),muted=Color.FromArgb(95,110,124);
+  readonly Color accent=Color.FromArgb(52,92,61),ink=Color.FromArgb(24,60,65),muted=Color.FromArgb(95,112,97),surface=Color.FromArgb(248,249,244),border=Color.FromArgb(220,229,214);
   readonly ComboBox combo=new ComboBox(),paper=new ComboBox(),printMode=new ComboBox();
   readonly TextBox code=new TextBox();
-  readonly Label status=new Label(),description=new Label(),pairLabel=new Label(),printerStatus=new Label();
-  readonly Button link=new Button(),test=new Button(),search=new Button(),openPrinters=new Button(),disconnect=new Button(),networkTest=new Button();
+  readonly Label status=new Label(),description=new Label(),pairLabel=new Label(),printerStatus=new Label(),connectionBadge=new Label(),updateStatus=new Label();
+  readonly Button link=new Button(),test=new Button(),search=new Button(),openPrinters=new Button(),disconnect=new Button(),networkTest=new Button(),updates=new Button();
   readonly CheckBox startup=new CheckBox();
-  readonly System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer();
+  readonly System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer(),activationTimer=new System.Windows.Forms.Timer();
   readonly NotifyIcon tray=new NotifyIcon();
   readonly object gate=new object();
-  Connection connection;bool busy,allowExit,loadingPrinters; int refreshTick; DateTime nextUpdate=DateTime.UtcNow.AddMinutes(1);
-  public MainWindow(bool background){
+  TableLayoutPanel pairBox;
+  Connection connection;bool busy,allowExit,loadingPrinters,changingStartup,resourcesDisposed; int refreshTick; DateTime nextUpdate=DateTime.UtcNow.AddMinutes(1);
+  string availableUpdate;
+  public MainWindow(){
    connection=Program.Load();
-   Text="Dietética Sur · Ticketera · 2.20.0";Font=new Font("Segoe UI",10);ForeColor=ink;BackColor=Color.White;
-   StartPosition=FormStartPosition.CenterScreen;ClientSize=new Size(565,705);MinimumSize=new Size(460,580);Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath)??SystemIcons.Application;AutoScaleMode=AutoScaleMode.Dpi;
+   Text="Dietética Sur · Ticketera";Font=new Font("Segoe UI",9.5f);ForeColor=ink;BackColor=surface;
+   StartPosition=FormStartPosition.CenterScreen;ClientSize=new Size(570,600);MinimumSize=new Size(420,420);
+   Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath)??SystemIcons.Application;AutoScaleMode=AutoScaleMode.Dpi;
    BuildPage();
-   if(background&&connection!=null){Shown+=(s,e)=>{Hide();};}
-   Shown+=(s,e)=>RefreshPrinters();
-   timer.Interval=3500;timer.Tick+=(s,e)=>{if(busy)return;if(DateTime.UtcNow>=nextUpdate){CheckUpdate();return;}if(String.IsNullOrEmpty(Selected)&&++refreshTick>=3){refreshTick=0;RefreshPrinters();}else Poll();};timer.Start();
+   timer.Interval=3500;timer.Tick+=(s,e)=>{if(busy)return;if(DateTime.UtcNow>=nextUpdate){CheckUpdate();return;}if(String.IsNullOrEmpty(Selected)&&++refreshTick>=3){refreshTick=0;RefreshPrinters();}else Poll();};
   }
-  Button Action(Button b,string label,bool primary){b.Text=label;b.FlatStyle=FlatStyle.Flat;b.BackColor=primary?accent:Color.White;b.ForeColor=primary?Color.White:ink;b.Font=new Font("Segoe UI",10,FontStyle.Bold);b.Height=40;b.AutoSize=true;b.MinimumSize=new Size(112,38);return b;}
-  Label Caption(string text){return new Label{Text=text,AutoSize=true,ForeColor=muted,Margin=new Padding(0,4,0,5)};}
+  internal void Start(bool background,EventWaitHandle signal){
+   // A handle is needed for the worker's BeginInvoke, but creating it does not show the form.
+   var handle=Handle;
+   activationTimer.Interval=300;activationTimer.Tick+=(s,e)=>{if(signal.WaitOne(0))ShowWindow();};activationTimer.Start();
+   if(!background)ShowWindow();
+   RefreshPrinters();timer.Start();
+  }
+  Button Action(Button b,string label,bool primary){
+   b.Text=label;b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderColor=primary?accent:border;b.BackColor=primary?accent:Color.White;b.ForeColor=primary?Color.White:ink;
+   b.Font=new Font("Segoe UI",9.5f,primary?FontStyle.Bold:FontStyle.Regular);b.AutoSize=true;b.AutoSizeMode=AutoSizeMode.GrowAndShrink;b.Padding=new Padding(10,5,10,5);b.MinimumSize=new Size(0,34);b.Margin=new Padding(0,0,6,4);b.Cursor=Cursors.Hand;return b;
+  }
+  Label Caption(string text){return new Label{Text=text,AutoSize=true,ForeColor=muted,Margin=new Padding(0,3,0,4)};}
+  Label Heading(string text){return new Label{Text=text,Font=new Font("Segoe UI",11,FontStyle.Bold),AutoSize=true,ForeColor=ink,Margin=new Padding(0,0,0,8)};}
+  TableLayoutPanel Stack(Color color,Padding padding){var t=new TableLayoutPanel{ColumnCount=1,RowCount=0,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Dock=DockStyle.Top,BackColor=color,Padding=padding,Margin=new Padding(0,0,0,8)};t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));return t;}
+  void Row(TableLayoutPanel t,Control c){int i=t.RowCount++;t.RowStyles.Add(new RowStyle(SizeType.AutoSize));c.Anchor=AnchorStyles.Left|AnchorStyles.Right;t.Controls.Add(c,0,i);}
+  void Note(TableLayoutPanel parent,Label label,string value,Color color){
+   label.Text=value;label.ForeColor=color;label.AutoSize=true;label.Margin=new Padding(0,3,0,5);Row(parent,label);
+   Action wrap=()=>{label.MaximumSize=new Size(Math.Max(180,parent.ClientSize.Width-parent.Padding.Horizontal-label.Margin.Horizontal),0);};
+   parent.SizeChanged+=(s,e)=>wrap();wrap();
+  }
+  FlowLayoutPanel Actions(params Control[] items){var f=new FlowLayoutPanel{AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,WrapContents=true,Margin=new Padding(0,4,0,0)};f.Controls.AddRange(items);return f;}
+  ComboBox Select(ComboBox control){control.DropDownStyle=ComboBoxStyle.DropDownList;control.Margin=new Padding(0,0,0,6);control.IntegralHeight=true;return control;}
   void BuildPage(){
-   var box=new FlowLayoutPanel{Dock=DockStyle.Fill,AutoScroll=true,FlowDirection=FlowDirection.TopDown,WrapContents=false,Padding=new Padding(24,18,24,18)};
-   var title=new Label{Text="Dietética Sur · Ticketera",Font=new Font("Segoe UI",22,FontStyle.Bold),ForeColor=accent,AutoSize=true,Margin=new Padding(0,0,0,3)};box.Controls.Add(title);
-   description.Text="Elegí tu ticketera y vinculala con Dietética Sur.";description.ForeColor=muted;description.AutoSize=false;description.Size=new Size(465,44);box.Controls.Add(description);
-   status.AutoSize=false;status.Size=new Size(465,88);status.Padding=new Padding(9,6,9,6);status.BackColor=Color.FromArgb(240,242,244);status.Text="Buscando impresoras…";box.Controls.Add(status);
-   box.Controls.Add(Action(networkTest,"Probar conexión con Dietética Sur",false));
-   box.Controls.Add(Caption("Impresora de Windows"));
-   combo.DropDownStyle=ComboBoxStyle.DropDownList;combo.Width=465;combo.Height=34;box.Controls.Add(combo);
-   var tools=new FlowLayoutPanel{AutoSize=true,WrapContents=false,Margin=new Padding(0,0,0,0)};
-   tools.Controls.Add(Action(search,"Buscar de nuevo",false));tools.Controls.Add(Action(openPrinters,"Impresoras de Windows",false));box.Controls.Add(tools);
-   var hint=new Label{Text="Si no aparece, conectala, encendela e instalá su controlador en Windows.",ForeColor=muted,AutoSize=false,Width=465,Height=39};box.Controls.Add(hint);
-   printerStatus.AutoSize=false;printerStatus.Size=new Size(465,65);printerStatus.Padding=new Padding(8,4,8,4);printerStatus.BackColor=Color.FromArgb(244,245,246);printerStatus.Text="La prueba de impresión no necesita Internet ni vinculación.";box.Controls.Add(printerStatus);
-   box.Controls.Add(Caption("Ancho del rollo"));
-   paper.DropDownStyle=ComboBoxStyle.DropDownList;paper.Items.AddRange(new object[]{"58 mm","80 mm"});paper.SelectedIndex=0;paper.Width=465;box.Controls.Add(paper);
-   box.Controls.Add(Caption("Modo de impresión"));
-   printMode.DropDownStyle=ComboBoxStyle.DropDownList;printMode.Items.AddRange(new object[]{"Automático (recomendado)","Windows normal","Térmica ESC/POS"});printMode.SelectedIndex=0;printMode.Width=465;box.Controls.Add(printMode);
-   pairLabel.Text="Código de vinculación (desde el panel de Dietética Sur)";pairLabel.ForeColor=muted;pairLabel.AutoSize=true;pairLabel.Margin=new Padding(0,8,0,2);box.Controls.Add(pairLabel);
-   code.Width=465;code.CharacterCasing=CharacterCasing.Upper;code.MaxLength=32;code.Font=new Font("Consolas",15);box.Controls.Add(code);
-   var actions=new FlowLayoutPanel{AutoSize=true,WrapContents=false,Margin=new Padding(0,4,0,4)};
-   actions.Controls.Add(Action(link,"Vincular ticketera",true));actions.Controls.Add(Action(test,"Prueba de impresión local",false));box.Controls.Add(actions);
-   startup.Text="Iniciar automáticamente con Windows";startup.AutoSize=true;startup.Checked=Program.StartupEnabled();box.Controls.Add(startup);
-   disconnect.Text="Desvincular esta PC";disconnect.AutoSize=true;disconnect.FlatStyle=FlatStyle.Flat;disconnect.FlatAppearance.BorderSize=0;disconnect.ForeColor=accent;box.Controls.Add(disconnect);
-   Controls.Add(box);
-   voidlessResize(box);
-   box.Resize+=(s,e)=>voidlessResize(box);
+   var scroll=new Panel{Dock=DockStyle.Fill,AutoScroll=true,Padding=new Padding(16,12,16,8),BackColor=surface};
+   var page=Stack(surface,new Padding(0));page.Margin=Padding.Empty;
+   var head=Stack(surface,new Padding(0,0,0,2));
+   Row(head,new Label{Text="Dietética Sur  /  Ticketera",Font=new Font("Segoe UI",18,FontStyle.Bold),ForeColor=accent,AutoSize=true,Margin=new Padding(0,0,0,2)});
+   Note(head,description,"Configurá y conectá la impresora de tu local.",muted);Row(page,head);
+   var connectionCard=Stack(Color.White,new Padding(12,10,12,8));
+   connectionBadge.Font=new Font("Segoe UI",10,FontStyle.Bold);
+   Note(connectionCard,connectionBadge,"Estado de la conexión",muted);
+   Note(connectionCard,status,"Buscando impresoras…",ink);status.Padding=new Padding(8,6,8,6);status.BackColor=surface;
+   Row(connectionCard,Actions(Action(networkTest,"Probar conexión",false)));Row(page,connectionCard);
+   var printer=Stack(Color.White,new Padding(12,10,12,8));
+   Row(printer,Heading("Impresora"));
+   Row(printer,Select(combo));
+   Row(printer,Actions(Action(search,"Actualizar lista",false),Action(openPrinters,"Configurar en Windows",false)));
+   var opts=new TableLayoutPanel{ColumnCount=2,RowCount=2,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Margin=new Padding(0,5,0,2)};
+   opts.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,34));opts.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,66));
+   opts.Controls.Add(Caption("Rollo"),0,0);opts.Controls.Add(Caption("Modo de impresión"),1,0);
+   paper.Items.AddRange(new object[]{"58 mm","80 mm"});paper.SelectedIndex=0;Select(paper);paper.Anchor=AnchorStyles.Left|AnchorStyles.Right;
+   printMode.Items.AddRange(new object[]{"Automático (recomendado)","Windows normal","Térmica ESC/POS"});printMode.SelectedIndex=0;Select(printMode);printMode.Anchor=AnchorStyles.Left|AnchorStyles.Right;
+   opts.Controls.Add(paper,0,1);opts.Controls.Add(printMode,1,1);Row(printer,opts);
+   Note(printer,printerStatus,"Podés probar la impresora sin vincularla.",muted);
+   Row(printer,Actions(Action(test,"Imprimir prueba",false)));Row(page,printer);
+   var pairing=Stack(Color.White,new Padding(12,10,12,8));pairBox=Stack(Color.White,new Padding(0));pairBox.Margin=Padding.Empty;
+   Row(pairBox,Heading("Vinculación"));Note(pairBox,pairLabel,"Código generado desde el panel de Dietética Sur",muted);
+   code.CharacterCasing=CharacterCasing.Upper;code.MaxLength=32;code.Font=new Font("Consolas",13);code.Margin=new Padding(0,0,0,5);Row(pairBox,code);Row(pairing,pairBox);
+   Row(pairing,Actions(Action(link,"Vincular ticketera",true),Action(disconnect,"Desvincular",false)));Row(page,pairing);
+   var settings=Stack(Color.White,new Padding(12,10,12,8));Row(settings,Heading("Preferencias"));
+   startup.Text="Iniciar con Windows (junto al reloj)";startup.AutoSize=true;startup.Checked=Program.StartupEnabled();startup.Margin=new Padding(0,0,0,5);Row(settings,startup);
+   Note(settings,updateStatus,"Versión "+TicketeraUpdate.Current.ToString(3)+" · Las actualizaciones se instalan desde el panel.",muted);
+   Row(settings,Actions(Action(updates,"Buscar actualización",false)));Row(page,settings);
+   scroll.Controls.Add(page);Controls.Add(scroll);
    combo.SelectedIndexChanged+=(s,e)=>{if(!loadingPrinters)UpdateButtons();};
    printMode.SelectedIndexChanged+=(s,e)=>UpdateButtons();
    networkTest.Click+=(s,e)=>{SetStatus("Comprobando Internet y conexión segura…",false);Work(()=>Program.CheckConnection(),error=>SetStatus(error==null?"Conexión segura con Dietética Sur: correcta.":error is ConnectionException?error.Message:"No se pudo comprobar la conexión.",error==null));};
    code.TextChanged+=(s,e)=>UpdateButtons();
    search.Click+=(s,e)=>RefreshPrinters();
    openPrinters.Click+=(s,e)=>{try{Process.Start(new ProcessStartInfo("control.exe","printers"){UseShellExecute=true});}catch{SetStatus("Abrí Impresoras y escáneres desde Windows.",false);}};
-   startup.CheckedChanged+=(s,e)=>{try{Program.SetStartup(startup.Checked);}catch{SetStatus("No se pudo cambiar el inicio automático.",false);}};
+   startup.CheckedChanged+=(s,e)=>{if(changingStartup)return;try{Program.SetStartup(startup.Checked);}catch{changingStartup=true;startup.Checked=Program.StartupEnabled();changingStartup=false;SetStatus("No se pudo cambiar el inicio automático.",false);}};
+   updates.Click+=(s,e)=>{if(availableUpdate!=null)OpenDownload();else CheckUpdate(true);};
    test.Click+=(s,e)=>LocalTest();
    link.Click+=(s,e)=>{if(connection==null)Pair();else ChangePrinter();};
    disconnect.Click+=(s,e)=>{if(busy)return;if(MessageBox.Show("¿Desvincular esta PC? También podés desactivar la conexión desde el panel de Dietética Sur.","Dietética Sur · Ticketera",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;try{File.Delete(Program.SettingsPath);connection=null;code.Clear();UpdateButtons();SetStatus("Ingresá un código nuevo desde el panel.",false);}catch{SetStatus("No pudimos borrar la conexión.",false);}};
-   tray.Icon=Icon;tray.Text="Dietética Sur · Ticketera";tray.Visible=true;tray.DoubleClick+=(s,e)=>ShowWindow();
-   var menu=new ContextMenuStrip();menu.Items.Add("Abrir Dietética Sur · Ticketera",null,(s,e)=>ShowWindow());menu.Items.Add("Buscar actualizaciones",null,(s,e)=>{if(!busy)CheckUpdate(true);});menu.Items.Add("Salir",null,(s,e)=>{if(busy){ShowWindow();SetStatus("Esperá a que termine la operación en curso.",false);return;}allowExit=true;Close();});tray.ContextMenuStrip=menu;
-   Resize+=(s,e)=>{if(WindowState==FormWindowState.Minimized&&connection!=null)Hide();};
-   FormClosing+=(s,e)=>{if(!allowExit&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();tray.BalloonTipTitle="Dietética Sur · Ticketera";tray.BalloonTipText="Sigue funcionando junto al reloj de Windows.";tray.ShowBalloonTip(1500);}else{timer.Stop();tray.Visible=false;}};
-   FormClosed+=(s,e)=>{timer.Dispose();tray.Dispose();};
+   tray.Icon=Icon;tray.Text="Dietética Sur · Ticketera · En segundo plano";tray.Visible=true;tray.DoubleClick+=(s,e)=>ShowWindow();
+   var menu=new ContextMenuStrip();menu.Items.Add("Abrir Dietética Sur · Ticketera",null,(s,e)=>ShowWindow());menu.Items.Add("Buscar actualizaciones",null,(s,e)=>{ShowWindow();if(!busy)CheckUpdate(true);});menu.Items.Add("Salir",null,(s,e)=>{if(busy){SetStatus("Esperá a que termine la operación en curso.",false);tray.ShowBalloonTip(1800,"Dietética Sur · Ticketera","Hay una operación en curso; volvé a intentar en unos segundos.",ToolTipIcon.Info);return;}allowExit=true;Close();});tray.ContextMenuStrip=menu;
+   Resize+=(s,e)=>{if(WindowState==FormWindowState.Minimized)Hide();};
+   FormClosing+=(s,e)=>{if(!allowExit&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();}else{timer.Stop();activationTimer.Stop();tray.Visible=false;}};
+
    if(connection!=null){printMode.SelectedIndex=connection.mode=="raw"?2:connection.mode=="windows"?1:0;paper.SelectedIndex=connection.format=="80"?1:0;SetStatus("Iniciando la conexión…",false);}
    UpdateButtons();
   }
-  void voidlessResize(FlowLayoutPanel box){
-   int width=Math.Max(180,box.ClientSize.Width-65);
-   status.Width=description.Width=combo.Width=paper.Width=printMode.Width=code.Width=width;
-   foreach(Control item in box.Controls)if(item is Label&&!item.AutoSize)item.Width=width;
+  protected override void Dispose(bool disposing){
+   if(disposing&&!resourcesDisposed){resourcesDisposed=true;timer.Dispose();activationTimer.Dispose();tray.Visible=false;if(tray.ContextMenuStrip!=null)tray.ContextMenuStrip.Dispose();tray.Dispose();}
+   base.Dispose(disposing);
   }
-  void ShowWindow(){Show();WindowState=FormWindowState.Normal;Activate();}
+  void ShowWindow(){WindowState=FormWindowState.Normal;Show();Activate();}
   string Selected {get{return combo.SelectedItem as string;}}
   string Mode {get{return printMode.SelectedIndex==2?"raw":printMode.SelectedIndex==1?"windows":"auto";}}
   int WidthMm {get{return connection!=null?Int32.Parse(connection.format):paper.SelectedIndex==1?80:58;}}
   void SetStatus(string text,bool success){
    if(IsDisposed)return;status.Text=text;status.ForeColor=success?Color.FromArgb(25,105,72):ink;status.BackColor=success?Color.FromArgb(232,246,237):Color.FromArgb(240,242,244);
-   string trayText="Dietética Sur · Ticketera · "+(success?"Conectada":"Revisar conexión");if(tray.Visible)tray.Text=trayText;
+   connectionBadge.Text=connection==null?"Sin vincular":success?"Conectada":"Revisar conexión";connectionBadge.ForeColor=success&&connection!=null?Color.FromArgb(25,105,72):muted;
+   string trayText="Dietética Sur · Ticketera · "+(connection==null?"Sin vincular":success?"Conectada":"Revisar conexión");if(tray.Visible)tray.Text=trayText;
   }
   void UpdateButtons(){
    bool linked=connection!=null;
    description.Text=linked?"Vinculada con "+connection.name+" · "+connection.format+" mm":"Elegí tu ticketera y vinculala con Dietética Sur.";
-   pairLabel.Visible=code.Visible=!linked;paper.Enabled=!linked&&!busy;
+   pairBox.Visible=!linked;paper.Enabled=!linked&&!busy;
    link.Text=linked?"Guardar impresora":"Vincular ticketera";
    link.Enabled=!busy&&!String.IsNullOrEmpty(Selected)&&(linked?(Selected!=connection.printer||Mode!=(connection.mode??"auto")):Regex.IsMatch(code.Text.Replace("-","").Replace(" ",""),"^[A-F0-9]{16}$"));
    test.Enabled=!busy&&!String.IsNullOrEmpty(Selected);
-   networkTest.Enabled=!busy;printMode.Enabled=!busy;search.Enabled=!busy;combo.Enabled=!busy;code.Enabled=!busy;disconnect.Visible=linked;disconnect.Enabled=!busy;
+   networkTest.Enabled=!busy;printMode.Enabled=!busy;search.Enabled=!busy;combo.Enabled=!busy;code.Enabled=!busy;disconnect.Visible=linked;disconnect.Enabled=!busy;updates.Enabled=!busy;
   }
   void Work(Action operation,Action<Exception> done){
    lock(gate){if(busy)return;busy=true;}UpdateButtons();
@@ -355,16 +391,21 @@ namespace SurTicketera {
     printerStatus.ForeColor=error==null?Color.FromArgb(25,105,72):accent;
    });
   }
+  void OpenDownload(){
+   try{Process.Start(new ProcessStartInfo(Program.Server+"/admin/"){UseShellExecute=true});}
+   catch{updateStatus.Text="Abrí dieteticasur.com.ar/admin/ para descargar la actualización.";}
+  }
   void CheckUpdate(bool manual=false){
    if(busy)return;
    nextUpdate=DateTime.UtcNow.AddMinutes(60);
-   string path=null;
-   if(manual)SetStatus("Buscando actualizaciones…",false);
-   Work(()=>{path=TicketeraUpdate.Check();},error=>{
-    if(error!=null){if(manual)SetStatus("No pudimos comprobar la actualización. Dietética Sur sigue funcionando.",false);return;}
-    if(path==null){if(manual)SetStatus("No hay actualizaciones disponibles.",true);return;}
-    try{TicketeraUpdate.Run(path);allowExit=true;Close();}
-    catch{try{File.Delete(path);}catch{}SetStatus("No pudimos instalar la actualización. Dietética Sur sigue funcionando.",false);}
+   ReleaseInfo release=null;
+   if(manual)updateStatus.Text="Buscando actualizaciones…";
+   Work(()=>{release=TicketeraUpdate.Check();},error=>{
+    if(error!=null){if(manual)updateStatus.Text="No pudimos comprobar la actualización. La impresión sigue funcionando.";return;}
+    if(release==null){if(manual)updateStatus.Text="No hay actualizaciones disponibles.";return;}
+    availableUpdate=release.version;updateStatus.Text="Disponible: "+release.version+" · Descargala e instalala desde el panel.";
+    updates.Text="Ir al panel de Dietética Sur";
+    // Never launch an installer or a browser during background checks.
    });
   }
   void Poll(){
@@ -387,7 +428,7 @@ namespace SurTicketera {
    },error=>{
     if(printerIssue!=null){printerStatus.Text=printerIssue;printerStatus.ForeColor=accent;}
     if(error==null){SetStatus(outcome,printerIssue==null&&!outcome.StartsWith("No se"));return;}
-    var revoked=error as ConnectionException;if(revoked!=null&&revoked.Revoked){try{File.Delete(Program.SettingsPath);}catch{}connection=null;ShowWindow();}
+    var revoked=error as ConnectionException;if(revoked!=null&&revoked.Revoked){try{File.Delete(Program.SettingsPath);}catch{}connection=null;}
     SetStatus(error is ConnectionException||error is InvalidOperationException?error.Message:"No se pudo comunicar con la impresora. Reintentando…",false);
    });
   }

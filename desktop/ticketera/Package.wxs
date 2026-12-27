@@ -1,0 +1,46 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Dietética Sur · Ticketera" Manufacturer="Dietética Sur" Version="2.22.0" Language="3082"
+           UpgradeCode="{89E187A0-D093-41C0-A6D9-DA24025AD23B}" Scope="perUser" InstallerVersion="500">
+    <MajorUpgrade DowngradeErrorMessage="Ya está instalada una versión más reciente de Dietética Sur · Ticketera." />
+    <MediaTemplate EmbedCab="yes" />
+    <Icon Id="SurIcon" SourceFile="desktop\ticketera\sur.ico" />
+    <Property Id="ARPPRODUCTICON" Value="SurIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="https://dieteticasur.com.ar" />
+    <Property Id="NET48">
+      <RegistrySearch Id="Net48Release" Root="HKLM" Key="SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full" Name="Release" Type="raw" />
+    </Property>
+    <Launch Condition="Installed OR NET48 &gt;= &quot;#528040&quot;"
+            Message="Dietética Sur · Ticketera necesita .NET Framework 4.8 o 4.8.1. Instalalo desde Microsoft o Windows Update y volvé a abrir el instalador." />
+    <Property Id="LEGACYRUN" Secure="yes">
+      <RegistrySearch Id="ExistingRun" Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="SurTicketera" Type="raw" />
+    </Property>
+    <!-- Preserve previous enabled/disabled preference. New users choose the checkbox in the app.
+         The MSI owns the Run value so it also removes it on uninstall. -->
+    <SetProperty Id="STARTUPCOMMAND" Value="&quot;[#TicketeraExe]&quot; --background"
+                 After="CostFinalize" Sequence="both" Condition="LEGACYRUN" />
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="SurFolder" Name="DieteticaSur">
+        <Directory Id="INSTALLFOLDER" Name="Ticketera">
+          <Component Id="TicketeraFiles" Guid="{C1C64562-347A-4C11-B075-97E3A26D406B}">
+            <File Id="TicketeraExe" Name="Dietetica-Sur-Ticketera.exe" Source="desktop\ticketera\Dietetica-Sur-Ticketera.exe">
+              <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="Dietética Sur · Ticketera" WorkingDirectory="INSTALLFOLDER" Advertise="no" />
+            </File>
+            <RegistryValue Root="HKCU" Key="Software\DieteticaSur\Ticketera" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
+            <RegistryValue Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="SurTicketera" Type="string" Value="[STARTUPCOMMAND]" />
+            <!-- Retire the obsolete bundled transport; do not remove connection or job markers. -->
+            <RemoveFile Id="RetiredCurl" Name="sur-https.exe" On="install" />
+            <RemoveFile Id="RetiredCa" Name="sur-ca.pem" On="install" />
+            <RemoveFile Id="RetiredCurlLicense" Name="LICENSE-curl.txt" On="install" />
+            <RemoveFile Id="RetiredSslLicense" Name="LICENSE-LibreSSL.txt" On="install" />
+            <RemoveFolder Id="RemoveTicketeraFolder" On="uninstall" />
+            <RemoveFolder Id="RemoveSurFolder" Directory="SurFolder" On="uninstall" />
+          </Component>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <Feature Id="Main" Title="Dietética Sur · Ticketera" Level="1">
+      <ComponentRef Id="TicketeraFiles" />
+    </Feature>
+  </Package>
+</Wix>

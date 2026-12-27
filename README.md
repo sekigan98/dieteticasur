@@ -1,6 +1,8 @@
 # Actualización actual
 
-Leé [ACTUALIZAR_2_16_0.md](ACTUALIZAR_2_16_0.md) para aplicar la corrección de festividades y el panel móvil sobre la versión 2.15.0.
+Leé [ACTUALIZACION_2_22_0.md](ACTUALIZACION_2_22_0.md) para aplicar la revisión de la ticketera sobre 2.21.1 y compilar el instalador MSI de Windows. Incluye inicio oculto, interfaz renovada y actualizaciones manuales. La firma sigue siendo opcional.
+
+El ZIP contiene el código y el workflow de compilación. La descarga nueva del panel queda en preparación hasta publicar el MSI revisado; las PCs ya vinculadas conservan su conexión.
 
 ## Dietética Sur 2.16.0 · Festividades y panel móvil
 

@@ -44,3 +44,19 @@
   for = "/pwa-runtime.js"
   [headers.values]
     Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/downloads/sur-ticketera-release.json"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/downloads/sur-ticketera-windows.json"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[redirects]]
+  from = "/downloads/Instalar-Dietetica-Sur-Ticketera.exe"
+  to = "/admin/"
+  status = 302
+  force = true
