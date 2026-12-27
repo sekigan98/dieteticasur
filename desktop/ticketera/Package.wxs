@@ -1,5 +1,5 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="Dietética Sur · Ticketera" Manufacturer="Dietética Sur" Version="2.22.0" Language="3082"
+  <Package Name="Dietética Sur · Ticketera" Manufacturer="Dietética Sur" Version="2.22.1" Language="3082"
            UpgradeCode="{89E187A0-D093-41C0-A6D9-DA24025AD23B}" Scope="perUser" InstallerVersion="500">
     <MajorUpgrade DowngradeErrorMessage="Ya está instalada una versión más reciente de Dietética Sur · Ticketera." />
     <MediaTemplate EmbedCab="yes" />

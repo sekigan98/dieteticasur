@@ -18,6 +18,7 @@ set "REFS=/r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windo
 if errorlevel 1 exit /b 1
 "%CSC%" /nologo /utf8output /codepage:65001 /target:exe /main:Checks /platform:anycpu /optimize+ /out:desktop\ticketera\Checks.exe %REFS% %SRC% desktop\ticketera\Checks.cs
 if errorlevel 1 exit /b 1
+set "SUR_TEST_BINARY=%CD%\desktop\ticketera\Dietetica-Sur-Ticketera.exe"
 desktop\ticketera\Checks.exe
 if errorlevel 1 exit /b 1
 del desktop\ticketera\Checks.exe

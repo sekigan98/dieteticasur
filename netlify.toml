@@ -55,6 +55,13 @@
   [headers.values]
     Cache-Control = "no-store"
 
+[[headers]]
+  for = "/downloads/Instalar-Dietetica-Sur-Ticketera.msi"
+  [headers.values]
+    Cache-Control = "no-store"
+    Content-Type = "application/x-msi"
+    Content-Disposition = "attachment; filename=\"Instalar-Dietetica-Sur-Ticketera.msi\""
+
 [[redirects]]
   from = "/downloads/Instalar-Dietetica-Sur-Ticketera.exe"
   to = "/admin/"

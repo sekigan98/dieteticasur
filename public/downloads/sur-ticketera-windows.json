@@ -1,1 +1,7 @@
-{"version":"2.22.0","format":"msi","available":false}
+{
+  "version": "2.22.1",
+  "sha256": "68453bac907563ef8d1995402f3d85afa85ebaabcc32ed6b1755b8019132ef78",
+  "bytes": 77824,
+  "format": "msi",
+  "available": true
+}
