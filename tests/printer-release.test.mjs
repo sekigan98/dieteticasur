@@ -22,11 +22,13 @@ test('un MSI publicado debe corresponder con su hash y tamaño; un candidato no 
   assert.ok(printerWindowsRelease(manifest));const bytes=await readFile(file);assert.equal(bytes.subarray(0,8).toString('hex'),'d0cf11e0a1b11ae1');assert.equal(bytes.length,manifest.bytes);assert.equal(createHash('sha256').update(bytes).digest('hex'),manifest.sha256);
  }else{assert.equal(printerWindowsRelease(manifest),null);await assert.rejects(access(file),{code:'ENOENT'});}
 });
-test('esta entrega incluye la descarga de Windows habilitada con la versión del proyecto',async()=>{
+test('esta entrega conserva la descarga de Windows habilitada y su versión real',async()=>{
  const manifest=JSON.parse(await readFile(new URL('../public/downloads/sur-ticketera-windows.json',import.meta.url),'utf8'));
- const project=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
+ const desktop=await readFile(new URL('../desktop/ticketera/SurTicketera.cs',import.meta.url),'utf8');
+ const version=desktop.match(/AssemblyVersion\("(\d+\.\d+\.\d+)\.0"\)/)?.[1];
  assert.equal(manifest.available,true,'No volver a entregar solo el código y dejar la descarga deshabilitada.');
- assert.equal(manifest.version,project.version);
+ assert.ok(version,'La aplicación de Windows declara su versión.');
+ assert.equal(manifest.version,version);
  assert.ok(printerWindowsRelease(manifest));
  await access(new URL('../public/downloads/Instalar-Dietetica-Sur-Ticketera.msi',import.meta.url));
 });
