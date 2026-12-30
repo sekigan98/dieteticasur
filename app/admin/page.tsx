@@ -3,7 +3,6 @@ import './admin.css';
 import './editors.css';
 import './workspace.css';
 import './management.css';
-import './presence.css';
 export const metadata = {
   title:'Administración | Dietética Sur',
   robots:{index:false,follow:false},
