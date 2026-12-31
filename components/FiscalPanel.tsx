@@ -10,6 +10,7 @@ import type {FiscalBuyer,FiscalConfig,FiscalInvoice} from '../lib/fiscal-types';
 import type {FinanceEntry,FinanceState} from '../lib/finance-types';
 import FiscalDocument,{FiscalSuccessNotice} from './FiscalDocument';
 import FiscalInvoiceHistory from './FiscalInvoiceHistory';
+import FiscalBillingSummary from './FiscalBillingSummary';
 import FiscalStatus from './FiscalStatus';
 import PanelNavigation from './PanelNavigation';
 import {useDialog} from './useDialog';
@@ -88,7 +89,7 @@ export function FiscalSaleDialog({entry,year,generation,onClose,onDecline,afterS
 }
 
 export default function FiscalPanel(){
- const [view,setView]=useState('history'),[config,setConfig]=useState<FiscalConfig|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[refresh,setRefresh]=useState(0),[pending,setPending]=useState<{saleId:string;year:number}|null>(null);
+ const [view,setView]=useState('summary'),[config,setConfig]=useState<FiscalConfig|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[refresh,setRefresh]=useState(0),[pending,setPending]=useState<{saleId:string;year:number}|null>(null);
  const [review,setReview]=useState<{entry:FinanceEntry;year:number;generation:string}|null>(null);
  async function load(){setBusy(true);setError('');try{const data=await api(`admin/fiscal?year=${inventoryToday().slice(0,4)}`);setConfig(data.config);setPending(data.pending);setRefresh(value=>value+1);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  useEffect(()=>{void load();},[]);
@@ -108,9 +109,9 @@ export default function FiscalPanel(){
   <div className="finance-heading"><div><p>Emití desde una venta y encontrá tus facturas para volver a imprimirlas.</p></div><button type="button" className="button outline" disabled={busy} onClick={()=>void load()}>Actualizar estado</button></div>
   {error&&<p className="error-box" role="alert">{error}</p>}
   {config&&<div className="fiscal-connection-status"><span className={config.configured&&config.enabled?'connected':''}>{config.environment==='production'?'Producción':'Pruebas sin validez fiscal'} · {config.configured&&config.enabled?'Emisión habilitada':'Configuración pendiente'}</span><button type="button" className="text-link" onClick={()=>setView('config')}>Configurar ARCA</button></div>}
-  <PanelNavigation label="Secciones de facturación" className="fiscal-tabs" value={view} items={[["history","Historial de facturas"],["config","Configuración de ARCA"]]} onChange={setView}/>
+  <PanelNavigation label="Secciones de facturación" className="fiscal-tabs" value={view} items={[["summary","Cuánto voy facturando"],["history","Historial de facturas"],["config","Configuración de ARCA"]]} onChange={setView}/>
   {pending&&<p className="warning-box">Hay una emisión pendiente en la venta {pending.saleId} de {pending.year}. Abrí la venta en Movimientos para consultar el mismo comprobante.</p>}
-  {view==='history'?<FiscalInvoiceHistory refresh={refresh} onReview={invoice=>void reviewInvoice(invoice)}/>:<><FiscalSettingsEditor onChanged={load}/><p className="small-note">Las facturas se emiten desde cada venta individual. Las ventas facturadas conservan su registro y comprobantes; una corrección requiere nota de crédito.</p></>}
+  {view==='summary'?<FiscalBillingSummary refresh={refresh}/>:view==='history'?<FiscalInvoiceHistory refresh={refresh} onReview={invoice=>void reviewInvoice(invoice)}/>:<><FiscalSettingsEditor onChanged={load}/><p className="small-note">Las facturas se emiten desde cada venta individual. Las ventas facturadas conservan su registro y comprobantes; una corrección requiere nota de crédito.</p></>}
   {review&&<FiscalSaleDialog entry={review.entry} year={review.year} generation={review.generation} onClose={()=>{setReview(null);void load();}}/>}
  </section>;
 }
