@@ -17,3 +17,6 @@
 
 /* Al crear una ficha, el aviso anterior no debe tapar el título ni el cierre del diálogo. */
 body:has(.purchase-product-dialog) .product-added-notice{display:none}
+
+.purchase-stock-note{display:flex;align-items:center;justify-content:space-between;gap:14px}.purchase-stock-note>span{min-width:0}.purchase-stock-note .button{flex:none;min-height:44px;white-space:normal;font-size:13px}.purchase-stock-note strong{display:block;font-size:14px}
+@media(max-width:600px){.purchase-stock-note{align-items:flex-start;flex-direction:column}.purchase-stock-note .button{width:100%}}

@@ -407,3 +407,13 @@
   .admin-filter-summary {flex-wrap:wrap;gap:0 12px;}
   .admin-filter-summary .admin-filter-count {margin:0;}
 }
+
+@media screen {
+ .admin-shell .sale-stock-warning {margin:14px 0;padding:14px 16px;border:1px solid #e4cf9c;border-radius:10px;background:#fff8e7;color:#765529;font-size:13px;line-height:1.65;}
+ .admin-shell .sale-stock-warning strong {font-size:14px;}
+ .admin-shell .sale-stock-warning p {margin:3px 0 0;}
+ .admin-shell .sale-stock-warning ul {margin:7px 0 0;padding-left:20px;}
+ .admin-shell .movement-stock-details {margin-top:7px;font-size:12px;color:#765529;white-space:normal;max-width:440px;}
+ .admin-shell .movement-stock-details summary {cursor:pointer;min-height:36px;display:flex;align-items:center;gap:6px;}
+ .admin-shell .movement-stock-details p {margin:5px 0;line-height:1.55;}
+}

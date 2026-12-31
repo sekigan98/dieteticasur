@@ -120,7 +120,7 @@ test('un comprobante reservado con datos distintos nunca dispara una segunda fac
 });
 test('un CAE guardado con listado incompleto se termina de registrar aun con emisión deshabilitada',async()=>{
  const services=await setup(),client=clientMock(),save=services.fiscal.setJSON.bind(services.fiscal);let fail=true;
- services.fiscal.setJSON=async(k,v,o)=>{if(fail&&k.startsWith('ledger/')){fail=false;throw new Error('Interrupción del índice');}return save(k,v,o);};
+ services.fiscal.setJSON=async(k,v,o)=>{if(fail&&k.startsWith('ledger/')&&v.records?.some(record=>record.status==='authorized')){fail=false;throw new Error('Interrupción del índice');}return save(k,v,o);};
  await assert.rejects(()=>fiscalApi(request(issue),services,{config,client}),/índice/);
  const query=`https://sur.test/api/admin/fiscal?year=${year}&saleId=${sale.id}&generation=legacy`,before=await(await fiscalApi(request(undefined,query),services,{config,client})).json();
  assert.equal(before.invoice.status,'authorized');assert.equal(before.needsRecovery,true);
@@ -182,4 +182,42 @@ test('el cliente SOAP consulta numeración, no inventa CAE y codifica Factura C 
 test('PDF de prueba tiene QR, CAE y numeración; no se genera sin autorización',async()=>{
  const invoice={...buildFiscalDraft(sale,buyer,config),status:'authorized',environment:'homologation',number:1,cae:'70000000000001',caeExpiresOn:'20991231'};
  const bytes=await buildFiscalPdf(invoice);assert.equal(Buffer.from(bytes).subarray(0,4).toString(),'%PDF');assert.ok(bytes.length>3000);assert.equal(fiscalQRData(invoice).tipoCmp,11);assert.equal(fiscalQRData(invoice).importe,1234.56);await assert.rejects(()=>buildFiscalPdf({...invoice,status:'pending'}),/autorización/);
+});
+
+test('pendiente permite consultar sin reenviar ni reservar otro número y luego recuperar el CAE',async()=>{
+ const services=await setup(),client=clientMock();let sent=0,last=0;
+ client.lastNumber=async()=>{last++;return 0;};client.authorize=async()=>{sent++;throw Error('Respuesta interrumpida');};
+ await assert.rejects(()=>fiscalApi(request(issue),services,{config,client}),/interrumpida/);
+ const consult={action:'consult',saleId:sale.id,generation:'legacy'};
+ const pending=await(await fiscalApi(request(consult),services,{config:{...config,enabled:false},client})).json();
+ assert.equal(pending.invoice.status,'pending');assert.equal(pending.stillPending,true);assert.equal(pending.invoice.number,1);assert.equal(sent,1);assert.equal(last,1);
+ const history=await(await fiscalApi(request(null,`https://sur.test/api/admin/fiscal?year=${year}&status=pending`),services,{config,client})).json();assert.equal(history.invoices.length,1);
+ const draft=pending.invoice;
+ client.consult=async()=>({CbteDesde:'1',CbteHasta:'1',ImpTotal:String(draft.totalCents/100),DocTipo:String(draft.buyer.documentType),DocNro:draft.buyer.document,CbteFch:draft.date.replaceAll('-',''),CodAutorizacion:'70000000000001',FchVto:'20991231'});
+ const result=await(await fiscalApi(request(consult),services,{config,client})).json();assert.equal(result.invoice.status,'authorized');assert.equal(sent,1);assert.equal(last,1);assert.equal((await services.catalog.get('catalog')).fiscalPending,undefined);
+ const all=await(await fiscalApi(request(null,`https://sur.test/api/admin/fiscal?year=${year}&status=all`),services,{config,client})).json();assert.equal(all.invoices.length,1);assert.equal(all.invoices[0].status,'authorized');
+});
+
+test('un rechazo queda visible en historial y movimientos, permite corregir y no protege el año como facturado',async()=>{
+ const services=await setup(),client=clientMock();client.authorize=async()=>({rejected:true,message:'Documento del comprador incorrecto'});
+ await assert.rejects(()=>fiscalApi(request(issue),services,{config,client}),/Documento/);
+ const key=fiscalSaleKey(config.environment,'legacy',year,sale.id),saved=await services.fiscal.get(key);assert.equal(saved.status,'rejected');assert.equal(saved.generation,'legacy');assert.equal(saved.year,year);assert.ok(saved.rejectedAt);
+ assert.equal(await services.fiscal.get(`protected/legacy/${year}`),null);assert.equal(await services.fiscal.get('has-invoices'),null);await guardFiscalMutation(services.fiscal,{action:'saveEntry',entry:sale},'legacy',year);
+ const history=await(await fiscalApi(request(null,`https://sur.test/api/admin/fiscal?year=${year}&status=rejected`),services,{config,client})).json();assert.equal(history.invoices.length,1);assert.equal(history.invoices[0].message,'Documento del comprador incorrecto');
+ const moves=await(await fiscalApi(request(null,`https://sur.test/api/admin/fiscal?year=${year}&scope=movements&generation=legacy`),services,{config,client})).json();assert.equal(moves.records[0].status,'rejected');assert.equal(moves.records[0].needsRecovery,false);
+ const consult=await(await fiscalApi(request({action:'consult',saleId:sale.id,generation:'legacy'}),services,{config,client})).json();assert.equal(consult.invoice.status,'rejected');
+ const approved=clientMock();const retry=await(await fiscalApi(request(issue),services,{config,client:approved})).json();assert.equal(retry.invoice.status,'authorized');assert.equal(approved.calls,1);
+ const after=await(await fiscalApi(request(null,`https://sur.test/api/admin/fiscal?year=${year}&status=all`),services,{config,client:approved})).json();assert.equal(after.invoices.length,1);assert.equal(after.invoices[0].status,'authorized');
+});
+
+test('consultar una venta sin intento fiscal no emite ni toma numeración',async()=>{
+ const services=await setup(),client=clientMock();client.lastNumber=async()=>assert.fail('No debe reservar números al consultar');
+ await assert.rejects(()=>fiscalApi(request({action:'consult',saleId:sale.id,generation:'legacy'}),services,{config,client}),/no tiene una factura pendiente/);assert.equal(client.calls,0);assert.equal((await services.catalog.get('catalog')).fiscalPending,undefined);
+});
+
+test('un intento pendiente sin su reserva original no puede crear otra numeración',async()=>{
+ const services=await setup(),client=clientMock(),key=fiscalSaleKey(config.environment,'legacy',year,sale.id);
+ await services.fiscal.setJSON(key,{...buildFiscalDraft(sale,buyer,config),key,generation:'legacy',year,number:17,environment:config.environment,status:'pending'});
+ client.lastNumber=async()=>assert.fail('No debe renumerar una factura pendiente');
+ await assert.rejects(()=>fiscalApi(request(issue),services,{config,client}),error=>error.code==='FISCAL_PENDING_CONTEXT');assert.equal(client.calls,0);assert.equal((await services.fiscal.get(key)).number,17);
 });

@@ -167,3 +167,45 @@ test('un fiado ya saldado antes de la actualización recupera una venta facturab
  const t=await harness();const old=await legacyAccount(t,{partial:true});const income=normalizeEntry({id:'old-last',kind:'income',date:'2026-12-26',title:'Cobro anterior',category:'Cobros de fiados',amountCents:150000,payments:[{method:'cash',grossCents:150000}]},old.settings,2026,null,false,[],null,{collection:true});Object.assign(income,{sourceType:'account',linkId:'legacy',linkYear:2026});old.entries.push(income);Object.assign(old.accounts[0],{status:'paid',paidAt:'2026-12-26T12:00:00Z'});old.accounts[0].receipts.push({entryId:income.id,year:2026,date:income.date,amountCents:150000});await t.stores.finance.setJSON('year-2026',old);
  const state=await t.command({action:'migrateAccount',id:'legacy',date:'2026-12-26',migrationId:'recovered-sale'});assert.equal(state.entries.length,3);const sale=state.entries.find(e=>e.kind==='sale');assert.equal(sale.amountCents,200000);assert.equal(entryTotals(sale).netCents,0);assert.equal(financeReport(state,'all').netCents,200000);assert.equal(state.accounts[0].saleId,'recovered-sale');const again=await t.command({action:'migrateAccount',id:'legacy',date:'2026-12-26',migrationId:'another'});assert.equal(again.entries.length,3);assert.equal((await t.stores.catalog.get('catalog')).stockPools['["harina",""]'].quantity,1800);assert.equal(receiptData(sale).totalCents,200000);const restored=applyFinanceCommand(emptyFinance(2026),{action:'restore',data:state});assert.equal(financeReport(restored,'all').netCents,200000);
 });
+
+test('recibir desde proveedores activa un producto sin control, suma stock y conserva su precio público',async()=>{
+ const t=await harness(),raw=await t.stores.catalog.get('catalog');raw.products.push(...validateProducts([{...raw.products[0],id:'nuevo-stock',name:'Nueces',stockMode:'off',stockQuantity:0,priceCents:321000}]));await t.stores.catalog.setJSON('catalog',raw);
+ const setup={mode:'shared',unit:'g',units:1,variants:[]};
+ const state=await t.command({action:'purchase',purchase:{id:'activate',supplierId:t.supplier.id,date:'2026-12-25',lines:[{productId:'nuevo-stock',quantity:1500,totalCents:100000,stockSetup:setup}]},paid:true,paymentMethod:'cash'});
+ const catalog=await t.stores.catalog.get('catalog'),product=catalog.products.find(p=>p.id==='nuevo-stock');assert.equal(product.stockMode,'shared');assert.equal(product.stockUnit,'g');assert.equal(product.priceCents,321000);assert.equal(catalog.stockPools['["nuevo-stock",""]'].quantity,1500);assert.notEqual(catalog.version,raw.version);assert.equal(state.entries[0].kind,'expense');assert.equal(state.entries[0].amountCents,100000);assert.equal(state.purchases[0].lines[0].stockEnabled,true);
+});
+
+test('dos compras al activar stock se acumulan y repetir una no recibe la mercadería de nuevo',async()=>{
+ const t=await harness(),raw=await t.stores.catalog.get('catalog');raw.products[0].stockMode='off';delete raw.stockPools['["harina",""]'];await t.stores.catalog.setJSON('catalog',raw);
+ const base=await t.state(),setup={mode:'shared',unit:'g',units:1,variants:[]},body=n=>({action:'purchase',purchase:{id:'activate-'+n,supplierId:t.supplier.id,date:'2026-12-25',lines:[{productId:'harina',quantity:100,totalCents:10000,stockSetup:setup}]},paid:false,operationId:'activate-stock-'+n});
+ const responses=await Promise.all([t.raw(body(1),2026,base),t.raw(body(2),2026,base)]);for(const response of responses)assert.equal(response.status,200,await response.clone().text());
+ assert.equal((await t.stores.catalog.get('catalog')).stockPools['["harina",""]'].quantity,200);assert.equal((await t.raw(body(1),2026,base)).status,200);assert.equal((await t.state()).purchases.length,2);assert.equal((await t.stores.catalog.get('catalog')).stockPools['["harina",""]'].quantity,200);
+});
+
+test('una compra inválida no activa stock ni altera sus existencias anteriores',async()=>{
+ const t=await harness(),raw=await t.stores.catalog.get('catalog');raw.products[0].stockMode='off';await t.stores.catalog.setJSON('catalog',raw);
+ const command={action:'purchase',purchase:{id:'invalid-setup',supplierId:t.supplier.id,date:'2026-12-25',lines:[{productId:'harina',quantity:50,totalCents:0,stockSetup:{mode:'shared',unit:'g',units:1,variants:[]}}]},paid:false};
+ assert.equal((await t.raw(command)).status,400);const catalog=await t.stores.catalog.get('catalog');assert.equal(catalog.products[0].stockMode,'off');assert.equal(catalog.stockPools['["harina",""]'].quantity,2000);
+});
+
+test('activar stock compartido en huevos respeta los consumos por docena y maple',async()=>{
+ const t=await harness(),raw=await t.stores.catalog.get('catalog');const variants=[{id:'docena',name:'Docena',basis:'unit',baseGrams:100,min:1,step:1,active:true,inheritPrice:true,priceCents:0,stockUnits:12},{id:'maple',name:'Maple',basis:'unit',baseGrams:100,min:1,step:1,active:true,inheritPrice:true,priceCents:0,stockUnits:30}];
+ raw.products.push(...validateProducts([{...raw.products[0],id:'huevos',name:'Huevos',basis:'unit',stockMode:'off',stockUnit:'unit',stockQuantity:0,variants}]));await t.stores.catalog.setJSON('catalog',raw);
+ await t.command({action:'purchase',purchase:{id:'eggs-stock',supplierId:t.supplier.id,date:'2026-12-25',lines:[{productId:'huevos',quantity:60,totalCents:300000,stockSetup:{mode:'shared',unit:'unit',units:1,variants:[{id:'docena',units:12},{id:'maple',units:30}]}}]},paid:false});
+ const catalog=await t.stores.catalog.get('catalog');assert.equal(catalog.stockPools['["huevos",""]'].quantity,60);assert.equal(catalog.products.find(p=>p.id==='huevos').variants.find(v=>v.id==='maple').stockUnits,30);
+});
+
+test('activar stock separado recibe solo la variante elegida y no reinicia las demás al repetir una compra',async()=>{
+ const t=await harness(),raw=await t.stores.catalog.get('catalog'),variants=['salado','dulce'].map(id=>({id,name:id,basis:'unit',baseGrams:100,min:1,step:1,active:true,inheritPrice:true,priceCents:0}));
+ raw.products.push(...validateProducts([{...raw.products[0],id:'snacks',name:'Snacks',basis:'unit',stockMode:'off',stockUnit:'unit',stockQuantity:0,variants}]));await t.stores.catalog.setJSON('catalog',raw);
+ const setup={mode:'separate',unit:'unit',units:1,variants:variants.map(v=>({id:v.id,units:1}))};
+ for(const [index,variant]of variants.entries())await t.command({action:'purchase',purchase:{id:'variant-stock-'+index,supplierId:t.supplier.id,date:'2026-12-25',lines:[{productId:'snacks',variantId:variant.id,quantity:(index+1)*10,totalCents:10000,stockSetup:setup}]},paid:false});
+ const catalog=await t.stores.catalog.get('catalog');assert.equal(catalog.stockPools['["snacks","salado"]'].quantity,10);assert.equal(catalog.stockPools['["snacks","dulce"]'].quantity,20);assert.equal(catalog.products.find(p=>p.id==='snacks').stockMode,'separate');
+});
+
+test('la recuperación de una compra termina también la activación del stock sin duplicar cantidades',async()=>{
+ const t=await harness(),raw=await t.stores.catalog.get('catalog');raw.products[0].stockMode='off';delete raw.stockPools['["harina",""]'];await t.stores.catalog.setJSON('catalog',raw);
+ const original=t.stores.finance.setJSON.bind(t.stores.finance);let failing=true;t.stores.finance.setJSON=async(key,value,options)=>{if(failing&&value.purchases?.length)throw Error('Interrupción local');return original(key,value,options);};
+ const command={action:'purchase',operationId:'activate-recover',purchase:{id:'activate-recover',supplierId:t.supplier.id,date:'2026-12-25',lines:[{productId:'harina',quantity:300,totalCents:20000,stockSetup:{mode:'shared',unit:'g',units:1,variants:[]}}]},paid:false},base=await t.state();
+ assert.equal((await t.raw(command,2026,base)).status,503);failing=false;assert.equal((await t.raw(command,2026,base)).status,200);const catalog=await t.stores.catalog.get('catalog');assert.equal(catalog.products[0].stockMode,'shared');assert.equal(catalog.stockPools['["harina",""]'].quantity,300);assert.equal((await t.state()).purchases.length,1);
+});
